@@ -78,14 +78,16 @@ namespace PsdUiWorkbench.Tests
             Assert.That(model.ImageCapabilityKnown && model.SupportsImages, Is.True);
             Assert.That(model.SupportsEffort(PsdAiReasoningEffort.None), Is.False);
             Assert.That(model.SupportsEffort(PsdAiReasoningEffort.High), Is.True);
-            Assert.That(model.SupportsEffort(PsdAiReasoningEffort.Low), Is.False);
-            Assert.That(model.SupportsEffort(PsdAiReasoningEffort.Max), Is.False);
+            Assert.That(model.SupportsEffort(PsdAiReasoningEffort.Low), Is.True);
+            Assert.That(model.SupportsEffort(PsdAiReasoningEffort.Max), Is.True);
             Assert.That(PsdAiModelCatalog.BuildModelChoices(models, id).Count(choice => choice == id), Is.EqualTo(1),
                 "已有手动型号应与内置目录合并，而不是重复或替换用户选择。");
             Assert.That(PsdAiModelCatalog.FormatModelChoice(models, id), Does.Contain("仅支持启用思考"));
             Assert.That(PsdAiModelCatalog.Validate(PsdAiProvider.Zhipu, id, PsdAiReasoningEffort.None),
-                Does.Contain("高（启用）"));
+                Does.Contain("不支持关闭思考"));
             Assert.That(PsdAiModelCatalog.Validate(PsdAiProvider.Zhipu, id, PsdAiReasoningEffort.High), Is.Null);
+            Assert.That(PsdAiModelCatalog.Validate(PsdAiProvider.Zhipu, id, PsdAiReasoningEffort.Low), Is.Null);
+            Assert.That(PsdAiModelCatalog.Validate(PsdAiProvider.Zhipu, id, PsdAiReasoningEffort.Max), Is.Null);
             Assert.That(PsdAiModelCatalog.Validate(PsdAiProvider.DeepSeek, id, PsdAiReasoningEffort.None), Is.Null,
                 "智谱型号能力约束不能按名称泄漏到其他供应商。");
         }

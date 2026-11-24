@@ -6,7 +6,7 @@ namespace PsdUiWorkbench.Infrastructure
 {
     public enum PsdTmpRenderingMode
     {
-        Standard = 0,
+        // 0 是已退役的标准 TMP 外描边补偿模式，不能复用。
         OuterStrokeExperimental = 1,
         // 2 是已退役的邻字合成模式，保持无效，不能复用。
         GlyphLocalBoldExperimental = 3,

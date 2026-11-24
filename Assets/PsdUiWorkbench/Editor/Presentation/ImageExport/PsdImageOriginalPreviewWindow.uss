@@ -1,0 +1,41 @@
+.original-preview-root {
+    flex-grow: 1;
+    min-height: 0;
+    padding: 12px;
+}
+
+.original-preview-viewport {
+    flex-grow: 1;
+    min-height: 0;
+    overflow: hidden;
+    background-color: rgba(0, 0, 0, 0.18);
+    border-width: 1px;
+    border-color: rgba(128, 128, 128, 0.35);
+    border-radius: 4px;
+}
+
+.original-preview-image {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.original-preview-footer {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-top: 10px;
+}
+
+.original-preview-size {
+    flex-grow: 1;
+    margin-right: 8px;
+    white-space: normal;
+}
+
+.original-preview-close {
+    min-width: 64px;
+    height: 26px;
+}

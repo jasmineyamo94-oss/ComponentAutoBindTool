@@ -110,7 +110,6 @@ namespace PsdUiWorkbench.Tests
             finally { UnityEngine.Object.DestroyImmediate(root); EditorSceneManager.ClosePreviewScene(scene); }
         }
 
-        [TestCase(PsdTmpRenderingMode.Standard)]
         [TestCase(PsdTmpRenderingMode.OuterStrokeExperimental)]
         [TestCase(PsdTmpRenderingMode.OuterOutline)]
         public void CacheReimportRenameAndFormalWindowExportPreserveReferencesAndSource(PsdTmpRenderingMode renderingMode)
@@ -144,15 +143,15 @@ namespace PsdUiWorkbench.Tests
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(result.AssetPath);
                 Assert.That(prefab.GetComponentsInChildren<TextMeshProUGUI>(true).Length, Is.EqualTo(17));
                 var energy = prefab.GetComponentsInChildren<TextMeshProUGUI>(true).Single(t => t.text == "Energy Level");
-                if (renderingMode != PsdTmpRenderingMode.Standard)
-                    foreach (var text in prefab.GetComponentsInChildren<TextMeshProUGUI>(true).Where(t => t.name != "Placeholder"))
-                    {
-                        Assert.That(text.fontSharedMaterial.shader.name, Is.EqualTo(renderingMode == PsdTmpRenderingMode.OuterOutline
-                            ? PsdTmpOuterStroke.UserShaderName : PsdTmpOuterStroke.ShaderName));
-                        Assert.That(text.fontSharedMaterial.passCount, Is.EqualTo(1));
-                        Assert.That(text.fontSharedMaterial.GetFloat("_FaceDilate"), Is.Zero);
-                        Assert.That(text.fontSharedMaterial.GetFloat("_WeightBold"), Is.EqualTo(PsdTmpOuterStroke.DefaultBoldWeight));
-                    }
+                foreach (var text in prefab.GetComponentsInChildren<TextMeshProUGUI>(true).Where(t => t.name != "Placeholder"))
+                {
+                    string expectedShader = renderingMode == PsdTmpRenderingMode.OuterOutline
+                        ? PsdTmpOuterStroke.UserShaderName : PsdTmpOuterStroke.ShaderName;
+                    Assert.That(text.fontSharedMaterial.shader.name, Is.EqualTo(expectedShader));
+                    Assert.That(text.fontSharedMaterial.passCount, Is.EqualTo(1));
+                    Assert.That(text.fontSharedMaterial.GetFloat("_FaceDilate"), Is.Zero);
+                    Assert.That(text.fontSharedMaterial.GetFloat("_WeightBold"), Is.EqualTo(PsdTmpOuterStroke.DefaultBoldWeight));
+                }
                 Assert.That(energy.fontFeatures.Contains(UnityEngine.TextCore.OTL_FeatureTag.kern), Is.False, "原稿宽度校验不能被源布尔开关覆盖。");
                 foreach (var text in prefab.GetComponentsInChildren<TextMeshProUGUI>(true).Where(t => t.name == "Placeholder"))
                     Assert.That(text.fontFeatures.Contains(UnityEngine.TextCore.OTL_FeatureTag.kern), Is.False);

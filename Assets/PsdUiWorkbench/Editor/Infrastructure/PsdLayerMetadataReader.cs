@@ -175,7 +175,8 @@ namespace PsdUiWorkbench.Infrastructure
                             }
                             if (key == "TySh" || key == "tySh") text = true;
                             if (key == "lsct" || key == "lsdk") section = (uint)Number(4, blockEnd);
-                            if (payloads != null && (key == "TySh" || key == "tySh" || key == "lfx2" || key == "lfxs"))
+                            if (payloads != null && (key == "TySh" || key == "tySh" || key == "lfx2" ||
+                                key == "lfxs" || key == "lmfx" || key == "lrFX"))
                             {
                                 long size = blockEnd - _stream.Position;
                                 _metadataBytes = checked(_metadataBytes + size);

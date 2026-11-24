@@ -1,0 +1,225 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01be6dba2895f29438ec69c01b60f3e5, type: 3}
+  m_Name: e50fcc91117196040b1e1ed08ca0eaf5
+  m_EditorClassIdentifier: PsdUiWorkbench.Infrastructure::PsdUiWorkbench.Infrastructure.PsdImageSettingsConfig
+  _assetGuid: e50fcc91117196040b1e1ed08ca0eaf5
+  _nodes:
+  - Id: 3296
+    ResourceName: ui_bg_value_banner
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 3612
+    ResourceName: ui_panel_backpack
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 3789
+    ResourceName: ui_bg_give_up
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 1
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: a9c5741d46462b5c4440f8136c140c769c605282dfbd7ad56ef59dbd7cdaa38c
+    ReuseTargetFingerprint: a9c5741d46462b5c4440f8136c140c769c605282dfbd7ad56ef59dbd7cdaa38c
+    ReuseKind: 2
+    ReuseSourceAssetGuid: 383b49f26fd7b7b4fbd186e447e8900b
+    ReuseSourceSignature: 2e821ad9c968616b3204fe05d9a0341a55949ff47967847ced53653b9e25df04:f689e7b17bce0b1b97672b5fb3a0507faaefa27cba2c84bec584ed2aca1c25f3|d60ccbc2c8ea08dc420c1fe1be01db947b048ae4058ea35723cb9e16c9551351
+    ReuseSourceAssetFileId: 21300000
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 3793
+    ResourceName: ui_bg_revive
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 1
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 44e6cf20252422e0b3166ecca0084579c3a42378d4a3321a4dd8b027b78127d0
+    ReuseTargetFingerprint: 0bbcdfee376826bf88e504e441a652a330f73059c6c505c6e9a17e4dbeddff33
+    ReuseKind: 2
+    ReuseSourceAssetGuid: 6890589f5d106aa4bb048857d8c5c718
+    ReuseSourceSignature: b6a3bca67d647ae370c833c567893de41612a1ed1d9daa63ed78e340364b08ac:37f1f74724955a8ded6b702c0a07d23876994e48bc72f1a56bdcba789e6934e8|0cdd13af9967e180ef8bff28c2cbabc8570d49181b0b85f4f066dfb806eb83af
+    ReuseSourceAssetFileId: 21300000
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 3794
+    ResourceName: ui_icon_revive_ad
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 3802
+    ResourceName: ui_icon_emergency_phone
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 1
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 50a18b0a031ee298be16f7629f90ae5eb70c33573215c54b54b9646b86af8ccf
+    ReuseTargetFingerprint: 9128ad218ebc1c669d229238941144a8ed36bb38650d45814bd6c63b7d3341c1
+    ReuseKind: 2
+    ReuseSourceAssetGuid: 618612b8eb0f2aa4e8141c93b45438e3
+    ReuseSourceSignature: 87f5b732c416a0e12230c97b6406ef7f2c78ff058f9a0b2f348625b1d834c16c:8286d4dc723c208fc936ae9cd4a1a0fad2208b76a4a6bf5681318658da2fcd5a|5165e62f96332f692b2d4dc3db979d1cd03f26e7f3870550df0dcd2e66440747
+    ReuseSourceAssetFileId: 21300000
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 3804
+    ResourceName: ui_bg_emergency_power
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 1
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 3f703e8ead3db7e501bf946752b7c603bf87e8dd5ce889feb308eb8f61ec4061
+    ReuseTargetFingerprint: 3f703e8ead3db7e501bf946752b7c603bf87e8dd5ce889feb308eb8f61ec4061
+    ReuseKind: 2
+    ReuseSourceAssetGuid: 69040c2c637366a40bc8e45fb9aff1ff
+    ReuseSourceSignature: 7286244eaae3391ebf130a1bdbcb99e2da2d9600fbd2d4f7745a330a21f7ef90:644f1cc656cbbb14bc7d9e10ae03488765feffbbe32af1cdff2464c7284499b7|5644e80bb39d204bbdb4c2f1c44c084fbf1a189e7abf61bc3b567446e51a1c45
+    ReuseSourceAssetFileId: 21300000
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 3805
+    ResourceName: ui_deco_emergency_power_fill
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 1
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 03aac80516a8e77ffaa7d33a51acacece89c9f53bfbf5b677a0cd9bbdd21f77b
+    ReuseTargetFingerprint: 03aac80516a8e77ffaa7d33a51acacece89c9f53bfbf5b677a0cd9bbdd21f77b
+    ReuseKind: 2
+    ReuseSourceAssetGuid: 89ff0b06cfadb4e478e3171ac5c6a6af
+    ReuseSourceSignature: 522fce2adac567047ac8336ca958702c2c195bad82233ab302ce68c48c7e60ce:0f1b6a5496d5448d4cf4dda49eb4cbd36523bc04e2df8ae772b738b65bd750ac|dc5aa7df12499e23183ceb8f07523fa348f72720b973718554091ded0bb2bc80
+    ReuseSourceAssetFileId: 21300000
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 3822
+    ResourceName: ui_bg_unlock
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 1
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 44e6cf20252422e0b3166ecca0084579c3a42378d4a3321a4dd8b027b78127d0
+    ReuseTargetFingerprint: c811eb88f7b348dda1ce8145c68b24b3a5f1f8a5db051325c3e621d39588e54f
+    ReuseKind: 3
+    ReuseSourceAssetGuid: 6890589f5d106aa4bb048857d8c5c718
+    ReuseSourceSignature: b6a3bca67d647ae370c833c567893de41612a1ed1d9daa63ed78e340364b08ac:37f1f74724955a8ded6b702c0a07d23876994e48bc72f1a56bdcba789e6934e8|0cdd13af9967e180ef8bff28c2cbabc8570d49181b0b85f4f066dfb806eb83af
+    ReuseSourceAssetFileId: 21300000
+    ReuseLeft: 100
+    ReuseBottom: 0
+    ReuseRight: 115
+    ReuseTop: 0
+  - Id: 3823
+    ResourceName: ui_icon_ad
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 1
+    ReuseSourceId: 3794
+    ReuseSourceFingerprint: 8db5aa79e0be6f361217f9c1a998cb6c2cb30b7f88147fb2d8031b8a96b2c377
+    ReuseTargetFingerprint: c909b2184c03a37efd8760820fb548796a1a7653aa2939522585c3d1e96cb5e0
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 3827
+    ResourceName: ui_deco_hanging_board_decor
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0

@@ -1,0 +1,63 @@
+.image-export-root { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; padding: 8px; }
+.image-export-scroll { flex-grow: 1; flex-basis: 0; min-height: 0; }
+.image-export-title { flex-grow: 1; font-size: 16px; -unity-font-style: bold; margin-bottom: 6px; }
+.image-export-note { white-space: normal; margin-bottom: 8px; }
+.image-export-warning { color: rgb(232, 185, 100); white-space: normal; margin-bottom: 6px; }
+.image-export-error { color: rgb(245, 140, 130); white-space: normal; margin-top: 3px; }
+.image-export-section { margin-bottom: 10px; padding: 8px; border-width: 1px; border-color: rgb(90, 90, 90); }
+.image-export-row { width: 220px; flex-basis: 220px; max-width: 100%; flex-shrink: 0; margin-right: 6px; margin-bottom: 6px; padding: 6px; border-width: 2px; border-color: rgb(85, 85, 85); background-color: rgb(43, 43, 43); }
+.image-export-row > .image-export-row-title { -unity-font-style: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgb(230, 230, 230); font-size: 11px; }
+.image-export-line { flex-direction: row; flex-wrap: wrap; align-items: center; margin-bottom: 3px; }
+.image-export-line > Button { margin-right: 4px; padding-left: 4px; padding-right: 4px; }
+.image-export-grid { flex-direction: row; flex-wrap: wrap; align-items: stretch; }
+.image-export-group { max-width: 100%; flex-shrink: 0; margin-right: 6px; margin-bottom: 6px; padding: 6px; border-width: 1px; border-color: rgb(105, 105, 105); }
+.image-export-original { width: 88px; height: 88px; align-self: center; flex-shrink: 0; margin-top: 3px; margin-bottom: 5px; background-color: rgb(28, 28, 28); }
+.image-export-name { min-width: 0; margin-bottom: 3px; }
+.image-export-name > .unity-base-field__label { min-width: 40px; color: rgb(220, 220, 220); }
+.image-export-name > .unity-base-field__input { min-width: 0; }
+.image-export-badge { -unity-font-style: bold; margin-top: 2px; margin-bottom: 2px; white-space: normal; color: rgb(210, 210, 210); font-size: 11px; }
+.image-export-source { border-color: rgb(90, 165, 115); }
+.image-export-reference { border-color: rgb(90, 145, 195); }
+.image-export-independent { border-color: rgb(120, 120, 120); }
+.image-export-source > .image-export-badge { color: rgb(145, 220, 165); }
+.image-export-reference > .image-export-badge { color: rgb(145, 195, 240); }
+.image-export-stale { border-color: rgb(230, 145, 90); }
+.image-export-pending { border-color: rgb(245, 176, 66); }
+.image-export-pending > .image-export-badge { background-color: rgb(249, 192, 86); color: rgb(39, 27, 10); font-size: 12px; padding: 4px 6px; }
+.image-export-selected { background-color: rgb(55, 64, 74); }
+.image-export-status { flex-grow: 1; flex-shrink: 1; white-space: normal; }
+.image-export-editor { margin-top: 8px; }
+.image-export-preview { flex-direction: row; flex-wrap: wrap; }
+.image-export-preview-card { flex-grow: 1; flex-basis: 180px; margin-right: 8px; }
+.image-export-preview-pair { flex-wrap: nowrap; }
+.image-export-preview-pair > .image-export-preview-card { flex-basis: 0; min-width: 0; }
+.image-export-preview-pair > .image-export-preview-card > Label { white-space: normal; }
+#previewDiagnostic { margin-top: 8px; }
+.image-reuse-preview-metrics { margin-top: 8px; padding: 4px 6px; white-space: normal; -unity-font-style: bold; }
+.image-export-preview-image { height: 160px; margin-top: 5px; background-color: rgb(34, 34, 34); }
+.image-export-actions { flex-direction: row; flex-shrink: 0; margin-top: 8px; }
+.image-export-actions > Button { flex-grow: 1; height: 28px; margin-right: 6px; }
+.image-export-hidden { display: none; }
+.image-reuse-original { flex-shrink: 0; margin-right: 16px; background-color: rgb(34, 34, 34); }
+.image-reuse-enlarged { width: 256px; height: 256px; margin-right: 16px; background-color: rgb(34, 34, 34); }
+.image-reuse-light .image-reuse-original { background-color: rgb(238, 238, 238); }
+.image-reuse-light .image-reuse-enlarged { background-color: rgb(238, 238, 238); }
+.image-reuse-overview { height: 140px; min-height: 70px; flex-shrink: 1; margin-bottom: 8px; }
+.image-reuse-overview Button { white-space: normal; -unity-text-align: middle-left; }
+#reuseTitle { font-size: 15px; -unity-font-style: bold; margin-bottom: 6px; }
+#reuseDifference { white-space: normal; }
+.image-reuse-toolbar { flex-wrap: wrap; }
+.image-export-row > Label { white-space: normal; }
+.image-export-row > .image-export-note { color: rgb(195, 195, 195); }
+.image-export-row.image-export-editing { width: 460px; flex-basis: 460px; }
+.image-export-group-title { flex-grow: 1; margin-right: 8px; }
+.image-reuse-candidates { margin-top: 6px; }
+.image-reuse-switch-available > .unity-foldout__toggle { background-color: rgb(74, 54, 27); padding: 2px 4px; }
+.image-reuse-switch-available > .unity-foldout__toggle .unity-toggle__text { color: rgb(255, 209, 119); -unity-font-style: bold; }
+.image-reuse-candidate { margin-top: 5px; padding: 5px; border-width: 1px; border-color: rgb(100, 110, 125); background-color: rgb(36, 39, 44); }
+.image-reuse-candidate > Label { white-space: normal; font-size: 11px; margin-bottom: 3px; }
+.image-reuse-candidate > .image-reuse-candidate-title { -unity-font-style: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.image-reuse-candidate-selected { border-color: rgb(105, 175, 220); background-color: rgb(40, 54, 66); }
+.image-reuse-candidate-pending { border-color: rgb(245, 176, 66); background-color: rgb(62, 47, 28); }
+.image-reuse-candidate .image-reuse-confirm-action { background-color: rgb(249, 192, 86); color: rgb(39, 27, 10); -unity-font-style: bold; }
+.image-reuse-candidate .image-export-line { align-items: stretch; }

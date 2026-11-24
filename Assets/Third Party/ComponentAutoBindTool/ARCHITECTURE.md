@@ -150,6 +150,8 @@ Hierarchy 右键 **UI (Canvas) → UI View Template**。输入基础名并选择
 
 目录、命名、程序集要求及具体操作以 [模板接入说明](Scripts/Core/Editor/ViewTemplate/README.md) 为准。模板为空白 Content 骨架，不自动注册项目资源目录或 LifetimeScope；运行时接口保持原状。
 
+已有视觉 Prefab 可通过 Editor 公共入口 `AutoBindExistingPrefabService.Validate/Begin/Retry/Cancel` 可选接入完整窗口，框架不依赖 PSD 或其他导出器。请求固定 `XView.prefab` 与 `ScriptRoot/X`，按子索引重命名绑定节点；预检同时要求实际绑定组件类型公开可见且目标程序集具备其引用，每轮以原 Prefab 字节、元数据和任务脚本哈希阻止外部改动。独立任务持久化至 Library，复用模板源码、程序集校验及正式 `AutoBindBuildPipeline.GenerateCode`，跨两轮编译后才保存原路径并保留 GUID；不拆 Widget、不创建场景实例、不注册资源。取消先检查整个自有脚本组，任一文件被用户修改就整组保留并提示手工处理；仅整组未修改时删除本任务新脚本，始终保留原 Prefab 与视觉资源。状态字符串为 `None/HostCompilation/FinalCompilation/Completed/Failed/Cancelled`，`Failed` 保持互斥且可重试或取消。
+
 ## 4. 运行时：宿主、窗口实例与依赖注入
 
 ### 4.1 四个角色各负责什么

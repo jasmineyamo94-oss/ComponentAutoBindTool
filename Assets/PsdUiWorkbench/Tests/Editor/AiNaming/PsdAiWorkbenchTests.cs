@@ -49,6 +49,9 @@ namespace PsdUiWorkbench.Tests
                 window.ShowAiNaming();
                 Assert.That(window.rootVisualElement.Q("aiHost").style.display.value, Is.EqualTo(DisplayStyle.Flex));
                 Assert.That(window.AiNaming.IsBusy, Is.False, "打开面板不得主动请求模型。");
+                Assert.That(window.rootVisualElement.Q<Button>("nodeUsage"), Is.Null);
+                Assert.That(window.rootVisualElement.Q("usageHost"), Is.Null);
+                Assert.That(window.rootVisualElement.Q<PsdAiNamingPanel>().Q<ListView>(), Is.Null);
                 window.ShowAiNaming(false);
                 Assert.That(window.rootVisualElement.Q("aiHost").style.display.value, Is.EqualTo(DisplayStyle.None));
                 Assert.That(window.Session.ContextVersion, Is.EqualTo(version));
@@ -57,6 +60,58 @@ namespace PsdUiWorkbench.Tests
             Assert.That(Bytes(PsdAiNamingSettings.DefaultAssetPath), Is.EqualTo(settingsBefore));
             Assert.That(Bytes(namePath), Is.EqualTo(namesBefore));
         }
+        [UnityTest]
+        public IEnumerator RecreatingWindowClearsOldChipsAndDisposesOldDetailsWithoutSendingRequests()
+        {
+            var window = ScriptableObject.CreateInstance<PsdWorkbenchWindow>();
+            try
+            {
+                window.ShowUtility();
+                yield return null;
+                var oldController = window.AiNaming;
+                var oldPanel = window.rootVisualElement.Q<PsdAiNamingPanel>();
+                var oldTree = window.rootVisualElement.Q<PsdLayerTree>();
+                window.Session.Refresh(new PsdDocumentSnapshot(Guid.NewGuid().ToString("N"), 100, 100, new[]
+                {
+                    new PsdNode(1, null, "Original", false, true, true, false, "sprite", new PixelRect(0, 0, 20, 20), 0)
+                }));
+                oldTree.SetDocument(window.Session, "内存窗口");
+                oldTree.SetNamingSuggestions(new[] { new PsdNamingSuggestion(1, "Art_Draft", "不保存", true, true,
+                    hasRegularNameOption: true, canApplyRegularName: true) });
+                for (int i = 0; i < 30 && !oldTree.Query<Button>("namingSuggestion").ToList()
+                    .Any(button => button.userData is int id && id == 1); i++) yield return null;
+                yield return null;
+                var chip = oldTree.Query<Button>("namingSuggestion").ToList().Single(button => button.userData is int id && id == 1);
+                var apply = chip.parent.Q<Button>("applyNamingSuggestion");
+                var oldActions = new[]
+                {
+                    apply, chip.parent.Q<Button>("applyRegularNamingSuggestion"),
+                    chip.parent.Q<Button>("discardNamingSuggestion"),
+                    oldTree.Q<Button>("applyAllNamingSuggestions"),
+                    oldTree.Q<Button>("discardAllNamingSuggestions")
+                };
+                window.CreateGUI();
+                window.ShowAiNaming(false);
+                Assert.That(window.AiNaming, Is.Not.SameAs(oldController));
+                Assert.That(oldPanel.enabledSelf, Is.False);
+                Assert.That(oldPanel.Q<VisualElement>("nodeDetails").userData, Is.Null);
+                Assert.That(chip.userData, Is.Null);
+                Assert.That(chip.tooltip, Is.Empty);
+                Assert.That(apply.userData, Is.Null);
+                using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = chip; chip.SendEvent(submit); }
+                using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = apply; apply.SendEvent(submit); }
+                foreach (var button in oldActions)
+                {
+                    Assert.That(button.enabledSelf, Is.False);
+                    using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = button; button.SendEvent(submit); }
+                }
+                Assert.That(window.rootVisualElement.Q("aiHost").style.display.value, Is.EqualTo(DisplayStyle.None));
+                Assert.That(window.AiNaming.IsBusy, Is.False);
+                Assert.That(window.AiNaming.Rows, Is.Empty);
+            }
+            finally { window.Close(); }
+        }
+
 
         [UnityTest]
         public IEnumerator ApprovedAiNameSurvivesUndoReopenReimportAndBothExportsWithoutChangingText()
@@ -69,6 +124,7 @@ namespace PsdUiWorkbench.Tests
             var settings = ScriptableObject.CreateInstance<PsdAiNamingSettings>();
             settings.Provider = PsdAiProvider.Zhipu;
             settings.Model = "glm-4.6v";
+            settings.UseComponentPrefixes = false;
             try
             {
                 Assert.That(AssetDatabase.CopyAsset(SourcePath, copy), Is.True);
@@ -96,12 +152,15 @@ namespace PsdUiWorkbench.Tests
                 Assert.That(controller.ApplySelected(), Is.True, controller.Error);
                 Assert.That(window.Session.GetNodeName(id), Is.EqualTo("EnergyLevel"));
                 Assert.That(window.Session.Document.Find(id).Name, Is.EqualTo("Energy Level"));
+                Assert.That(window.Session.IsNodeNamePinned(id), Is.True);
                 Undo.PerformUndo();
                 yield return null;
                 Assert.That(window.Session.GetNodeName(id), Is.EqualTo("Energy Level"));
+                Assert.That(window.Session.IsNodeNamePinned(id), Is.False);
                 Undo.PerformRedo();
                 yield return null;
                 Assert.That(window.Session.GetNodeName(id), Is.EqualTo("EnergyLevel"));
+                Assert.That(window.Session.IsNodeNamePinned(id), Is.True);
                 controller.Dispose(); controller = null;
                 window.Close();
                 window = ScriptableObject.CreateInstance<PsdWorkbenchWindow>();
@@ -109,16 +168,19 @@ namespace PsdUiWorkbench.Tests
                 yield return null;
                 window.OpenAsset(copy);
                 Assert.That(window.Session.GetNodeName(id), Is.EqualTo("EnergyLevel"));
+                Assert.That(window.Session.IsNodeNamePinned(id), Is.True);
                 AssetDatabase.ImportAsset(copy, ImportAssetOptions.ForceUpdate);
                 yield return null;
                 yield return Idle(window);
                 Assert.That(window.Session.GetNodeName(id), Is.EqualTo("EnergyLevel"));
+                Assert.That(window.Session.IsNodeNamePinned(id), Is.True);
                 window.SelectLayer(id);
                 var tree = window.rootVisualElement.Q<PsdLayerTree>("layers");
                 tree.ScrollToItemById(id);
                 yield return null;
                 var toggle = tree.Query<Toggle>("visibility").ToList().Single(t => t.userData is int layerId && layerId == id);
                 Assert.That(toggle.parent.Q<Label>("name").text, Is.EqualTo("EnergyLevel"));
+                Assert.That(toggle.parent.Q<Button>("namePin").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
                 yield return Idle(window);
                 window.SelectDocumentRoot();
                 int rootId = tree.DocumentRootId;

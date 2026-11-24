@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using PsdUiWorkbench.Core;
@@ -121,6 +122,305 @@ namespace PsdUiWorkbench.Tests
             }
             finally { AssetDatabase.DeleteAsset(folder); }
         }
+
+        [Test]
+        public void GeneratedTextAssetsStayFlatAndRepeatedExportsPreserveExistingReferences()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("SDF 字库构建需要真实图形设备。");
+            string folder = "Assets/PsdUiWorkbench/Tests/SharedText_" + Guid.NewGuid().ToString("N");
+            var folders = new PsdGeneratedTextAssetFolders(folder + "/Fonts/Generated", folder + "/Materials/Generated");
+            string guid = AssetDatabase.AssetPathToGUID("Assets/Psd/战斗-主菜单界面.psd");
+            var document = new UnityPsdDocumentSource().Load(guid).Document;
+            int sourceId = document.Find(1091).ParentId.Value;
+            var reuse = new PsdPrefabReuseState(new[] { new PsdPrefabReuseSource(sourceId, 1, "TitlePart") }, nextKey: 2);
+            try
+            {
+                var first = ExportGenerated(guid, folder + "/Views/First.prefab", folders, reuse: reuse);
+                var firstTexts = AssetDatabase.LoadAssetAtPath<GameObject>(first.AssetPath).GetComponentsInChildren<TextMeshProUGUI>(true);
+                Assert.That(firstTexts.Length, Is.EqualTo(17));
+                Assert.That(firstTexts.Select(text => text.fontSharedMaterial).Distinct().Count(), Is.EqualTo(9),
+                    "平铺不能改变现有材质复用阈值。");
+                foreach (var text in firstTexts)
+                {
+                    Assert.That(Path.GetDirectoryName(AssetDatabase.GetAssetPath(text.font)).Replace('\\', '/'), Is.EqualTo(folders.Fonts));
+                    Assert.That(Path.GetDirectoryName(AssetDatabase.GetAssetPath(text.fontSharedMaterial)).Replace('\\', '/'), Is.EqualTo(folders.Materials));
+                    Assert.That(AssetDatabase.GetAssetPath(text.font.atlasTexture), Is.EqualTo(AssetDatabase.GetAssetPath(text.font)));
+                    Assert.That(AssetDatabase.GetAssetPath(text.font.material), Is.EqualTo(AssetDatabase.GetAssetPath(text.font)));
+                    Assert.That(Path.GetFileName(AssetDatabase.GetAssetPath(text.font)), Does.Not.Contain("First"));
+                    Assert.That(Path.GetFileName(AssetDatabase.GetAssetPath(text.fontSharedMaterial)), Does.Not.Contain("First"));
+                }
+                string partPath = folder + "/Views/First Parts/TitlePart.prefab";
+                var part = AssetDatabase.LoadAssetAtPath<GameObject>(partPath);
+                Assert.That(part, Is.Not.Null);
+                var childTexts = part.GetComponentsInChildren<TextMeshProUGUI>(true);
+                Assert.That(childTexts, Is.Not.Empty, "复用子 Prefab 应保留真实文字。");
+                foreach (var text in childTexts)
+                    Assert.That(firstTexts.Any(instance => instance.font == text.font &&
+                        instance.fontSharedMaterial == text.fontSharedMaterial &&
+                        AssetDatabase.GetAssetPath(PrefabUtility.GetCorrespondingObjectFromSource(instance)) == partPath), Is.True);
+                var originalFiles = Directory.GetFiles(folder, "*", SearchOption.AllDirectories)
+                    .ToDictionary(path => path, File.ReadAllBytes);
+                var originalFonts = firstTexts.Select(text => text.font).Distinct().ToArray();
+                var originalMaterials = firstTexts.Select(text => text.fontSharedMaterial).Distinct().ToArray();
+                // 未导入的孤立 .meta 也必须占位，不能只依赖 AssetDatabase 唯一路径。
+                string blocked = Path.ChangeExtension(AssetDatabase.GetAssetPath(originalFonts[0]), null) + " 1.asset.meta";
+                string blockedMeta = "fileFormatVersion: 2\nguid: " + Guid.NewGuid().ToString("N") + "\n";
+                File.WriteAllText(blocked, blockedMeta);
+                var second = ExportGenerated(guid, folder + "/Views/First.prefab", folders, requireExactPath: false, reuse: reuse);
+                Assert.That(second.AssetPath, Is.Not.EqualTo(first.AssetPath));
+                var secondTexts = AssetDatabase.LoadAssetAtPath<GameObject>(second.AssetPath).GetComponentsInChildren<TextMeshProUGUI>(true);
+                Assert.That(secondTexts.Length, Is.EqualTo(17));
+                Assert.That(secondTexts.Select(text => text.font).Intersect(originalFonts), Is.Empty);
+                Assert.That(secondTexts.Select(text => text.fontSharedMaterial).Intersect(originalMaterials), Is.Empty);
+                foreach (var pair in originalFiles) Assert.That(File.ReadAllBytes(pair.Key), Is.EqualTo(pair.Value), pair.Key);
+                Assert.That(File.ReadAllText(blocked), Is.EqualTo(blockedMeta));
+                Assert.That(Directory.GetDirectories(folders.Fonts), Is.Empty);
+                Assert.That(Directory.GetDirectories(folders.Materials), Is.Empty);
+                Assert.That(Directory.GetFiles(folder + "/Views", "*", SearchOption.AllDirectories)
+                    .All(path => path.EndsWith(".prefab") || path.EndsWith(".meta")), Is.True);
+            }
+            finally { AssetDatabase.DeleteAsset(folder); }
+        }
+
+        [Test]
+        public void GeneratedTextAssetsCreateNoSharedDirectoriesWhenNoTmpIsExported()
+        {
+            const string sourcePath = "Assets/Psd/战斗-主菜单界面.psd";
+            string guid = AssetDatabase.AssetPathToGUID(sourcePath);
+            var metadata = AssetDatabase.LoadAllAssetsAtPath(sourcePath).OfType<PsdTextMetadataAsset>().Single().Read();
+            var excluded = new PsdExportState(metadata.Sources.Keys.Concat(metadata.RejectedLayers.Keys));
+            string folder = "Assets/PsdUiWorkbench/Tests/NoSharedText_" + Guid.NewGuid().ToString("N");
+            var folders = new PsdGeneratedTextAssetFolders(folder + "/Shared/Fonts", folder + "/Shared/Materials");
+            try
+            {
+                var result = ExportGenerated(guid, folder + "/Images.prefab", folders, excluded);
+                Assert.That(AssetDatabase.LoadAssetAtPath<GameObject>(result.AssetPath)
+                    .GetComponentsInChildren<TextMeshProUGUI>(true), Is.Empty);
+                Assert.That(Directory.Exists(folder + "/Shared"), Is.False);
+                Assert.That(File.Exists(folder + "/Shared.meta"), Is.False);
+            }
+            finally { AssetDatabase.DeleteAsset(folder); }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void GeneratedTextAssetsRollBackOnlyOwnedFilesOnFailureOrCancellation(bool cancel)
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("SDF 字库构建需要真实图形设备。");
+            string folder = "Assets/PsdUiWorkbench/Tests/SharedRollback_" + Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets/PsdUiWorkbench/Tests", Path.GetFileName(folder));
+            AssetDatabase.CreateFolder(folder, "Fonts");
+            AssetDatabase.CreateFolder(folder, "Materials");
+            var folders = new PsdGeneratedTextAssetFolders(folder + "/Fonts", folder + "/Materials");
+            string guid = AssetDatabase.AssetPathToGUID("Assets/Psd/战斗-主菜单界面.psd");
+            try
+            {
+                AssetDatabase.CreateAsset(new Material(TMP_Settings.defaultFontAsset.material), folders.Fonts + "/Keep.mat");
+                AssetDatabase.CreateAsset(new Material(TMP_Settings.defaultFontAsset.material), folders.Materials + "/Keep.mat");
+                var existing = Directory.GetFiles(folder, "*", SearchOption.AllDirectories)
+                    .ToDictionary(path => path, File.ReadAllBytes);
+                Func<string, float, bool> fault = (_, __) =>
+                {
+                    if (!Directory.GetFiles(folders.Materials, "*.mat").Any(path => Path.GetFileName(path) != "Keep.mat")) return false;
+                    if (cancel) return true;
+                    throw new IOException("测试：共享材质写入后失败");
+                };
+                if (cancel) Assert.Throws<OperationCanceledException>(() => ExportGenerated(guid, folder + "/Failed.prefab", folders, cancel: fault));
+                else Assert.Throws<IOException>(() => ExportGenerated(guid, folder + "/Failed.prefab", folders, cancel: fault));
+                Assert.That(File.Exists(folder + "/Failed.prefab"), Is.False);
+                Assert.That(File.Exists(folder + "/Failed.prefab.meta"), Is.False);
+                Assert.That(AssetDatabase.IsValidFolder(folders.Fonts), Is.True);
+                Assert.That(AssetDatabase.IsValidFolder(folders.Materials), Is.True);
+                Assert.That(Directory.GetFiles(folder, "*", SearchOption.AllDirectories), Is.EquivalentTo(existing.Keys));
+                foreach (var pair in existing) Assert.That(File.ReadAllBytes(pair.Key), Is.EqualTo(pair.Value), pair.Key);
+            }
+            finally { AssetDatabase.DeleteAsset(folder); }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ExactGeneratedOutputRejectsOccupiedPrefabOrPartsBeforeCreatingTextAssets(bool parts)
+        {
+            string folder = "Assets/PsdUiWorkbench/Tests/ExactSharedText_" + Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets/PsdUiWorkbench/Tests", Path.GetFileName(folder));
+            string guid = AssetDatabase.AssetPathToGUID("Assets/Psd/战斗-主菜单界面.psd");
+            var document = new UnityPsdDocumentSource().Load(guid).Document;
+            int sourceId = document.Find(1091).ParentId.Value;
+            var reuse = parts ? new PsdPrefabReuseState(new[] { new PsdPrefabReuseSource(sourceId, 1, "TextGroup") }, nextKey: 2) : new PsdPrefabReuseState();
+            string occupied = folder + (parts ? "/Exact Parts" : "/Exact.prefab");
+            var folders = new PsdGeneratedTextAssetFolders(folder + "/Shared/Fonts", folder + "/Shared/Materials");
+            string occupiedMeta = "fileFormatVersion: 2\nguid: " + Guid.NewGuid().ToString("N") + "\n";
+            try
+            {
+                if (parts) AssetDatabase.CreateFolder(folder, "Exact Parts");
+                else File.WriteAllText(occupied + ".meta", occupiedMeta);
+                Assert.Throws<IOException>(() => PsdTextPrefabExport.ExportWithGeneratedTextAssets(guid,
+                    new PsdVisibilityState(), folder + "/Exact.prefab", PsdTmpRenderingMode.OuterOutline,
+                    null, null, reuse, null, null, null, folders, true));
+                Assert.That(Directory.Exists(folder + "/Shared"), Is.False);
+                Assert.That(File.Exists(folder + "/Exact.prefab"), Is.False);
+                if (parts) Assert.That(AssetDatabase.IsValidFolder(occupied), Is.True);
+                else Assert.That(File.ReadAllText(occupied + ".meta"), Is.EqualTo(occupiedMeta));
+            }
+            finally { AssetDatabase.DeleteAsset(folder); }
+        }
+
+        [Test]
+        public void GeneratedTextAssetsRemoveTheirNewEmptyDirectoriesAfterCancellation()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("SDF 字库构建需要真实图形设备。");
+            string folder = "Assets/PsdUiWorkbench/Tests/SharedEmptyRollback_" + Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets/PsdUiWorkbench/Tests", Path.GetFileName(folder));
+            var folders = new PsdGeneratedTextAssetFolders(folder + "/Shared/Fonts", folder + "/Shared/Materials");
+            string guid = AssetDatabase.AssetPathToGUID("Assets/Psd/战斗-主菜单界面.psd");
+            try
+            {
+                Assert.Throws<OperationCanceledException>(() => ExportGenerated(guid, folder + "/Output/Cancelled.prefab",
+                    folders, cancel: (_, __) => Directory.Exists(folders.Fonts) &&
+                        Directory.GetFiles(folders.Fonts, "*.asset").Length > 0));
+                Assert.That(Directory.Exists(folder + "/Shared"), Is.False);
+                Assert.That(File.Exists(folder + "/Shared.meta"), Is.False);
+                Assert.That(Directory.Exists(folder + "/Output"), Is.False);
+                Assert.That(AssetDatabase.IsValidFolder(folder), Is.True, "不能删除本次导出前已有的空目录。");
+            }
+            finally { AssetDatabase.DeleteAsset(folder); }
+        }
+
+        [Test]
+        public void GeneratedMetricCopiesStayWithFontsAndDoNotMutateTheProvidedFont()
+        {
+            string folder = "Assets/PsdUiWorkbench/Tests/SharedMetrics_" + Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets/PsdUiWorkbench/Tests", Path.GetFileName(folder));
+            try
+            {
+                var plan = FixedImagePlan(folder, out var sprite);
+                var font = UnityEngine.Object.Instantiate(TMP_Settings.defaultFontAsset);
+                font.name = "Fixture Font";
+                font.atlasPopulationMode = AtlasPopulationMode.Static;
+                font.normalStyle = 1; font.boldStyle = 7;
+                AssetDatabase.CreateAsset(font, folder + "/Source.asset");
+                AssetDatabase.SaveAssetIfDirty(font);
+                byte[] original = File.ReadAllBytes(folder + "/Source.asset");
+                var text = new PsdTextSource(1, "A", 4, 7, PsdTextAlignment.Left,
+                    new[] { new PsdTextSourceSpan(0, 1, new PsdTextStyle("Known", 30, false, 0,
+                        PsdTextColor.White, 0, PsdTextColor.White)) });
+                var folders = new PsdGeneratedTextAssetFolders(folder + "/Fonts", folder + "/Materials");
+                using var assets = new PsdGeneratedTextAssets(folders);
+                var result = PsdTmpPrefabExporter.ExportWithGeneratedTextAssets(plan,
+                    new Dictionary<int, PsdTextSource> { { 1, text } },
+                    new Dictionary<string, TMP_FontAsset> { { "Known", font } }, null, folder + "/Metrics.prefab",
+                    _ => sprite, PsdTmpRenderingMode.OuterOutline, null, null, null, null, assets, true);
+                assets.Complete();
+                var saved = AssetDatabase.LoadAssetAtPath<GameObject>(result.AssetPath).GetComponentInChildren<TextMeshProUGUI>(true);
+                Assert.That(saved.font, Is.Not.EqualTo(font));
+                Assert.That(Path.GetDirectoryName(AssetDatabase.GetAssetPath(saved.font)).Replace('\\', '/'), Is.EqualTo(folders.Fonts));
+                Assert.That(Path.GetDirectoryName(AssetDatabase.GetAssetPath(saved.fontSharedMaterial)).Replace('\\', '/'), Is.EqualTo(folders.Materials));
+                Assert.That(saved.font.normalStyle, Is.Zero);
+                Assert.That(saved.font.boldStyle, Is.Zero);
+                Assert.That(saved.font.atlasTexture, Is.EqualTo(font.atlasTexture));
+                Assert.That(font.normalStyle, Is.EqualTo(1));
+                Assert.That(font.boldStyle, Is.EqualTo(7));
+                Assert.That(File.ReadAllBytes(folder + "/Source.asset"), Is.EqualTo(original));
+            }
+            finally { AssetDatabase.DeleteAsset(folder); }
+        }
+
+        [Test]
+        public void ExactGeneratedOutputRechecksAfterPngPrepareAndRollsBackItsImages()
+        {
+            string folder = "Assets/PsdUiWorkbench/Tests/SharedPngRace_" + Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets/PsdUiWorkbench/Tests", Path.GetFileName(folder));
+            var previous = PsdImageExportFaults.Inject;
+            string generatedPng = null;
+            string occupiedMeta = "fileFormatVersion: 2\nguid: " + Guid.NewGuid().ToString("N") + "\n";
+            try
+            {
+                var plan = FixedImagePlan(folder, out var sprite);
+                var folders = new PsdGeneratedTextAssetFolders(folder + "/Fonts", folder + "/Materials");
+                PsdImageExportFaults.Inject = (boundary, path) =>
+                {
+                    if (boundary != "图片已导入") return;
+                    generatedPng = path;
+                    File.WriteAllText(folder + "/Exact.prefab.meta", occupiedMeta);
+                };
+                using var assets = new PsdGeneratedTextAssets(folders);
+                Assert.Throws<IOException>(() => PsdTmpPrefabExporter.ExportWithGeneratedTextAssets(plan,
+                    new Dictionary<int, PsdTextSource>(), new Dictionary<string, TMP_FontAsset>(), null,
+                    folder + "/Exact.prefab", _ => sprite, PsdTmpRenderingMode.OuterOutline, null,
+                    new PsdImageExportOptions { ImageRoot = folder + "/Images", CommonRoot = folder + "/Common", DocumentFolder = "Fixture" },
+                    null, null, assets, true));
+                Assert.That(generatedPng, Is.Not.Null, "碰撞必须发生在真实 PNG prepare 写入后。");
+                Assert.That(File.Exists(generatedPng), Is.False);
+                Assert.That(File.Exists(generatedPng + ".meta"), Is.False);
+                Assert.That(File.ReadAllText(folder + "/Exact.prefab.meta"), Is.EqualTo(occupiedMeta));
+                Assert.That(Directory.GetFiles(folder, "*.prefab", SearchOption.AllDirectories), Is.Empty);
+                Assert.That(Directory.Exists(folders.Fonts), Is.False);
+                Assert.That(Directory.Exists(folders.Materials), Is.False);
+            }
+            finally
+            {
+                PsdImageExportFaults.Inject = previous;
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void GeneratedTextAssetsDoNotReplaceUnimportedFolderOrOrphanedMetadata(bool metadataOnly)
+        {
+            string folder = "Assets/PsdUiWorkbench/Tests/SharedOccupied_" + Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets/PsdUiWorkbench/Tests", Path.GetFileName(folder));
+            var folders = new PsdGeneratedTextAssetFolders(folder + "/Fonts", folder + "/Materials");
+            string guid = AssetDatabase.AssetPathToGUID("Assets/Psd/战斗-主菜单界面.psd");
+            string meta = "fileFormatVersion: 2\nguid: " + Guid.NewGuid().ToString("N") + "\n";
+            try
+            {
+                if (metadataOnly) File.WriteAllText(folders.Fonts + ".meta", meta);
+                else
+                {
+                    Directory.CreateDirectory(folders.Fonts);
+                    File.WriteAllText(folders.Fonts + "/Keep.txt", "existing");
+                }
+                Assert.Throws<IOException>(() => ExportGenerated(guid, folder + "/Blocked.prefab", folders));
+                if (metadataOnly) Assert.That(File.ReadAllText(folders.Fonts + ".meta"), Is.EqualTo(meta));
+                else Assert.That(File.ReadAllText(folders.Fonts + "/Keep.txt"), Is.EqualTo("existing"));
+                Assert.That(Directory.Exists(folders.Materials), Is.False);
+                Assert.That(File.Exists(folder + "/Blocked.prefab"), Is.False);
+            }
+            finally { AssetDatabase.DeleteAsset(folder); }
+        }
+
+        private static PsdPrefabPlan FixedImagePlan(string folder, out Sprite sprite)
+        {
+            string path = folder + "/Source.png";
+            var texture = new Texture2D(3, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                texture.SetPixels(Enumerable.Repeat(Color.white, 6).ToArray());
+                texture.Apply(false, false);
+                File.WriteAllBytes(path, texture.EncodeToPNG());
+            }
+            finally { UnityEngine.Object.DestroyImmediate(texture); }
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.mipmapEnabled = false;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.SaveAndReimport();
+            sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            var document = new PsdDocumentSnapshot(AssetDatabase.AssetPathToGUID(path), 100, 100,
+                new[] { new PsdNode(1, null, "SkillBackground", false, true, true, false, "one", new PixelRect(4, 5, 3, 2), 0) });
+            return PsdPrefabPlanner.Build(document, new PsdVisibilityState());
+        }
+
+        private static PsdTextPrefabExportResult ExportGenerated(string guid, string path,
+            PsdGeneratedTextAssetFolders folders, PsdExportState export = null,
+            Func<string, float, bool> cancel = null, bool requireExactPath = true, PsdPrefabReuseState reuse = null)
+            => PsdTextPrefabExport.ExportWithGeneratedTextAssets(guid, new PsdVisibilityState(), path,
+                PsdTmpRenderingMode.OuterOutline, export, null, reuse ?? new PsdPrefabReuseState(), null, null, cancel,
+                folders, requireExactPath);
 
         private static float CenterOriginDifference(TextMeshProUGUI saved, PsdTextLayoutPlan plan)
         {

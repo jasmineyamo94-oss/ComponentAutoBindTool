@@ -51,9 +51,11 @@ namespace PsdUiWorkbench.Tests
                 Assert.That(texts["A"].characterSpacing, Is.EqualTo(10));
                 Assert.That(texts["B"].characterSpacing, Is.EqualTo(20 + PsdTmpTextBuilder.CandidateBoldAdvance - font.boldSpacing));
                 Assert.That(prefab.GetComponentsInChildren<MonoBehaviour>(true).Any(c => c != null && c.GetType().Namespace?.StartsWith("PsdUiWorkbench") == true), Is.False);
+                Assert.That(texts["D"].fontSharedMaterial.shader.name, Is.EqualTo(PsdTmpOuterStroke.UserShaderName));
+                Assert.That(texts["B"].fontSharedMaterial.shader.name, Is.Not.EqualTo(PsdTmpOuterStroke.UserShaderName));
+                Assert.That(texts["B"].fontSharedMaterial.IsKeywordEnabled("OUTLINE_ON"), Is.False);
                 foreach (var text in texts.Values)
                 {
-                    Assert.That(text.fontSharedMaterial.shader.name, Is.EqualTo(PsdTmpOuterStroke.UserShaderName));
                     Assert.That(text.fontSharedMaterial.passCount, Is.EqualTo(1));
                     Assert.That(text.fontSharedMaterial.HasProperty("_PsdGlyphData"), Is.False);
                 }
@@ -74,11 +76,12 @@ namespace PsdUiWorkbench.Tests
                 Assert.That(editor.Single(a => a.name == name).assemblyReferences.Any(a => a.name == "PsdUiWorkbench.Runtime"), Is.False, name);
         }
 
-        [Test]
-        public void RetiredNeighborModeIsRejectedBeforeAssetCreation()
+        [TestCase(0)]
+        [TestCase(2)]
+        public void RetiredRenderingModesAreRejectedBeforeAssetCreation(int mode)
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => PsdTextPrefabExport.Export("unused", new PsdVisibilityState(),
-                "Assets/PsdUiWorkbench/Exports/should-not-exist.prefab", (PsdTmpRenderingMode)2));
+                "Assets/PsdUiWorkbench/Exports/should-not-exist.prefab", (PsdTmpRenderingMode)mode));
         }
     }
 }

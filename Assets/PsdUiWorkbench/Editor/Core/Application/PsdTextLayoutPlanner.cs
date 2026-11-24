@@ -40,7 +40,7 @@ namespace PsdUiWorkbench.Core
             }
             bool substituted = source.Spans.Any(span => span.Style.FontKey != font);
             var normalized = new PsdTextStyle(font, style.FontSize, style.FauxBold, style.Tracking,
-                style.Color, style.StrokePixels, style.StrokeColor, style.UseKerning);
+                style.Color, style.StrokePixels, style.StrokeColor, style.UseKerning, style.StrokePosition);
             plan = new PsdTextLayoutPlan(source, rootBounds,
                 new[] { new PsdTextRunPlan(source.Text, normalized, false) }, substituted);
             reason = "";
@@ -50,6 +50,6 @@ namespace PsdUiWorkbench.Core
         private static bool SameStyle(PsdTextStyle a, PsdTextStyle b) =>
             a.FontSize == b.FontSize && a.FauxBold == b.FauxBold && a.Tracking == b.Tracking &&
             a.UseKerning == b.UseKerning && a.Color.Equals(b.Color) &&
-            a.StrokePixels == b.StrokePixels && a.StrokeColor.Equals(b.StrokeColor);
+            a.StrokePixels == b.StrokePixels && a.StrokePosition == b.StrokePosition && a.StrokeColor.Equals(b.StrokeColor);
     }
 }

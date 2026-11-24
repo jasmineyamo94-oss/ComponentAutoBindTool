@@ -103,6 +103,11 @@ namespace PsdUiWorkbench.AiNaming
             }));
             Track(this.Q<IntegerField>("timeout"), e => EditSettings(settings => settings.TimeoutSeconds = Math.Max(10, Math.Min(600, e.newValue))));
             Track(this.Q<TextField>("rules"), e => EditSettings(settings => settings.Rules = e.newValue));
+            var businessContext = this.Q<TextField>("businessContext");
+            businessContext.maxLength = 8000;
+            Track(businessContext, e => EditSettings(settings => settings.BusinessContext = e.newValue));
+            Click("resetBusinessContext", () => EditSettings(settings =>
+                settings.BusinessContext = PsdAiRequestSettings.DefaultBusinessContext));
             // 不回显已存凭据；空白输入不会替换本机或环境变量中的 Key。
             this.Q<TextField>("key").isPasswordField = true;
             Click("createSettings", CreateDefaultSettings);
@@ -168,12 +173,13 @@ namespace PsdUiWorkbench.AiNaming
                 : "正在编辑临时设置；打开窗口不会创建资产，可创建默认设置或另存。";
             this.Q<EnumField>("provider").SetValueWithoutNotify(settings.Provider);
             this.Q<Label>("modelHelp").text = settings.Provider == PsdAiProvider.Zhipu
-                ? "智谱 GLM-5.3-Flash/FlashX 仅支持高（启用思考）；选择这两个型号时自动设为高。已有不兼容设置请手动改为高；旧型号仍支持关闭／高。内置视觉型号每次最多 50 张图片，单张须小于 5 MiB；手工型号的图片和参数能力需自行核实，不发送 DeepSeek 专属推理强度参数。"
+                ? "智谱 GLM-5.3-Flash/FlashX 支持低／高／最高，均启用思考并发送对应推理强度，不支持关闭。选择这两个型号时保留有效档位，仅将关闭改为高；打开已有设置不会自动修改。旧型号仍支持关闭／高，不发送推理强度参数。内置视觉型号每次最多 50 张图片，单张须小于 5 MiB；手工型号的图片和参数能力需自行核实。"
                 : "列出服务返回的全部型号，不代表全部支持图片。已知不支持图片的型号不能用于命名；能力未知需自行核实。";
             this.Q<TextField>("model").SetValueWithoutNotify(settings.Model);
             this.Q<EnumField>("effort").SetValueWithoutNotify(settings.ReasoningEffort);
             this.Q<IntegerField>("timeout").SetValueWithoutNotify(settings.TimeoutSeconds);
             this.Q<TextField>("rules").SetValueWithoutNotify(settings.Rules);
+            this.Q<TextField>("businessContext").SetValueWithoutNotify(settings.BusinessContext);
             var models = PsdAiModelCatalog.GetModels(settings.Provider);
             var choices = this.Q<DropdownField>("modelChoice");
             choices.choices = PsdAiModelCatalog.BuildModelChoices(models, settings.Model);
@@ -222,6 +228,7 @@ namespace PsdUiWorkbench.AiNaming
             _controller.SetSettings(settings);
             this.Q<TextField>("key").SetValueWithoutNotify("");
             Notice("");
+            _controller.Invalidate();
             _settingsChanged?.Invoke(settings);
             Refresh();
         }
@@ -231,10 +238,11 @@ namespace PsdUiWorkbench.AiNaming
             EditSettings(settings =>
             {
                 settings.Model = model;
-                if (PsdAiModelCatalog.RequiresThinking(settings.Provider, model))
+                if (PsdAiModelCatalog.RequiresThinking(settings.Provider, model) &&
+                    settings.ReasoningEffort == PsdAiReasoningEffort.None)
                 {
                     settings.ReasoningEffort = PsdAiReasoningEffort.High;
-                    Notice("该型号仅支持启用思考，推理已设为高（启用）。");
+                    Notice("该型号不支持关闭思考，推理已设为高；也可选择低或最高。");
                 }
                 else Notice("");
             });
@@ -247,6 +255,7 @@ namespace PsdUiWorkbench.AiNaming
             Undo.RecordObject(settings, "修改 AI 命名设置");
             change(settings);
             EditorUtility.SetDirty(settings);
+            _controller.Invalidate();
             _settingsChanged?.Invoke(settings);
             Refresh();
         }

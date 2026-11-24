@@ -17,7 +17,7 @@ namespace PsdUiWorkbench.Core
             Document = document; Diagnostic = diagnostic;
         }
     }
-    public sealed class PsdSession
+    public sealed partial class PsdSession
     {
         private readonly IPsdVisibilityRepository _visibilityRepository;
         private readonly IPsdExportRepository _exportRepository;
@@ -39,15 +39,20 @@ namespace PsdUiWorkbench.Core
         public bool DocumentVisible { get; private set; } = true;
         public IReadOnlyList<PsdNode> VisibleDrawNodes => _visibleDrawNodes;
         public long ContextVersion { get; private set; }
+        public long NamePinsVersion { get; private set; }
+        // 只计入节点激活状态变化，不包括整份文档的显隐和导出范围。
+        public long NodeActivationVersion { get; private set; }
         public event Action ContextChanged;
 
         public PsdSession(IPsdVisibilityRepository visibilityRepository = null, IPsdExportRepository exportRepository = null,
-            IPsdNodeNameRepository nameRepository = null, IPsdNodeAnnotationRepository annotationRepository = null)
+            IPsdNodeNameRepository nameRepository = null, IPsdNodeAnnotationRepository annotationRepository = null,
+            IPsdPrefabReuseRepository prefabReuseRepository = null)
         {
             _visibilityRepository = visibilityRepository;
             _exportRepository = exportRepository ?? visibilityRepository as IPsdExportRepository;
             _nameRepository = nameRepository;
             _annotationRepository = annotationRepository;
+            _prefabReuseRepository = prefabReuseRepository;
         }
         public PsdLoadResult Load(IPsdDocumentSource source, string assetGuid)
         {
@@ -63,8 +68,13 @@ namespace PsdUiWorkbench.Core
                 ? (_annotationRepository != null ? _annotationRepository.Load(document.AssetGuid) :
                     same ? _annotations : null) ?? new PsdNodeAnnotationState()
                 : new PsdNodeAnnotationState();
+            var prefabReuse = document != null
+                ? (_prefabReuseRepository != null ? _prefabReuseRepository.Load(document.AssetGuid) :
+                    same ? _prefabReuse : null) ?? new PsdPrefabReuseState()
+                : new PsdPrefabReuseState();
             Document = document;
             _annotations = annotations;
+            _prefabReuse = prefabReuse;
             SelectMany(same ? SelectedIds : null, same ? SelectedId : null);
             _controllable.Clear();
             if (document != null)
@@ -104,8 +114,9 @@ namespace PsdUiWorkbench.Core
             if (export != null) _excluded.UnionWith(export.ExcludedLayerIds);
             RebuildExportability();
             RebuildVisibility();
-            if (oldDocumentVisible != DocumentVisible || !oldHidden.SetEquals(_hidden) || !oldExcluded.SetEquals(_excluded))
-                NotifyContextChanged();
+            bool rootOrExportChanged = oldDocumentVisible != DocumentVisible || !oldExcluded.SetEquals(_excluded);
+            if (rootOrExportChanged || !oldHidden.SetEquals(_hidden))
+                NotifyContextChanged(nodeActivationOnly: !rootOrExportChanged);
         }
         public PsdNodeNameState CaptureNames() => _names;
         public string GetDocumentRootName() => _names.RootName;
@@ -113,16 +124,71 @@ namespace PsdUiWorkbench.Core
         {
             if (Document == null || !PsdNodeNaming.IsValidRoot(name)) return false;
             return PersistNames(new PsdNodeNameState(_names.Overrides,
-                string.Equals(name, PsdNodeNameState.DefaultRootName, StringComparison.Ordinal) ? null : name));
+                string.Equals(name, PsdNodeNameState.DefaultRootName, StringComparison.Ordinal) ? null : name,
+                _names.Usages, _names.PinnedIds));
         }
         public string GetNodeName(int id)
         {
             var node = Document?.Find(id);
             return node != null ? _names.Resolve(node) : null;
         }
-        public bool SetNodeNames(IReadOnlyDictionary<int, string> names)
+        public PsdNodeUsage GetNodeUsage(int id)
+            => Document?.Find(id) != null ? _names.GetUsage(id) : null;
+        public bool CanPinNodeName(int id)
         {
-            return PsdNodeNaming.TrySet(Document, _names, names, out var candidate) && PersistNames(candidate);
+            var node = Document?.Find(id);
+            if (node == null) return false;
+            for (var current = node; current != null;
+                current = current.ParentId.HasValue ? Document.Find(current.ParentId.Value) : null)
+                if (_excluded.Contains(current.Id)) return false;
+            return true;
+        }
+        public bool IsNodeNamePinned(int id)
+            => CanPinNodeName(id) && _names.IsPinned(id);
+
+        public bool SetNodesNamePinned(IEnumerable<int> ids, bool pinned)
+        {
+            if (Document == null || ids == null) return false;
+            var targets = new HashSet<int>(ids);
+            if (targets.Any(id => Document.Find(id) == null)) return false;
+            var pins = new HashSet<int>(_names.PinnedIds);
+            if (pinned) pins.UnionWith(targets.Where(CanPinNodeName));
+            else pins.ExceptWith(targets);
+            return PersistNames(new PsdNodeNameState(_names.Overrides, _names.RootNameOverride, _names.Usages, pins));
+        }
+
+        public bool SetNodeEdits(IReadOnlyDictionary<int, string> names, IReadOnlyDictionary<int, PsdNodeUsage> usages)
+        {
+            if (Document == null || names == null && usages == null) return false;
+            // 旧接口仅兼容保存数据；新命名入口不再经过用途编辑逻辑。
+            var named = _names;
+            if (names != null && !PsdNodeNaming.TrySet(Document, _names, names, out named)) return false;
+            return PsdNodeUsageEditing.TrySet(Document, named, usages, out var candidate) && PersistNames(candidate);
+        }
+
+        public bool SetNodesUsage(IEnumerable<int> ids, PsdNodeUsage usage)
+        {
+            if (ids == null) return false;
+            return SetNodeEdits(null, ids.Distinct().ToDictionary(id => id, id => usage));
+        }
+
+        public bool ClearNodeUsages(IEnumerable<int> ids) => SetNodesUsage(ids, null);
+
+        public bool SetNodeNames(IReadOnlyDictionary<int, string> names, bool pinAppliedNodes = false)
+            => SetNodeNames(names, pinAppliedNodes, null);
+
+        public bool SetNodeNames(IReadOnlyDictionary<int, string> names, bool pinAppliedNodes,
+            Action<PsdNodeNameState> registerRelatedUndo)
+        {
+            // 新命名入口只校验名字，完整保留旧用途和消失节点的数据。
+            if (!PsdNodeNaming.TrySet(Document, _names, names, out var candidate)) return false;
+            if (pinAppliedNodes)
+            {
+                var pins = new HashSet<int>(candidate.PinnedIds);
+                pins.UnionWith(names.Keys.Where(CanPinNodeName));
+                candidate = new PsdNodeNameState(candidate.Overrides, candidate.RootNameOverride, candidate.Usages, pins);
+            }
+            return PersistNames(candidate, registerRelatedUndo);
         }
         public bool ResetNodeNames(IEnumerable<int> ids)
         {
@@ -132,18 +198,30 @@ namespace PsdUiWorkbench.Core
         {
             var state = (Document != null ? _nameRepository?.Load(Document.AssetGuid) : null) ?? new PsdNodeNameState();
             if (_names.Equals(state)) return;
-            _names = state;
-            NotifyContextChanged();
+            PublishNames(state);
         }
-        private bool PersistNames(PsdNodeNameState candidate)
+        private bool PersistNames(PsdNodeNameState candidate, Action<PsdNodeNameState> registerRelatedUndo = null)
         {
             if (_names.Equals(candidate)) return false;
-            // 外部存储是事务边界：保存成功前不公布任何部分名称或上下文变化。
-            try { _nameRepository?.Save(Document.AssetGuid, candidate); }
+            // 外部存储是事务边界：保存成功前不公布任何部分名称、固定、用途或上下文变化。
+            try
+            {
+                if (registerRelatedUndo != null && _nameRepository is IPsdNodeNameUndoRepository undoRepository)
+                    undoRepository.SaveWithRelatedUndo(Document.AssetGuid, candidate, () => registerRelatedUndo(candidate));
+                else
+                    _nameRepository?.Save(Document.AssetGuid, candidate);
+            }
             catch (Exception) { return false; }
-            _names = candidate;
-            NotifyContextChanged();
+            PublishNames(candidate);
             return true;
+        }
+        private void PublishNames(PsdNodeNameState state)
+        {
+            // 只有独立的固定变化才能供 AI 安全重定基准；文档刷新不属于这种事件。
+            bool pinsOnly = _names.HasSameNamesAndUsages(state) && !_names.Equals(state);
+            _names = state;
+            if (pinsOnly && !_refreshing) NamePinsVersion++;
+            NotifyContextChanged();
         }
         public PsdNodeAnnotationState CaptureAnnotations() => _annotations;
         public string GetNodeAnnotation(int id)
@@ -173,9 +251,10 @@ namespace PsdUiWorkbench.Core
             _annotations = state;
             NotifyContextChanged();
         }
-        private void NotifyContextChanged()
+        private void NotifyContextChanged(bool nodeActivationOnly = false)
         {
             if (_refreshing) return;
+            if (nodeActivationOnly) NodeActivationVersion++;
             ContextVersion++;
             ContextChanged?.Invoke();
         }
@@ -207,7 +286,7 @@ namespace PsdUiWorkbench.Core
             bool changed = false;
             foreach (int id in (ids ?? Enumerable.Empty<int>()).Distinct().Where(CanToggle))
                 changed |= visible ? _hidden.Remove(id) : _hidden.Add(id);
-            if (changed) PersistVisibility();
+            if (changed) PersistVisibility(nodeActivationOnly: true);
         }
 
         public bool CanToggleExport(int id) => _controllable.Contains(id);
@@ -253,11 +332,11 @@ namespace PsdUiWorkbench.Core
             _hidden.Clear();
             PersistVisibility();
         }
-        private void PersistVisibility()
+        private void PersistVisibility(bool nodeActivationOnly = false)
         {
             _visibilityRepository?.Save(Document.AssetGuid, new PsdVisibilityState(DocumentVisible, _hidden));
             RebuildVisibility();
-            NotifyContextChanged();
+            NotifyContextChanged(nodeActivationOnly);
         }
         private void RebuildVisibility()
         {

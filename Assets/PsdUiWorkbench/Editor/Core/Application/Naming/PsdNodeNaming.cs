@@ -33,7 +33,7 @@ namespace PsdUiWorkbench.Core
                 if (string.Equals(pair.Value, node.Name, StringComparison.Ordinal)) values.Remove(pair.Key);
                 else values[pair.Key] = pair.Value;
             }
-            candidate = new PsdNodeNameState(values, current.RootNameOverride);
+            candidate = new PsdNodeNameState(values, current.RootNameOverride, current.Usages, current.PinnedIds);
             return HasNoNewCollision(document, current, candidate);
         }
 
@@ -48,7 +48,7 @@ namespace PsdUiWorkbench.Core
                 if (document.Find(id) == null) return false;
                 values.Remove(id);
             }
-            candidate = new PsdNodeNameState(values, current.RootNameOverride);
+            candidate = new PsdNodeNameState(values, current.RootNameOverride, current.Usages, current.PinnedIds);
             return HasNoNewCollision(document, current, candidate);
         }
 

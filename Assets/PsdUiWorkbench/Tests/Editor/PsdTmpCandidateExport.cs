@@ -76,7 +76,7 @@ namespace PsdUiWorkbench.Tests
                 var font = CreateFont(fontPath, texts.Values);
                 var fonts = new Dictionary<string, TMP_FontAsset> { { "TOXIA", font } };
                 var result = PsdTmpPrefabExporter.Export(plan, texts, fonts, TMP_Settings.defaultFontAsset,
-                    folder + "/战斗-主菜单界面_TMP候选.prefab", source.Resolve, PsdTmpRenderingMode.Standard);
+                    folder + "/战斗-主菜单界面_TMP候选.prefab", source.Resolve);
                 var report = new Report
                 {
                     prefabPath = result.AssetPath, outputFolder = folder, fontPath = fontPath,

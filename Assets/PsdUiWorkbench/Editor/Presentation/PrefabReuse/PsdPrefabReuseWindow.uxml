@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="PsdPrefabReuseWindow.uss" />
+    <ui:VisualElement class="reuse-window">
+        <ui:Label text="预制体复用" class="reuse-title" />
+        <ui:Label name="reuseHint" class="reuse-hint" />
+        <ui:ScrollView name="reuseRows" class="reuse-rows" />
+        <ui:Label name="reuseError" class="reuse-error" />
+        <ui:VisualElement class="reuse-actions">
+            <ui:Button name="cancelReuse" text="取消" />
+            <ui:Button name="applyReuse" text="应用" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a74e3b3d796410e9326b6fa4bc56b04, type: 3}
+  m_Name: 2b1fadee9bdd67148851626cbf364ec7
+  m_EditorClassIdentifier: PsdUiWorkbench.Infrastructure::PsdUiWorkbench.Infrastructure.PsdNodeNameConfig
+  _assetGuid: 2b1fadee9bdd67148851626cbf364ec7
+  _rootName: EmergencyEvacuationView
+  _overrides:
+  - Id: 1426
+    Name: TMTxt_EmergencyEvacTitle
+  - Id: 1551
+    Name: DialogFrame
+  - Id: 1573
+    Name: Btn_ChallengeButton
+  - Id: 1574
+    Name: TMTxt_Challenge
+  - Id: 1579
+    Name: Btn_EvacuateButton
+  - Id: 1580
+    Name: TMTxt_Evacuate
+  - Id: 1585
+    Name: TMTxt_EvacuateNotice
+  - Id: 1601
+    Name: PhoneIllustration
+  - Id: 1607
+    Name: EmergencyEvacPanel
+  - Id: 1611
+    Name: TMTxt_PromptTitle
+  - Id: 1612
+    Name: TMTxt_QuitConfirmMessage
+  - Id: 1613
+    Name: TMTxt_DoNotShowAgainToday
+  - Id: 1614
+    Name: Btn_CancelButton
+  - Id: 1615
+    Name: TMTxt_Cancel
+  - Id: 1616
+    Name: Btn_ConfirmButton
+  - Id: 1617
+    Name: TMTxt_Confirm
+  - Id: 1618
+    Name: CheckBox
+  - Id: 1619
+    Name: Img_CheckMark
+  - Id: 1620
+    Name: QuitPromptPanel
+  _usages: []
+  _pinnedIds: 920500000f06000025060000260600002b0600002c0600003106000041060000470600004b0600004c0600004d0600004e0600004f0600005006000051060000520600005306000054060000

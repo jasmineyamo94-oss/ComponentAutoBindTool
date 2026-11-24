@@ -1,0 +1,269 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01be6dba2895f29438ec69c01b60f3e5, type: 3}
+  m_Name: 38f39a6a2f2a2244fb71cc86e8d820b4
+  m_EditorClassIdentifier: PsdUiWorkbench.Infrastructure::PsdUiWorkbench.Infrastructure.PsdImageSettingsConfig
+  _assetGuid: 38f39a6a2f2a2244fb71cc86e8d820b4
+  _nodes:
+  - Id: 932
+    ResourceName: ui_frame_weapon_slot
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 935
+    ResourceName: ui_icon_weapon
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 978
+    ResourceName: ui_icon_backpack
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 986
+    ResourceName: ui_bg_charge_bar
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 987
+    ResourceName: ui_deco_charge_bar_fill
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 998
+    ResourceName: ui_icon_skill
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1002
+    ResourceName: ui_icon_energy
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1013
+    ResourceName: ui_bg_skill
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1014
+    ResourceName: ui_icon_energy
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 1
+    ReuseSourceId: 1002
+    ReuseSourceFingerprint: f60021f7e18f7bad93a4259e097d13e48d81e6f050bbefc8b7114e6163905435
+    ReuseTargetFingerprint: 94e124bc7797803329683b3b4511e51bc410fc9dc863d0ec3a62a9b3b33cb6b0
+  - Id: 1023
+    ResourceName: ui_frame_card
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1024
+    ResourceName: ui_icon_id_card
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1026
+    ResourceName: ui_icon_swap
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1037
+    ResourceName: ui_deco_pause
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1046
+    ResourceName: ui_deco_speed
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1055
+    ResourceName: ui_deco_stats
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1064
+    ResourceName: ui_bg_timer
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1078
+    ResourceName: ui_bg_gold_amount
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1080
+    ResourceName: ui_icon_gold
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1096
+    ResourceName: ui_deco_danger_orb
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1303
+    ResourceName: ui_deco_emergency_phone
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1402
+    ResourceName: ui_bg_count_badge
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 1
+    ReuseSourceId: 1078
+    ReuseSourceFingerprint: 5ae06cc58bab247a41fc32d67dbd9fec12725a2010589fa5723fb191fbe389cf
+    ReuseTargetFingerprint: 5ae06cc58bab247a41fc32d67dbd9fec12725a2010589fa5723fb191fbe389cf
+  - Id: 1404
+    ResourceName: ui_bg_cost_badge
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 1
+    ReuseSourceId: 1078
+    ReuseSourceFingerprint: 5ae06cc58bab247a41fc32d67dbd9fec12725a2010589fa5723fb191fbe389cf
+    ReuseTargetFingerprint: 5ae06cc58bab247a41fc32d67dbd9fec12725a2010589fa5723fb191fbe389cf
+  - Id: 1406
+    ResourceName: ui_deco_orb_glow
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 

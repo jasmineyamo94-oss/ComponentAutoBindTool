@@ -1,0 +1,28 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="PsdImageExportWindow.uss" />
+    <ui:VisualElement name="imageExportRoot" class="image-export-root">
+        <ui:VisualElement class="image-export-line">
+            <ui:Label text="图片资源审核" class="image-export-title" />
+            <ui:Button name="openExportSettings" text="导出设置…" />
+        </ui:VisualElement>
+        <ui:Label name="exportSettingsSummary" class="image-export-note" />
+        <ui:ScrollView name="settingsScroll" class="image-export-scroll">
+            <ui:Label name="reviewSummary" class="image-export-note image-export-hidden" />
+            <ui:VisualElement class="image-export-line">
+                <ui:Label name="analysisStatus" class="image-export-status" />
+                <ui:Button name="refreshImageReview" text="重新分析" />
+            </ui:VisualElement>
+            <ui:VisualElement name="nodeRows" class="image-export-grid" />
+            <ui:Foldout name="previewDetails" text="像素处理详情" value="false">
+                <ui:VisualElement name="previewCards" class="image-export-preview" />
+                <ui:Label name="previewDiagnostic" class="image-export-note" />
+            </ui:Foldout>
+        </ui:ScrollView>
+        <ui:Label name="windowError" class="image-export-error" />
+        <ui:VisualElement class="image-export-actions">
+            <ui:Button name="saveSettings" text="保存设置" />
+            <ui:Button name="submitExport" text="保存并导出" />
+            <ui:Button name="closeWindow" text="取消 / 关闭" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

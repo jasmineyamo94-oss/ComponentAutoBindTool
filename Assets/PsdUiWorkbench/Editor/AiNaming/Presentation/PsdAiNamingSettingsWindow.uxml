@@ -19,6 +19,9 @@
                 <uie:EnumField name="effort" label="推理强度" />
                 <ui:IntegerField name="timeout" label="超时（秒）" />
                 <ui:TextField name="rules" label="命名规则" multiline="true" class="ai-settings-rules" />
+                <ui:TextField name="businessContext" label="业务判断上下文" multiline="true" class="ai-settings-business-context" />
+                <ui:Label name="businessContextHelp" text="业务上下文随分析请求上传至当前 AI 供应商，请勿填写密钥或敏感信息。仅提供业务判断背景，由模型结合画面、文字、层级与节点描述推断；不是输出 schema 或目标范围指令。最多 8000 字，可留空。" class="ai-settings-wrap" />
+                <ui:Button name="resetBusinessContext" text="恢复默认业务上下文" />
                 <ui:Button name="refreshModels" text="显式刷新服务模型列表" />
                 <ui:Label name="modelStatus" class="ai-settings-wrap" />
                 <ui:Label text="本机凭据" class="ai-settings-section" />

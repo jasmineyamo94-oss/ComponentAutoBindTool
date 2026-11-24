@@ -7,7 +7,7 @@ namespace PsdUiWorkbench.Infrastructure
 {
     public sealed class PsdTextMetadataAsset : ScriptableObject
     {
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 5;
         [Serializable] private sealed class Span
         {
             public int Start, Length;
@@ -15,6 +15,7 @@ namespace PsdUiWorkbench.Infrastructure
             public float Size, Tracking, Stroke;
             public bool Bold, UseKerning;
             public Color Fill, Outline;
+            public PsdTextStrokePosition StrokePosition;
         }
         [Serializable] private sealed class Entry
         {
@@ -37,7 +38,7 @@ namespace PsdUiWorkbench.Infrastructure
         public int Version => _version;
         public PsdTextMetadataResult Read()
         {
-            if (_version != CurrentVersion) return new PsdTextMetadataResult(PsdMetadataStatus.Unsupported, "文本缓存版本不兼容，请重新导入 PSD。");
+            if (_version != 4 && _version != CurrentVersion) return new PsdTextMetadataResult(PsdMetadataStatus.Unsupported, "文本缓存版本不兼容，请重新导入 PSD。");
             if (!Enum.IsDefined(typeof(PsdMetadataStatus), _status)) return new PsdTextMetadataResult(PsdMetadataStatus.Invalid, "文本缓存状态无效。");
             if (_status == PsdMetadataStatus.Invalid || _status == PsdMetadataStatus.Unsupported) return new PsdTextMetadataResult(_status, _diagnostic);
             try
@@ -45,13 +46,17 @@ namespace PsdUiWorkbench.Infrastructure
                 if (_entries == null || _entries.Any(e => e == null || e.Spans == null || e.Spans.Any(s => s == null)) ||
                     _rejectedLayers == null || _rejectedLayers.Any(e => e == null || string.IsNullOrWhiteSpace(e.Reason))) throw new ArgumentException();
                 var sources = _entries.ToDictionary(e => e.Id, e => new PsdTextSource(e.Id, e.Text, e.X, e.Y, e.Alignment,
-                    e.Spans.Select(s => new PsdTextSourceSpan(s.Start, s.Length, new PsdTextStyle(s.Font, s.Size, s.Bold, s.Tracking, FromColor(s.Fill), s.Stroke, FromColor(s.Outline), s.UseKerning))),
+                    e.Spans.Select(s => new PsdTextSourceSpan(s.Start, s.Length, new PsdTextStyle(s.Font, s.Size, s.Bold, s.Tracking, FromColor(s.Fill), s.Stroke, FromColor(s.Outline), s.UseKerning,
+                        _version == 4 ? PsdTextStrokePosition.Outside : s.StrokePosition))),
                     e.ReferenceWidth > 0 ? (float?)e.ReferenceWidth : null));
                 var rejectedLayers = _rejectedLayers.ToDictionary(e => e.Id, e => e.Reason);
                 // 部分成功必须能准确指出拒绝层，否则不能安全过滤原始 Image。
                 if (rejectedLayers.Keys.Any(sources.ContainsKey) ||
                     ((_status == PsdMetadataStatus.Partial) != (rejectedLayers.Count > 0))) throw new ArgumentException();
-                return new PsdTextMetadataResult(_status, _diagnostic, sources, rejectedLayers);
+                string diagnostic = _diagnostic;
+                if (_version == 4 && _status == PsdMetadataStatus.Partial)
+                    diagnostic = (string.IsNullOrEmpty(diagnostic) ? "" : diagnostic + "\n") + "文本缓存来自 v4，已保留旧拒绝记录；如需识别新增支持的居中描边，请手动重新导入 PSD。";
+                return new PsdTextMetadataResult(_status, diagnostic, sources, rejectedLayers);
             }
             catch (ArgumentException) { return new PsdTextMetadataResult(PsdMetadataStatus.Invalid, "文本缓存条目无效，请重新导入 PSD。"); }
         }
@@ -64,7 +69,8 @@ namespace PsdUiWorkbench.Infrastructure
                 Id = e.LayerId, Text = e.Text, X = e.BaselineX, Y = e.BaselineY, Alignment = e.Alignment,
                 ReferenceWidth = e.ReferenceWidth ?? 0,
                 Spans = e.Spans.Select(s => new Span { Start = s.Start, Length = s.Length, Font = s.Style.FontKey, Size = s.Style.FontSize,
-                    Bold = s.Style.FauxBold, UseKerning = s.Style.UseKerning, Tracking = s.Style.Tracking, Fill = ToColor(s.Style.Color), Stroke = s.Style.StrokePixels, Outline = ToColor(s.Style.StrokeColor) }).ToArray()
+                    Bold = s.Style.FauxBold, UseKerning = s.Style.UseKerning, Tracking = s.Style.Tracking, Fill = ToColor(s.Style.Color), Stroke = s.Style.StrokePixels,
+                    Outline = ToColor(s.Style.StrokeColor), StrokePosition = s.Style.StrokePosition }).ToArray()
             }).ToArray();
             _rejectedLayers = result.RejectedLayers.Select(e => new RejectedEntry { Id = e.Key, Reason = e.Value }).ToArray();
         }

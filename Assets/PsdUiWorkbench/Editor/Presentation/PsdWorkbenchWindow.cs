@@ -11,7 +11,7 @@ using UnityEngine.UIElements;
 
 namespace PsdUiWorkbench.Presentation
 {
-    public sealed class PsdWorkbenchWindow : EditorWindow
+    public sealed partial class PsdWorkbenchWindow : EditorWindow
     {
         [SerializeField] private string _assetGuid;
         [SerializeField] private int _selectedLayer;
@@ -24,6 +24,9 @@ namespace PsdUiWorkbench.Presentation
         private PsdVisibilityRepository _visibilityRepository;
         private PsdNodeNameRepository _nameRepository;
         private PsdNodeAnnotationRepository _annotationRepository;
+        private PsdPrefabReuseRepository _prefabReuseRepository;
+        private PsdPrefabReuseState _displayedPrefabReuse;
+        private Label _prefabReuseHint;
         private PsdNodeNameState _displayedNames;
         private PsdNodeAnnotationState _displayedAnnotations;
         private PsdAiNamingController _aiController;
@@ -36,8 +39,10 @@ namespace PsdUiWorkbench.Presentation
         private PsdPreview _preview;
         private Label _status;
         private Button _exportButton;
+        private Toggle _attachWindowScripts;
         private bool _synchronizing, _refreshQueued;
         private string _lastPath;
+        private long _exportContextVersion;
         public string Status => _status?.text;
         public int NodeCount => _session?.Document?.Nodes.Count ?? 0;
         public int? SelectedLayerId => _session?.SelectedId;
@@ -61,6 +66,7 @@ namespace PsdUiWorkbench.Presentation
 
         private void OnEnable()
         {
+            ++_exportContextVersion;
             if (string.IsNullOrEmpty(_assetGuid))
             {
                 _assetGuid = SessionState.GetString(StateKey + ":asset", "");
@@ -69,25 +75,33 @@ namespace PsdUiWorkbench.Presentation
             _visibilityRepository = new PsdVisibilityRepository();
             _nameRepository = new PsdNodeNameRepository();
             _annotationRepository = new PsdNodeAnnotationRepository();
+            _prefabReuseRepository = new PsdPrefabReuseRepository();
             _session = new PsdSession(_visibilityRepository, nameRepository: _nameRepository,
-                annotationRepository: _annotationRepository);
+                annotationRepository: _annotationRepository, prefabReuseRepository: _prefabReuseRepository);
             _displayedNames = _session.CaptureNames();
             _displayedAnnotations = _session.CaptureAnnotations();
+            _displayedPrefabReuse = _session.CapturePrefabReuse();
             _session.ContextChanged += RefreshNames;
             _nameRepository.Changed += RestoreNames;
             _annotationRepository.Changed += _session.RestoreAnnotations;
+            _prefabReuseRepository.Changed += _session.RestorePrefabReuse;
             _visibilityRepository.Changed += RestoreVisibility;
             PsdAssetChanges.Changed += OnAssetsChanged;
         }
 
         private void OnDisable()
         {
+            ++_exportContextVersion;
             CloseNodeRename();
+            _tree?.ClosePrefabReuseWindow();
+            DisconnectNamingUi();
             _aiPanel?.Dispose();
             _aiController?.Dispose();
             _session.ContextChanged -= RefreshNames;
             _nameRepository.Changed -= RestoreNames;
             _annotationRepository.Changed -= _session.RestoreAnnotations;
+            _prefabReuseRepository.Changed -= _session.RestorePrefabReuse;
+            _prefabReuseRepository.Dispose();
             _annotationRepository.Dispose();
             _nameRepository.Dispose();
             PsdAssetChanges.Changed -= OnAssetsChanged;
@@ -101,6 +115,7 @@ namespace PsdUiWorkbench.Presentation
         {
             rootVisualElement.UnregisterCallback<KeyDownEvent>(OnPreviewFrameKey, TrickleDown.TrickleDown);
             CloseNodeRename();
+            DisconnectNamingUi();
             _aiPanel?.Dispose();
             _aiController?.Dispose();
             _aiPanel = null;
@@ -113,6 +128,11 @@ namespace PsdUiWorkbench.Presentation
             _assetField.objectType = typeof(UnityEngine.Object);
             _assetField.allowSceneObjects = false;
             _status = rootVisualElement.Q<Label>("status");
+            _prefabReuseHint = new Label(PsdPrefabReusePresentation.PreviewHint)
+                { name = "prefabReusePreviewHint" };
+            _prefabReuseHint.AddToClassList("prefab-reuse-preview-hint");
+            _prefabReuseHint.AddToClassList("prefab-reuse-preview-hidden");
+            _status.parent.Insert(_status.parent.IndexOf(_status) + 1, _prefabReuseHint);
             _preview = rootVisualElement.Q<PsdPreview>();
             _tree = rootVisualElement.Q<PsdLayerTree>("layers");
             _tree.selectionChanged += values =>
@@ -124,6 +144,7 @@ namespace PsdUiWorkbench.Presentation
                 RememberSelection();
                 _preview.UpdateVisibility(_session);
                 _aiPanel?.RefreshSelection();
+                RefreshPrefabReuseHint();
             };
             _tree.VisibilityChanged += (id, visible) =>
             {
@@ -133,17 +154,27 @@ namespace PsdUiWorkbench.Presentation
             _tree.NodesVisibilityChanged += SetNodesVisible;
             _tree.NodesExportChanged += SetNodesExportable;
             _tree.NamesResetRequested += ResetNodeNames;
+            _tree.NamesPinnedChanged += (ids, pinned) => SetNodesNamePinned(ids, pinned);
             _tree.RenameRequested += ids =>
             {
                 if (ids.Count == 1 && ids[0] == _tree.DocumentRootId) OpenDocumentRootRename();
                 else OpenNodeRename(ids);
             };
+            _tree.NamingSuggestionRequested += ShowNamingSuggestion;
+            _tree.NamingApplyRequested += ApplyNamingSuggestion;
+            _tree.NamingRegularApplyRequested += ApplyRegularNamingSuggestion;
+            _tree.NamingDiscardRequested += DiscardNamingSuggestion;
+            _tree.NamingApplySubtreeRequested += ApplySubtreeNamingSuggestions;
+            _tree.NamingDiscardSubtreeRequested += DiscardSubtreeNamingSuggestions;
+            _tree.NamingApplyAllRequested += ApplyAllNamingSuggestions;
+            _tree.NamingDiscardAllRequested += DiscardAllNamingSuggestions;
             _tree.AiNamingRequested += (ids, descendants) =>
             {
                 ShowAiNaming();
                 if (ids.Count == 1 && ids[0] == _tree.DocumentRootId) _aiController.StartWholeDocument();
                 else _aiController.Start(ids, descendants);
             };
+            _tree.ImageSettingsRequested += ids => OpenImageExportSettings(scope: ids, imagesOnly: true);
             _tree.tooltip = "Ctrl/Cmd 多选，Shift 连续选择；选中文档根并分析子树可覆盖整份 PSD；F 聚焦预览，F2 重命名；右键可设置激活和是否导出。";
             rootVisualElement.RegisterCallback<KeyDownEvent>(OnPreviewFrameKey, TrickleDown.TrickleDown);
             rootVisualElement.Q<Button>("frameSelection").clicked += () => FocusSelected();
@@ -153,6 +184,9 @@ namespace PsdUiWorkbench.Presentation
             rootVisualElement.Q<Button>("aiNaming").clicked += () => ShowAiNaming(!_showAiNaming);
             _exportButton = rootVisualElement.Q<Button>("exportPrefab");
             _exportButton.clicked += ShowExportMenu;
+            bool attachWindowScripts = _attachWindowScripts?.value == true;
+            _attachWindowScripts = rootVisualElement.Q<Toggle>("attachWindowScripts");
+            _attachWindowScripts.SetValueWithoutNotify(attachWindowScripts);
             _exportButton.tooltip = "每个文本层导出一个 TMP，优先使用层内可用字体；不支持的文本层跳过且不保留 Image。";
             _exportButton.schedule.Execute(UpdateExportAvailability).Every(250);
             _preview.Picked += (x, y) => SelectLayer(_session.HitTest(x, y));
@@ -176,15 +210,68 @@ namespace PsdUiWorkbench.Presentation
             _aiPanel?.Dispose();
             _aiController?.Dispose();
             _aiController = new PsdAiNamingController(_session, _source.Resolve, _aiSettings);
-            _aiPanel = new PsdAiNamingPanel(_session, _aiController, () => _session.SelectedIds,
+            _aiPanel = new PsdAiNamingPanel(_session, _aiController,
+                () => _tree.selectedIds.Where(id => _session.Document?.Find(id) != null).ToArray(),
                 () => _documentRootSelected);
             _aiPanel.CloseRequested += () => ShowAiNaming(false);
             _aiPanel.SettingsChanged += settings => _aiSettings = settings;
             _aiPanel.NamesApplied += RefreshNames;
+            _aiPanel.DraftChanged += RefreshNamingSuggestions;
+            _aiController.Changed += RefreshNamingSuggestions;
             _aiHost = rootVisualElement.Q("aiHost");
             _aiHost.Clear();
             _aiHost.Add(_aiPanel);
             _aiHost.style.display = _showAiNaming ? DisplayStyle.Flex : DisplayStyle.None;
+            RefreshNamingSuggestions();
+        }
+        private void ShowNamingSuggestion(int id)
+        {
+            ShowAiNaming();
+            _aiPanel?.ShowNodeDetails(id);
+        }
+
+        private void ApplyNamingSuggestion(int id) => _aiController?.ApplyNode(id);
+        private void ApplyRegularNamingSuggestion(int id) => _aiController?.ApplyRegularName(id);
+        private void DiscardNamingSuggestion(int id) => _aiController?.DiscardNode(id);
+        private void ApplyAllNamingSuggestions() => _aiController?.ApplyAll();
+        private void DiscardAllNamingSuggestions() => _aiController?.Discard();
+        private void ApplySubtreeNamingSuggestions(int id)
+        {
+            if (id == _tree.DocumentRootId) ApplyAllNamingSuggestions();
+            else _aiController?.ApplySubtree(id);
+        }
+        private void DiscardSubtreeNamingSuggestions(int id)
+        {
+            if (id == _tree.DocumentRootId) DiscardAllNamingSuggestions();
+            else _aiController?.DiscardSubtree(id);
+        }
+
+        private void DisconnectNamingUi()
+        {
+            if (_tree != null)
+            {
+                _tree.NamingSuggestionRequested -= ShowNamingSuggestion;
+                _tree.NamingApplyRequested -= ApplyNamingSuggestion;
+                _tree.NamingRegularApplyRequested -= ApplyRegularNamingSuggestion;
+                _tree.NamingDiscardRequested -= DiscardNamingSuggestion;
+                _tree.NamingApplySubtreeRequested -= ApplySubtreeNamingSuggestions;
+                _tree.NamingDiscardSubtreeRequested -= DiscardSubtreeNamingSuggestions;
+                _tree.NamingApplyAllRequested -= ApplyAllNamingSuggestions;
+                _tree.NamingDiscardAllRequested -= DiscardAllNamingSuggestions;
+                _tree.SetNamingSuggestions(null);
+            }
+            if (_aiController != null) _aiController.Changed -= RefreshNamingSuggestions;
+            if (_aiPanel != null) _aiPanel.DraftChanged -= RefreshNamingSuggestions;
+        }
+
+        private void RefreshNamingSuggestions()
+        {
+            _tree?.SetNamingSuggestions(_aiController?.Rows.Where(row => row.HasSuggestion).Select(row =>
+                new PsdNamingSuggestion(row.LayerId, row.SuggestedName, row.Reason, row.NeedsReview,
+                    row.CanApply && !_aiController.IsBusy && !_aiController.IsStale,
+                    hasRegularNameOption: _aiController.HasRegularNameOption(row.LayerId),
+                    canApplyRegularName: _aiController.CanApplyRegularName(row.LayerId))),
+                _aiController?.CanDiscard ?? false);
         }
 
         public void ShowAiNaming(bool show = true)
@@ -204,19 +291,38 @@ namespace PsdUiWorkbench.Presentation
         {
             var names = _session.CaptureNames();
             var annotations = _session.CaptureAnnotations();
-            bool changed = !Equals(names, _displayedNames) || !Equals(annotations, _displayedAnnotations);
+            var prefabReuse = _session.CapturePrefabReuse();
+            bool changed = !Equals(names, _displayedNames) || !Equals(annotations, _displayedAnnotations) ||
+                !Equals(prefabReuse, _displayedPrefabReuse);
             if (changed)
             {
                 _displayedNames = names;
                 _displayedAnnotations = annotations;
+                _displayedPrefabReuse = prefabReuse;
                 _tree?.RefreshItems();
             }
             _aiPanel?.RefreshSelection();
+            RefreshPrefabReuseHint();
+        }
+
+        private void RefreshPrefabReuseHint()
+        {
+            if (_prefabReuseHint == null || _session?.Document == null) return;
+            var state = _session.CapturePrefabReuse();
+            bool replaced = _session.SelectedIds.Any(id => state.References.ContainsKey(id) ||
+                state.IsReplacedDescendant(_session.Document, id));
+            _prefabReuseHint.EnableInClassList("prefab-reuse-preview-hidden", !replaced);
         }
 
         public bool SetNodeNames(IReadOnlyDictionary<int, string> names)
         {
             bool changed = _session.SetNodeNames(names);
+            RefreshNames();
+            return changed;
+        }
+        public bool SetNodesNamePinned(IReadOnlyList<int> ids, bool pinned)
+        {
+            bool changed = _session.SetNodesNamePinned(ids, pinned);
             RefreshNames();
             return changed;
         }
@@ -291,6 +397,7 @@ namespace PsdUiWorkbench.Presentation
             if (!IsPsd(path)) return;
             string guid = AssetDatabase.AssetPathToGUID(path);
             bool changed = guid != _assetGuid;
+            if (changed) ++_exportContextVersion;
             _assetGuid = guid;
             SessionState.SetString(StateKey + ":asset", guid);
             if (changed) RestoreSelection();
@@ -332,6 +439,7 @@ namespace PsdUiWorkbench.Presentation
             SyncAssetField();
             _synchronizing = true;
             _tree.SetDocument(_session, System.IO.Path.GetFileNameWithoutExtension(_lastPath));
+            RefreshNamingSuggestions();
             _synchronizing = false;
             _preview.SetDocument(result.Document, _source.Resolve);
             if (_documentRootSelected && result.Document != null) SelectDocumentRoot();
@@ -360,6 +468,7 @@ namespace PsdUiWorkbench.Presentation
             _synchronizing = false;
             _preview.UpdateVisibility(_session);
             _aiPanel?.RefreshSelection();
+            RefreshPrefabReuseHint();
         }
 
         public void SelectLayers(IEnumerable<int> ids, int? primaryId = null)
@@ -377,6 +486,7 @@ namespace PsdUiWorkbench.Presentation
             _synchronizing = false;
             _preview.UpdateVisibility(_session);
             _aiPanel?.RefreshSelection();
+            RefreshPrefabReuseHint();
         }
 
         private void RememberSelection()
@@ -429,13 +539,14 @@ namespace PsdUiWorkbench.Presentation
             UpdateExportAvailability();
         }
 
-        private bool CanExport => !_refreshQueued && !EditorApplication.isCompiling && !EditorApplication.isUpdating &&
+        private bool CanExport => !_imageExportActive && !_refreshQueued && !EditorApplication.isCompiling && !EditorApplication.isUpdating &&
             _session?.ExportableDrawNodeCount > 0;
 
         private void UpdateExportAvailability()
         {
             if (_exportButton == null) return;
             _exportButton.SetEnabled(CanExport);
+            _attachWindowScripts?.SetEnabled(CanExport && PsdPrefabExportExtensions.WindowScriptAttachment != null);
             _exportButton.tooltip = _session?.Document?.DrawNodes.Count > 0 && _session.ExportableDrawNodeCount == 0 ?
                 "所有可导出内容均已设为不导出；请通过节点右键恢复导出。" :
                 "只导出允许的节点；每层一个 TMP，优先使用层内可用字体。不支持的文本跳过且不保留 Image。";
@@ -445,19 +556,93 @@ namespace PsdUiWorkbench.Presentation
         {
             if (!CanExport) return;
             var menu = new GenericMenu();
-            menu.AddItem(new GUIContent("TMP＋外描边（单层单组件）"), false, () => ChoosePrefabPath(PsdTmpRenderingMode.OuterOutline));
-            menu.AddItem(new GUIContent("标准 TMP（兼容选项）"), false, () => ChoosePrefabPath(PsdTmpRenderingMode.Standard));
+            try
+            {
+                var current = CaptureImageExportCurrent(false);
+                AddImageExportMenu(menu, current);
+                var extensions = PsdPrefabExportExtensions.Snapshot();
+                if (extensions.Length > 0)
+                {
+                    menu.AddSeparator("");
+                    foreach (var extension in extensions)
+                        AddPrefabExportSourceMenu(menu, "扩展/" + extension.Label + "/导出 UI Prefab（按 PSD 效果）/",
+                            current, extension);
+                }
+            }
+            catch (Exception exception)
+            {
+                _status.text = "无法导出：" + exception.Message;
+                return;
+            }
             menu.ShowAsContext();
         }
 
-        private void ChoosePrefabPath(PsdTmpRenderingMode renderingMode)
+        private PsdPrefabExportContext CreatePrefabExportContext(PsdTmpRenderingMode renderingMode)
+            => CreateImagePrefabExportContext(renderingMode, null);
+
+        private PsdPrefabExportContext CreateImagePrefabExportContext(PsdTmpRenderingMode renderingMode,
+            PsdImageExportOptions imageOptions) => CreateExportContext(renderingMode, imageOptions, null);
+
+        private PsdPrefabExportContext CreateExportContext(PsdTmpRenderingMode renderingMode,
+            PsdImageExportOptions imageOptions, IPsdPrefabExportExtension extension)
         {
-            if (!CanExport) return;
-            // Unity 保存 Prefab 时会使用资源文件名作为根 GameObject 名称；默认文件名与文档根保持一致。
-            string path = EditorUtility.SaveFilePanelInProject("导出 UGUI Prefab", _session.GetDocumentRootName(),
-                "prefab", "仅新建 Prefab；同名时自动使用唯一文件名。", "Assets/PsdUiWorkbench/Exports");
-            if (string.IsNullOrEmpty(path)) return;
-            try { ExportTextPrefabTo(path, renderingMode); }
+            var session = _session;
+            string assetGuid = _assetGuid;
+            var names = session.CaptureNames();
+            var visibility = session.CaptureVisibility();
+            var export = session.CaptureExport();
+            var prefabReuse = session.CapturePrefabReuse();
+            var options = imageOptions != null && imageOptions.UsePng ? imageOptions.Snapshot() : null;
+            var current = CaptureImageExportCurrent(options != null);
+            var plan = PsdPrefabPlanner.Build(session.Document, visibility, export, names, prefabReuse: prefabReuse);
+            bool attachScripts = extension != null && ReferenceEquals(extension, PsdPrefabExportExtensions.WindowScriptAttachment);
+            bool useWorkbenchDestination = extension == null || attachScripts;
+            string savedRoot = useWorkbenchDestination ? PsdImageExportSettings.instance.PrefabRoot : null;
+            string directory = useWorkbenchDestination
+                ? PsdPrefabExportDestination.GetDirectory(imageOptions?.PrefabRoot ?? savedRoot, plan.RootName) : null;
+            bool IsCurrent() => current() && (!useWorkbenchDestination || PsdImageExportSettings.instance.PrefabRoot == savedRoot);
+            PsdTextPrefabExportResult ExportCore(string path, Func<string, float, bool> cancel)
+            {
+                if (!useWorkbenchDestination)
+                    return PsdTextPrefabExport.Export(assetGuid, visibility, path, renderingMode, export, names, prefabReuse,
+                        options, options == null ? null : current, cancel);
+                string expected = PsdPrefabExportDestination.GetPrefabPath(directory, System.IO.Path.GetFileNameWithoutExtension(path));
+                if (!string.Equals(path, expected, StringComparison.Ordinal))
+                    throw new ArgumentException("Prefab 必须导出到当前界面目录：" + directory);
+                return PsdTextPrefabExport.ExportWithGeneratedTextAssets(assetGuid, visibility, path, renderingMode,
+                    export, names, prefabReuse, options, IsCurrent, cancel, requireExactPath: attachScripts);
+            }
+            PsdTextPrefabExportResult ExportCaptured(string path)
+            {
+                if (!IsCurrent()) throw new InvalidOperationException("导出上下文已过期，请重新打开导出入口。");
+                var result = options == null ? ExportCore(path, null) : RunImageExport(cancel => ExportCore(path, cancel));
+                ReportTextExport(result);
+                return result;
+            }
+            return new PsdPrefabExportContext(plan.RootName, assetGuid,
+                path => ExportCaptured(path).AssetPath, IsCurrent, plan, path => ExportCaptured(path).Artifact, directory);
+        }
+
+        private void OpenExportExtension(IPsdPrefabExportExtension extension, PsdPrefabExportContext context)
+        {
+            try
+            {
+                context.EnsureCurrent();
+                extension.Open(context);
+            }
+            catch (Exception e) { _status.text = "打开导出扩展失败：" + e.Message; }
+        }
+
+        private void ChoosePrefabPath(PsdPrefabExportContext context)
+        {
+            try
+            {
+                context.EnsureCurrent();
+                if (!CanExport) return;
+                string path = PsdPrefabExportDestination.GetPrefabPath(context.SuggestedPrefabDirectory, context.SuggestedName);
+                if (!EditorUtility.DisplayDialog("导出 UGUI Prefab", "目标：" + path + "\n同名时在当前界面目录生成唯一文件名。", "导出", "取消")) return;
+                context.ExportPrefab(path);
+            }
             catch (Exception e) { _status.text = "导出失败：" + e.Message; }
         }
 
@@ -467,7 +652,8 @@ namespace PsdUiWorkbench.Presentation
             var source = new UnityPsdDocumentSource();
             var loaded = source.Load(_assetGuid);
             if (loaded.Document == null) throw new InvalidOperationException(loaded.Diagnostic);
-            var plan = PsdPrefabPlanner.Build(loaded.Document, _session.CaptureVisibility(), _session.CaptureExport(), _session.CaptureNames());
+            var plan = PsdPrefabPlanner.Build(loaded.Document, _session.CaptureVisibility(), _session.CaptureExport(),
+                _session.CaptureNames(), prefabReuse: _session.CapturePrefabReuse());
             var result = PsdPrefabExporter.Export(plan, assetPath, source.Resolve);
             _status.text = $"已导出 {result.AssetPath} · {result.ImageCount} 个 Image，{result.NodeCount} 个 PSD 节点。" +
                 (string.IsNullOrEmpty(result.Diagnostic) ? "" : "\n" + result.Diagnostic);
@@ -478,12 +664,18 @@ namespace PsdUiWorkbench.Presentation
         public PsdTextPrefabExportResult ExportTextPrefabTo(string assetPath, PsdTmpRenderingMode renderingMode = PsdTmpRenderingMode.OuterOutline)
         {
             if (!CanExport) throw new InvalidOperationException("当前没有可导出的文档，或编辑器正在导入／编译，请稍后再试。");
-            var result = PsdTextPrefabExport.Export(_assetGuid, _session.CaptureVisibility(), assetPath, renderingMode, _session.CaptureExport(), _session.CaptureNames());
+            var result = PsdTextPrefabExport.Export(_assetGuid, _session.CaptureVisibility(), assetPath, renderingMode,
+                _session.CaptureExport(), _session.CaptureNames(), prefabReuse: _session.CapturePrefabReuse());
+            ReportTextExport(result);
+            return result;
+        }
+
+        private void ReportTextExport(PsdTextPrefabExportResult result)
+        {
             _status.text = $"已导出 {result.AssetPath} · {result.TextLayers} 个文本层／{result.TextComponents} 个 TMP，" +
                 $"{result.FontSubstitutedLayers} 层字体替代，{result.SkippedTextLayers} 层跳过，{result.ImageCount} 个 Image。" +
                 (string.IsNullOrEmpty(result.Diagnostic) ? "" : "\n" + result.Diagnostic);
             EditorGUIUtility.PingObject(AssetDatabase.LoadMainAssetAtPath(result.AssetPath));
-            return result;
         }
     }
 }

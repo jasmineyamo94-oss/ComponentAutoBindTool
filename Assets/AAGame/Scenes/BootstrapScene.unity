@@ -1374,7 +1374,11 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 4986017974348503307, guid: 3601b8bf91e83bb40b2e72992b60ea93,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1630719384}
   m_SourcePrefab: {fileID: 100100000, guid: 3601b8bf91e83bb40b2e72992b60ea93, type: 3}
 --- !u!224 &1630719382 stripped
 RectTransform:
@@ -1382,6 +1386,31 @@ RectTransform:
     type: 3}
   m_PrefabInstance: {fileID: 1630719381}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1630719383 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4986017974348503307, guid: 3601b8bf91e83bb40b2e72992b60ea93,
+    type: 3}
+  m_PrefabInstance: {fileID: 1630719381}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1630719384
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1630719383}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 57eb7c15612322c4b929a325ad4bc16a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ComponentAutoBindTool.Core::ComponentAutoBindTool.Core.ComponentAutoBindTool
+  BindDatas: []
+  _className: 
+  _namespace: 
+  m_targetScript: {fileID: 0}
+  _codePath: 
+  m_BindComs: []
+  _bindFieldNames: []
 --- !u!1 &1684994100
 GameObject:
   m_ObjectHideFlags: 0

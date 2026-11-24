@@ -23,4 +23,12 @@ namespace ComponentAutoBindTool.Editor
             Save(true);
         }
     }
+
+    public static class AutoBindViewTemplatePaths
+    {
+        public static string PrefabRoot => AutoBindViewTemplateSettings.instance.PrefabRoot;
+        public static string ScriptRoot => AutoBindViewTemplateSettings.instance.ScriptRoot;
+        public static string Namespace => AutoBindViewTemplateCreation.ReadConfiguration().Namespace;
+        public static void OpenSettings() => AutoBindViewTemplateSettingsWindow.Open();
+    }
 }

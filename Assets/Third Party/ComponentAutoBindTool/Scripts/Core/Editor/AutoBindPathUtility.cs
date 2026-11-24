@@ -11,13 +11,23 @@ namespace ComponentAutoBindTool.Editor
         public static string GetResolvedCodePath(AutoBindGlobalSetting setting, Core.ComponentAutoBindTool target)
         {
             if (setting == null || target == null) return string.Empty;
+            var host = target.m_targetScript != null ? target.m_targetScript.GetType() : null;
+            if (host != null && host.IsDefined(typeof(Core.AutoBindCodeBesideHostAttribute), false))
+            {
+                var script = UnityEditor.MonoScript.FromMonoBehaviour(target.m_targetScript);
+                return GetResolvedCodePath(setting, script != null ? UnityEditor.AssetDatabase.GetAssetPath(script) : "");
+            }
             return NormalizeCodePath(setting.UseGlobalDefaultSavePath ? target.CodePath : setting.RawCodePath);
         }
 
         public static string GetResolvedCodePath(AutoBindGlobalSetting setting, string scriptAssetPath)
         {
             if (setting == null) return string.Empty;
-            if (!setting.UseGlobalDefaultSavePath) return NormalizeCodePath(setting.RawCodePath);
+            string assetPath = scriptAssetPath?.Replace('\\', '/');
+            var host = assetPath != null && assetPath.StartsWith("Assets/", StringComparison.Ordinal) && System.IO.File.Exists(assetPath)
+                ? UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEditor.MonoScript>(assetPath)?.GetClass() : null;
+            bool besideHost = host != null && host.IsDefined(typeof(Core.AutoBindCodeBesideHostAttribute), false);
+            if (!setting.UseGlobalDefaultSavePath && !besideHost) return NormalizeCodePath(setting.RawCodePath);
             if (string.IsNullOrWhiteSpace(scriptAssetPath)) return string.Empty;
 
             string scriptPath = CleanPath(scriptAssetPath);

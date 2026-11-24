@@ -208,7 +208,8 @@ namespace PsdUiWorkbench.Tests
             var document = Document(Layer(1, "Group", group: true), Layer(2, "Image", 1),
                 Layer(3, "Text", 1, kind: PsdLayerKind.Text), Layer(4, "Skipped", imported: false));
             var names = new PsdNodeNameState(new Dictionary<int, string>
-                { { 1, "NamedGroup" }, { 2, "NamedImage" }, { 3, "NamedText" }, { 4, "NamedSkipped" } });
+                { { 1, "NamedGroup" }, { 2, "NamedImage" }, { 3, "NamedText" }, { 4, "NamedSkipped" } },
+                pinnedIds: new[] { 1, 2, 3, 4 });
             var before = PsdPrefabPlanner.Build(document, new PsdVisibilityState(false, new[] { 2 }));
             var after = PsdPrefabPlanner.Build(document, new PsdVisibilityState(false, new[] { 2 }), names: names);
             Assert.That(after.Nodes.Select(n => n.Name), Is.EqualTo(new[] { "NamedGroup", "NamedText", "NamedImage" }));
@@ -238,7 +239,8 @@ namespace PsdUiWorkbench.Tests
             var sourceDocument = source.Load(AssetDatabase.AssetPathToGUID("Assets/Psd/战斗-主菜单界面.psd")).Document;
             var sprite = source.Resolve(sourceDocument.DrawNodes[0].SpriteId);
             var document = Document(Layer(1, "Group", group: true), Layer(2, "Image", 1), Layer(3, "Text", 1, kind: PsdLayerKind.Text));
-            var names = new PsdNodeNameState(new Dictionary<int, string> { { 1, "RootGroup" }, { 2, "SpriteNode" }, { 3, "TmpNode" } });
+            var names = new PsdNodeNameState(new Dictionary<int, string> { { 1, "RootGroup" }, { 2, "SpriteNode" }, { 3, "TmpNode" } },
+                pinnedIds: new[] { 1, 2, 3 });
             var plan = PsdPrefabPlanner.Build(document, new PsdVisibilityState(), names: names);
             var style = new PsdTextStyle("Known", 12, false, 0, new PsdTextColor(1, 1, 1, 1), 0, new PsdTextColor(0, 0, 0, 0));
             var text = new PsdTextSource(3, "A", 13, 35, PsdTextAlignment.Left, new[] { new PsdTextSourceSpan(0, 1, style) });
@@ -247,7 +249,7 @@ namespace PsdUiWorkbench.Tests
                 string images = PsdPrefabExporter.Export(plan, folder + "/Images.prefab", _ => sprite).AssetPath;
                 string tmp = PsdTmpPrefabExporter.Export(plan, new Dictionary<int, PsdTextSource> { { 3, text } },
                     new Dictionary<string, TMP_FontAsset> { { "Known", TMP_Settings.defaultFontAsset } }, null,
-                    folder + "/Text.prefab", _ => sprite, PsdTmpRenderingMode.Standard).AssetPath;
+                    folder + "/Text.prefab", _ => sprite).AssetPath;
                 foreach (string path in new[] { images, tmp })
                 {
                     var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);

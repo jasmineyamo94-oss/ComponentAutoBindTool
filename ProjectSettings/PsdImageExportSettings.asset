@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &1
+MonoBehaviour:
+  m_ObjectHideFlags: 53
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fa544045de47fe4e8c3b2efa2ab0bc0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PsdUiWorkbench.Infrastructure::PsdUiWorkbench.Infrastructure.PsdImageExportSettings
+  _prefabRoot: Assets/AAGame/Prefabs/Views
+  _usePng: 1
+  _imageRoot: Assets/AAGame/UI/Images
+  _commonRoot: Assets/AAGame/UI/Images/Common
+  _readOnlyCommonRoots: []
+  _documentFolder: 
+  _deduplicate: 1
+  _similarityThreshold: 0.04
+  _similarityFingerprintSize: 8
+  _promoteManagedResources: 1
+  _autoNineSlice: 0
+  _allowUnverifiedEffects: 0

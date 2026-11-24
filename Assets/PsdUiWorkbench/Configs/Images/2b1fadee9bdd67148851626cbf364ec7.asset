@@ -1,0 +1,104 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01be6dba2895f29438ec69c01b60f3e5, type: 3}
+  m_Name: 2b1fadee9bdd67148851626cbf364ec7
+  m_EditorClassIdentifier: PsdUiWorkbench.Infrastructure::PsdUiWorkbench.Infrastructure.PsdImageSettingsConfig
+  _assetGuid: 2b1fadee9bdd67148851626cbf364ec7
+  _nodes:
+  - Id: 1551
+    ResourceName: ui_frame_dialog
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1573
+    ResourceName: ui_btn_challenge
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1579
+    ResourceName: ui_btn_evacuate
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1601
+    ResourceName: ui_deco_phone_illustration
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1614
+    ResourceName: ui_btn_cancel
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 1
+    ReuseSourceId: 1573
+    ReuseSourceFingerprint: a9c5741d46462b5c4440f8136c140c769c605282dfbd7ad56ef59dbd7cdaa38c
+    ReuseTargetFingerprint: a9c5741d46462b5c4440f8136c140c769c605282dfbd7ad56ef59dbd7cdaa38c
+  - Id: 1616
+    ResourceName: ui_btn_confirm
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 1
+    ReuseSourceId: 1579
+    ReuseSourceFingerprint: 0bbcdfee376826bf88e504e441a652a330f73059c6c505c6e9a17e4dbeddff33
+    ReuseTargetFingerprint: 0bbcdfee376826bf88e504e441a652a330f73059c6c505c6e9a17e4dbeddff33
+  - Id: 1618
+    ResourceName: ui_deco_check_box
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+  - Id: 1619
+    ResourceName: ui_deco_check_mark
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 

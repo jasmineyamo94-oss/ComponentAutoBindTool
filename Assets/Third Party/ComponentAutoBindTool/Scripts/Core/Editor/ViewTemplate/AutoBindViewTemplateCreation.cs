@@ -80,6 +80,7 @@ namespace ComponentAutoBindTool.Editor
             if (EditorApplication.isPlayingOrWillChangePlaymode) return "请退出 Play Mode 后创建。";
             if (PrefabStageUtility.GetCurrentPrefabStage() != null) return "请返回普通场景后创建 UI 模板。";
             if (EditorApplication.isCompiling || EditorApplication.isUpdating) return "Unity 正在编译或导入，请稍候。";
+            if (AutoBindExistingPrefabService.HasPending) return "已有 Prefab 接入任务，请先完成或取消。";
             if (AutoBindViewTemplateDeletion.instance.IsBusy) return "按位置删除任务正在处理，请等待完成。";
             if (!allowCompilationErrors && EditorUtility.scriptCompilationFailed) return "项目存在编译错误，请修复后再创建。";
             return null;

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec4d7f7b8ed64cf8a100923438eb48e8, type: 3}
+  m_Name: 38f39a6a2f2a2244fb71cc86e8d820b4
+  m_EditorClassIdentifier: PsdUiWorkbench.Infrastructure::PsdUiWorkbench.Infrastructure.PsdPrefabReuseConfig
+  _assetGuid: 38f39a6a2f2a2244fb71cc86e8d820b4
+  _data:
+    _sources:
+    - Id: 1003
+      Key: 1
+      Name: ActiveSkillSlot
+    _references:
+    - Id: 1010
+      SourceId: 1003
+    _nextKey: 2

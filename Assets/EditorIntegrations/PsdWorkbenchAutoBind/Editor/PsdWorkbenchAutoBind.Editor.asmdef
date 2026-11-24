@@ -1,0 +1,16 @@
+{
+    "name": "PsdWorkbenchAutoBind.Editor",
+    "rootNamespace": "PsdWorkbenchAutoBind.Editor",
+    "references": [
+        "PsdUiWorkbench.Presentation",
+        "PsdUiWorkbench.Infrastructure",
+        "PsdUiWorkbench.Core",
+        "ComponentAutoBindTool.Editor",
+        "ComponentAutoBindTool.Core",
+        "ComponentAutoBindTool.ViewCore",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

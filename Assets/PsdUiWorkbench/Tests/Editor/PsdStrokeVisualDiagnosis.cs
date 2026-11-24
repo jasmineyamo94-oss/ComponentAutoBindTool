@@ -74,8 +74,8 @@ namespace PsdUiWorkbench.Tests
                 EditorUtility.SetDirty(font); AssetDatabase.SaveAssetIfDirty(font);
                 var result = PsdTmpPrefabExporter.Export(PsdPrefabPlanner.Build(document, new PsdVisibilityState()), texts,
                     new Dictionary<string, TMP_FontAsset> { {"TOXIA", font} }, TMP_Settings.defaultFontAsset, folder + "/test.prefab", source.Resolve,
-                    outerStroke ? PsdTmpRenderingMode.OuterStrokeExperimental : PsdTmpRenderingMode.Standard);
-                return CaptureWeight(result.AssetPath, weight, "resolution-" + point + "-" + renderMode + (outerStroke ? "-outer" : "-standard") + "-weight-" + weight.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture));
+                    outerStroke ? PsdTmpRenderingMode.OuterStrokeExperimental : PsdTmpRenderingMode.OuterOutline);
+                return CaptureWeight(result.AssetPath, weight, "resolution-" + point + "-" + renderMode + (outerStroke ? "-outer" : "-formal") + "-weight-" + weight.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture));
             }
             finally
             {

@@ -46,6 +46,37 @@ namespace PsdUiWorkbench.Tests
             Assert.That(EditorSceneManager.previewSceneCount, Is.EqualTo(scenes));
         }
 
+        [TestCase("Assets/AAGame/UI/Fonts/Toxia_FRE.ttf", "0H8", 24, false)]
+        [TestCase("Assets/AAGame/UI/Fonts/Toxia_FRE.ttf", "0H8", 48, true)]
+        [TestCase("Assets/Third Party/ComponentAutoBindTool/Example/TextMesh Pro/Fonts/LiberationSans.ttf", "0Hi", 24, false)]
+        [TestCase("Assets/Third Party/ComponentAutoBindTool/Example/TextMesh Pro/Fonts/LiberationSans.ttf", "0Hi", 48, true)]
+        [TestCase("Assets/Third Party/ComponentAutoBindTool/Example/Fonts/NotoSansCJKsc-Regular.otf", "永國田", 24, false)]
+        [TestCase("Assets/Third Party/ComponentAutoBindTool/Example/Fonts/NotoSansCJKsc-Regular.otf", "永國田", 48, true)]
+        public void FormalOuterOutlinePreservesFaceAndGrowthAcrossProjectFonts(string fontPath, string glyphs, int size, bool bold)
+        {
+            using var rig = new RenderRig(fontPath, glyphs, size, bold);
+            foreach (char glyph in glyphs)
+            {
+                rig.Text.text = glyph.ToString();
+                rig.Text.ForceMeshUpdate();
+                rig.Configure(0);
+                var baseline = rig.Render();
+                var inner = Bounds(baseline);
+                foreach (int width in new[] { 1, 2, 3, 5 })
+                {
+                    string sample = $"{fontPath}／{glyph}／{size}px／描边 {width}px";
+                    rig.Configure(width);
+                    var outlined = rig.Render();
+                    AssertSameChannel(baseline, outlined, 0, sample + "：字面覆盖不应随描边改变。");
+                    var outer = Bounds(outlined);
+                    foreach (int growth in new[] { inner.xMin - outer.xMin, outer.xMax - inner.xMax,
+                        inner.yMin - outer.yMin, outer.yMax - inner.yMax })
+                        Assert.That(growth, Is.EqualTo(width).Within(1), sample);
+                    AssertNotFrameClipped(outlined);
+                }
+            }
+        }
+
         [Test]
         public void OuterOutlineKeepsEightyPercentOutlineAlphaIndependentOfTransparentFace()
         {
@@ -204,21 +235,22 @@ namespace PsdUiWorkbench.Tests
             public Material Material { get; private set; }
             public float GlyphScale => Text.textInfo.characterInfo[0].scale;
 
-            public RenderRig()
+            public RenderRig(string fontPath = "Assets/AAGame/UI/Fonts/Toxia_FRE.ttf", string glyphs = "0",
+                int fontSize = 48, bool bold = true)
             {
                 try
                 {
                     var shader = Shader.Find(PsdTmpOuterStroke.UserShaderName);
                     Assert.That(shader, Is.Not.Null);
                     Assert.That(ShaderUtil.ShaderHasError(shader), Is.False);
-                    var source = AssetDatabase.LoadAssetAtPath<Font>("Assets/AAGame/UI/Fonts/Toxia_FRE.ttf");
+                    var source = AssetDatabase.LoadAssetAtPath<Font>(fontPath);
                     Assert.That(source, Is.Not.Null, "需要测试字体，但不能修改或生成持久字体资产。");
                     _font = TMP_FontAsset.CreateFontAsset(source, 96, 24, GlyphRenderMode.SDFAA, 512, 512, AtlasPopulationMode.Dynamic, false);
                     Assert.That(_font, Is.Not.Null);
                     _font.normalStyle = 0;
                     _font.boldStyle = 0;
                     _fontMaterial = _font.material;
-                    Assert.That(_font.TryAddCharacters("0", out string missing), Is.True, missing);
+                    Assert.That(_font.TryAddCharacters(glyphs, out string missing), Is.True, missing);
                     _font.atlasTexture.Apply(false, false);
                     _scene = EditorSceneManager.NewPreviewScene();
                     _root = new GameObject("正式外描边测试", typeof(RectTransform));
@@ -237,9 +269,9 @@ namespace PsdUiWorkbench.Tests
                     Material.DisableKeyword("UNDERLAY_INNER");
                     Text.font = _font;
                     Text.fontSharedMaterial = Material;
-                    Text.fontSize = 48;
-                    Text.fontStyle = FontStyles.Bold;
-                    Text.text = "0";
+                    Text.fontSize = fontSize;
+                    Text.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+                    Text.text = glyphs.Substring(0, 1);
                     Text.color = Color.white;
                     Text.alignment = TextAlignmentOptions.Center;
                     Text.enableAutoSizing = false;

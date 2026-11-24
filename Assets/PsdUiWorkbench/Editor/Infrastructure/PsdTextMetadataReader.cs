@@ -132,7 +132,7 @@ namespace PsdUiWorkbench.Infrastructure
                     if (N(fill, "Type") != 1 || rgba.Count != 4 || !B(style, "FillFlag", true)) throw new InvalidDataException("暂不支持非 RGB 填充。");
                     var color = new PsdTextColor((float)Num(rgba[1]), (float)Num(rgba[2]), (float)Num(rgba[3]), (float)Num(rgba[0]));
                     var sourceStyle = new PsdTextStyle(Text(Dict(fonts[fontIndex])["Name"]).TrimEnd('\0'),
-                        (float)(N(style, "FontSize") * transform[3]), B(style, "FauxBold"), (float)N(style, "Tracking"), color, stroke.Item1, stroke.Item2, B(style, "AutoKerning"));
+                        (float)(N(style, "FontSize") * transform[3]), B(style, "FauxBold"), (float)N(style, "Tracking"), color, stroke.Item1, stroke.Item2, B(style, "AutoKerning"), stroke.Item3);
                     spans.Add(new PsdTextSourceSpan(start, used, sourceStyle));
                 }
                 start = checked(start + length);
@@ -141,10 +141,20 @@ namespace PsdUiWorkbench.Infrastructure
             float referenceWidth = (float)((Unit(bounds, "Rght", "#Pnt") - Unit(bounds, "Left", "#Pnt")) * transform[0]);
             return new PsdTextSource(id, text, (float)transform[4], (float)transform[5], alignment == 2 ? PsdTextAlignment.Center : PsdTextAlignment.Left, spans, referenceWidth);
         }
-        private static Tuple<float, PsdTextColor> ReadStroke(IReadOnlyDictionary<string, byte[]> blocks)
+        private static Tuple<float, PsdTextColor, PsdTextStrokePosition> ReadStroke(IReadOnlyDictionary<string, byte[]> blocks)
         {
-            if (blocks.ContainsKey("lfx2") && blocks.ContainsKey("lfxs")) throw new InvalidDataException("多个效果描述符存在歧义。");
-            if (!blocks.TryGetValue("lfx2", out var bytes) && !blocks.TryGetValue("lfxs", out bytes)) return Tuple.Create(0f, PsdTextColor.White);
+            bool multiple = blocks.TryGetValue("lmfx", out var bytes);
+            bool single = blocks.TryGetValue("lfx2", out var singleBytes);
+            bool scaled = blocks.TryGetValue("lfxs", out var scaledBytes);
+            if ((multiple && (single || scaled)) || (single && scaled))
+                throw new InvalidDataException("多个现代图层效果描述符存在歧义。");
+            if (!multiple && !single && !scaled)
+            {
+                if (blocks.ContainsKey("lrFX")) throw new InvalidDataException("暂不支持仅有旧版 lrFX 的图层效果。");
+                return Tuple.Create(0f, PsdTextColor.White, PsdTextStrokePosition.None);
+            }
+            // Photoshop 的 lrFX 是兼容副本；现代块已存在时只读取现代描述符。
+            if (!multiple) bytes = single ? singleBytes : scaledBytes;
             var reader = new PsdTextDescriptor(bytes);
             if (reader.Number(4) != 0 || reader.Number(4) != 16) throw new InvalidDataException("未知图层效果版本。");
             var effects = reader.Read(); var active = new List<KeyValuePair<string, Dictionary<string, object>>>();
@@ -152,15 +162,21 @@ namespace PsdUiWorkbench.Infrastructure
                 foreach (var pair in effects)
                     foreach (var item in pair.Value is List<object> list ? list : new List<object> { pair.Value })
                         if (item is Dictionary<string, object> effect && B(effect, "enab")) active.Add(new KeyValuePair<string, Dictionary<string, object>>(pair.Key, effect));
-            if (active.Count == 0) return Tuple.Create(0f, PsdTextColor.White);
-            if (active.Count != 1 || active[0].Key != "FrFX") throw new InvalidDataException("当前仅支持单色外描边，跳过包含其他活动效果的文本层。");
+            if (active.Count == 0) return Tuple.Create(0f, PsdTextColor.White, PsdTextStrokePosition.None);
+            if (active.Any(e => e.Key == "frameFXMulti") || active.Count(e => e.Key == "FrFX") > 1)
+                throw new InvalidDataException("暂不支持多重描边，跳过文本层。");
+            if (active.Count != 1 || active[0].Key != "FrFX") throw new InvalidDataException("当前仅支持单色外描边或居中描边，跳过包含其他活动效果的文本层。");
             var stroke = active[0].Value;
-            if (!Equals(Dict(stroke["Styl"])["value"], "OutF") || !Equals(Dict(stroke["PntT"])["value"], "SClr") || !Equals(Dict(stroke["Md  "])["value"], "Nrml"))
-                throw new InvalidDataException("当前仅支持正常混合的单色外描边。");
+            string position = Text(Dict(stroke["Styl"])["value"]);
+            if (position != "OutF" && position != "CtrF")
+                throw new InvalidDataException(position == "InsF" ? "暂不支持内描边（InsF），跳过文本层。" : "暂不支持的描边位置：" + position);
+            if (!Equals(Dict(stroke["PntT"])["value"], "SClr") || !Equals(Dict(stroke["Md  "])["value"], "Nrml"))
+                throw new InvalidDataException("当前仅支持正常混合的单色外描边或居中描边。");
             if (effects.ContainsKey("Scl ") && Math.Abs(Unit(effects, "Scl ", "#Prc") - 100) > 0.00001) throw new InvalidDataException("效果缩放尚未验证。");
             var color = Dict(stroke["Clr "]);
             return Tuple.Create((float)Unit(stroke, "Sz  ", "#Pxl"), new PsdTextColor((float)(N(color, "Rd  ") / 255), (float)(N(color, "Grn ") / 255),
-                (float)(N(color, "Bl  ") / 255), (float)(Unit(stroke, "Opct", "#Prc") / 100)));
+                (float)(N(color, "Bl  ") / 255), (float)(Unit(stroke, "Opct", "#Prc") / 100)),
+                position == "OutF" ? PsdTextStrokePosition.Outside : PsdTextStrokePosition.Center);
         }
         private static void CheckResolution(Stream stream)
         {

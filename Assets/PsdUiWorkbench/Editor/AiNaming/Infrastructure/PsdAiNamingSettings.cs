@@ -18,6 +18,11 @@ namespace PsdUiWorkbench.AiNaming
         [SerializeField, InspectorName("推理强度")] private PsdAiReasoningEffort _reasoningEffort;
         [SerializeField, InspectorName("超时秒数"), Range(10, 600)] private int _timeoutSeconds = 120;
         [SerializeField, InspectorName("命名规则"), TextArea(3, 8)] private string _rules = "";
+        [SerializeField, InspectorName("业务判断上下文"), TextArea(4, 12)]
+        private string _businessContext = PsdAiRequestSettings.DefaultBusinessContext;
+        [SerializeField, HideInInspector] private bool _suggestComponentUsages;
+        [SerializeField, InspectorName("使用组件前缀")] private bool _useComponentPrefixes;
+        [SerializeField, InspectorName("应用后自动固定")] private bool _autoPinAfterApply = true;
         public PsdAiProvider Provider { get => _provider; set => _provider = value; }
         public string Model
         {
@@ -31,7 +36,18 @@ namespace PsdUiWorkbench.AiNaming
         }
         public int TimeoutSeconds { get => _timeoutSeconds; set => _timeoutSeconds = value; }
         public string Rules { get => _rules; set => _rules = value; }
-        public PsdAiRequestSettings Snapshot() => new PsdAiRequestSettings(_provider, Model, ReasoningEffort, _timeoutSeconds, _rules);
+        public string BusinessContext
+        {
+            get => _businessContext ?? PsdAiRequestSettings.DefaultBusinessContext;
+            set => _businessContext = value ?? PsdAiRequestSettings.DefaultBusinessContext;
+        }
+        public bool SuggestComponentUsages { get => _suggestComponentUsages; set => _suggestComponentUsages = value; }
+        public bool UseComponentPrefixes { get => _useComponentPrefixes; set => _useComponentPrefixes = value; }
+        public bool AutoPinAfterApply { get => _autoPinAfterApply; set => _autoPinAfterApply = value; }
+        public PsdAiRequestSettings Snapshot(IReadOnlyDictionary<string, string> componentPrefixes = null,
+            IReadOnlyDictionary<string, string> validationPrefixes = null) =>
+            new PsdAiRequestSettings(_provider, Model, ReasoningEffort, _timeoutSeconds, _rules,
+                _suggestComponentUsages, _useComponentPrefixes, componentPrefixes, BusinessContext, validationPrefixes);
         public static PsdAiNamingSettings LoadDefault() => AssetDatabase.LoadAssetAtPath<PsdAiNamingSettings>(DefaultAssetPath);
         public static PsdAiNamingSettings CreateDefault()
         {

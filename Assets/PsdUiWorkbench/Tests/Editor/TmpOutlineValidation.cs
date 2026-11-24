@@ -223,7 +223,7 @@ namespace PsdUiWorkbench.Tests
         // 解析求解当前标准 Shader 的 RatioA 两个分支，避免接近饱和时固定次数迭代不收敛。
         internal static bool TrySolve(float g, float q, float weight, float maxWeight, float baseDilate, float a0, out float width, out float dilate)
         {
-            return PsdUiWorkbench.Infrastructure.TmpOutlineCompensation.TrySolve(g, q, weight, maxWeight, baseDilate, a0, out width, out dilate);
+            return TmpOutlineCompensation.TrySolve(g, q, weight, maxWeight, baseDilate, a0, out width, out dilate);
         }
         private static float AtlasGradient(TMP_FontAsset font)
         {

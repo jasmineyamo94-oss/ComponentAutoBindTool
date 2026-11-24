@@ -22,7 +22,7 @@ namespace PsdUiWorkbench.AiNaming
         public bool ImageCapabilityKnown => input_modalities != null && input_modalities.Length > 0;
         public bool RequiresThinking => _requiresThinking;
         public bool SupportsEffort(PsdAiReasoningEffort value) => Enum.IsDefined(typeof(PsdAiReasoningEffort), value) &&
-            (!RequiresThinking || value == PsdAiReasoningEffort.High) &&
+            (!RequiresThinking || value != PsdAiReasoningEffort.None) &&
             (value == PsdAiReasoningEffort.None || effort?.supported_levels == null ||
              Array.IndexOf(effort.supported_levels, PsdAiModelCatalog.EffortValue(value)) >= 0);
         internal static PsdAiModel Fallback() => new PsdAiModel
@@ -33,7 +33,7 @@ namespace PsdUiWorkbench.AiNaming
         internal static PsdAiModel ZhipuDefault(string model = "glm-4.6v", bool requiresThinking = false) => new PsdAiModel
         {
             id = model, name = model, input_modalities = new[] { "text", "image" }, _requiresThinking = requiresThinking,
-            effort = new Effort { supported_levels = new[] { "high" } }
+            effort = new Effort { supported_levels = requiresThinking ? new[] { "low", "high", "max" } : new[] { "high" } }
         };
     }
 
@@ -114,7 +114,7 @@ namespace PsdUiWorkbench.AiNaming
             }
         }
         public static string GetStatus(PsdAiProvider provider) => provider == PsdAiProvider.Zhipu
-            ? "智谱使用内置视觉型号，不调用模型列表接口；GLM-5.3-Flash/FlashX 仅支持高（启用思考），旧型号仍支持关闭／高。内置视觉型号每次最多 50 张图片，单张须小于 5 MiB；手工型号须自行确认图片和参数兼容性。" : Status;
+            ? "智谱使用内置视觉型号，不调用模型列表接口；GLM-5.3-Flash/FlashX 支持低／高／最高，均启用思考，不支持关闭；旧型号仍支持关闭／高。内置视觉型号每次最多 50 张图片，单张须小于 5 MiB；手工型号须自行确认图片和参数兼容性。" : Status;
         public static string GetSourceSummary(PsdAiProvider provider) => provider == PsdAiProvider.Zhipu
             ? "当前来源：内置智谱视觉型号；未联网验证可用性或账户权限。" : SourceSummary;
         public static string Validate(PsdAiProvider provider, string model, PsdAiReasoningEffort effort)
@@ -123,8 +123,8 @@ namespace PsdUiWorkbench.AiNaming
             if (provider == PsdAiProvider.DeepSeek) return Validate(model, effort);
             string validation = Validate(ZhipuModels, model, effort);
             if (validation != null) return validation;
-            if (effort != PsdAiReasoningEffort.None && effort != PsdAiReasoningEffort.High)
-                return "智谱推理仅支持关闭或高（启用），不支持 DeepSeek 推理强度参数。";
+            if (!RequiresThinking(provider, model) && effort != PsdAiReasoningEffort.None && effort != PsdAiReasoningEffort.High)
+                return "该智谱型号仅支持关闭或高（启用），未适配推理强度参数。";
             return null;
         }
         public static bool RequiresThinking(PsdAiProvider provider, string model) => provider == PsdAiProvider.Zhipu &&
@@ -151,8 +151,8 @@ namespace PsdUiWorkbench.AiNaming
             var entry = models.FirstOrDefault(m => string.Equals(m.Id, model, StringComparison.Ordinal));
             if ((entry != null && entry.ImageCapabilityKnown && !entry.SupportsImages) ||
                 (model == "deepseek-v4-pro" && (entry == null || !entry.ImageCapabilityKnown))) return "该模型不支持图片输入。";
-            if (entry != null && entry.RequiresThinking && effort != PsdAiReasoningEffort.High)
-                return "该模型仅支持启用思考，请将推理设为高（启用）；不支持关闭思考或其他推理强度。";
+            if (entry != null && entry.RequiresThinking && effort == PsdAiReasoningEffort.None)
+                return "该模型不支持关闭思考，请将推理设为低、高或最高（均启用思考）。";
             if (entry != null && !entry.SupportsEffort(effort)) return "该模型不支持所选推理强度。";
             // 手工型号允许能力未知，不伪造能力保证。
             return null;

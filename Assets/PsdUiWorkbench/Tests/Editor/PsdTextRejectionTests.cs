@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using NUnit.Framework;
+using PsdUiWorkbench.Core;
 using PsdUiWorkbench.Infrastructure;
 using UnityEditor;
 using UnityEngine;
@@ -45,6 +46,142 @@ namespace PsdUiWorkbench.Tests
             Assert.That(result.RejectedLayers, Is.Empty);
         }
 
+        [TestCase(false, "lfx2", "OutF", PsdTextStrokePosition.Outside)]
+        [TestCase(false, "lfxs", "CtrF", PsdTextStrokePosition.Center)]
+        [TestCase(true, "lfx2", "CtrF", PsdTextStrokePosition.Center)]
+        [TestCase(true, "lfxs", "OutF", PsdTextStrokePosition.Outside)]
+        public void NativeReaderPreservesStrokePositionWidthAndRgba(bool large, string block, string position, PsdTextStrokePosition expected)
+        {
+            using var stream = new MemoryStream(Fixture(large, StrokeEffects(position), block));
+            var result = new PsdTextMetadataReader().Read(stream);
+
+            Assert.That(result.Status, Is.EqualTo(PsdMetadataStatus.Success), result.Diagnostic);
+            Assert.That(result.RejectedLayers, Is.Empty);
+            foreach (var span in result.Sources[RejectedLayer].Spans)
+            {
+                Assert.That(span.Style.StrokePosition, Is.EqualTo(expected));
+                Assert.That(span.Style.StrokePixels, Is.EqualTo(6));
+                Assert.That(span.Style.StrokeColor, Is.EqualTo(new PsdTextColor(1, 0.5f, 0.25f, 0.4f)));
+            }
+            Assert.That(result.Sources[SupportedLayer].Spans.All(s => s.Style.StrokePosition == PsdTextStrokePosition.None), Is.True);
+        }
+
+        [TestCase(false, true, 6, "CtrF")]
+        [TestCase(true, false, 6, "CtrF")]
+        [TestCase(false, true, 6, "InsF")]
+        [TestCase(true, false, 6, "????")]
+        [TestCase(true, true, 0, "CtrF")]
+        public void DisabledOrZeroWidthStrokeHasNoPosition(bool masterEnabled, bool enabled, double width, string position)
+        {
+            using var stream = new MemoryStream(Fixture(false, StrokeEffects(position, width, masterEnabled, enabled)));
+            var result = new PsdTextMetadataReader().Read(stream);
+
+            Assert.That(result.Status, Is.EqualTo(PsdMetadataStatus.Success), result.Diagnostic);
+            Assert.That(result.Sources[RejectedLayer].Spans.All(s => s.Style.StrokePixels == 0 &&
+                s.Style.StrokePosition == PsdTextStrokePosition.None), Is.True);
+        }
+
+        [TestCase("InsF", 1, "FrFX", "内描边")]
+        [TestCase("????", 1, "FrFX", "描边位置")]
+        [TestCase("CtrF", 2, "FrFX", "多重描边")]
+        [TestCase("CtrF", 2, "frameFXMulti", "多重描边")]
+        public void UnsupportedStrokeIsIdentifiedInRejectionDictionary(string position, int count, string effectKey, string diagnostic)
+        {
+            using var stream = new MemoryStream(Fixture(false, StrokeEffects(position, count: count, effectKey: effectKey)));
+            var result = new PsdTextMetadataReader().Read(stream);
+
+            Assert.That(result.Status, Is.EqualTo(PsdMetadataStatus.Partial), result.Diagnostic);
+            Assert.That(result.Sources.Keys, Is.EquivalentTo(new[] { SupportedLayer }));
+            Assert.That(result.RejectedLayers.Keys, Is.EquivalentTo(new[] { RejectedLayer }));
+            Assert.That(result.RejectedLayers[RejectedLayer], Does.Contain(diagnostic));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void PhotoshopMultiEffectsBlockRejectsActiveMultiStrokeButHonorsMasterSwitch(bool masterEnabled)
+        {
+            using var stream = new MemoryStream(Fixture(false,
+                StrokeEffects("CtrF", masterEnabled: masterEnabled, count: 2, effectKey: "frameFXMulti"),
+                "lmfx", legacyCompanion: true));
+            var result = new PsdTextMetadataReader().Read(stream);
+
+            if (masterEnabled)
+            {
+                Assert.That(result.Status, Is.EqualTo(PsdMetadataStatus.Partial), result.Diagnostic);
+                Assert.That(result.RejectedLayers[RejectedLayer], Does.Contain("多重描边"));
+                Assert.That(result.Sources.Keys, Is.EquivalentTo(new[] { SupportedLayer }));
+            }
+            else
+            {
+                Assert.That(result.Status, Is.EqualTo(PsdMetadataStatus.Success), result.Diagnostic);
+                Assert.That(result.Sources[RejectedLayer].Spans.All(s => s.Style.StrokePosition == PsdTextStrokePosition.None), Is.True);
+            }
+        }
+
+        [Test]
+        public void LegacyOnlyEffectsCannotSilentlyBecomePlainText()
+        {
+            using var stream = new MemoryStream(Fixture(false, effectsBlock: "lrFX"));
+            var result = new PsdTextMetadataReader().Read(stream);
+
+            Assert.That(result.Status, Is.EqualTo(PsdMetadataStatus.Partial), result.Diagnostic);
+            Assert.That(result.RejectedLayers[RejectedLayer], Does.Contain("lrFX"));
+        }
+
+        [TestCase("PGrd", "Nrml", 100, 6, 40)]
+        [TestCase("SClr", "Mltp", 100, 6, 40)]
+        [TestCase("SClr", "Nrml", 125, 6, 40)]
+        [TestCase("SClr", "Nrml", 100, -1, 40)]
+        [TestCase("SClr", "Nrml", 100, 6, 101)]
+        public void CenterStrokeRetainsExistingCompatibilityGuards(string paint, string blend, double scale, double width, double opacity)
+        {
+            using var stream = new MemoryStream(Fixture(false, StrokeEffects("CtrF", width, paint: paint, blend: blend, scale: scale, opacity: opacity)));
+            var result = new PsdTextMetadataReader().Read(stream);
+
+            Assert.That(result.Status, Is.EqualTo(PsdMetadataStatus.Partial), result.Diagnostic);
+            Assert.That(result.Sources.Keys, Is.EquivalentTo(new[] { SupportedLayer }));
+            Assert.That(result.RejectedLayers.Keys, Is.EquivalentTo(new[] { RejectedLayer }));
+        }
+
+        [TestCase(PsdTextStrokePosition.None)]
+        [TestCase((PsdTextStrokePosition)99)]
+        public void PositiveWidthCannotHaveMissingOrUnknownStrokePosition(PsdTextStrokePosition position)
+        {
+            Assert.Throws<ArgumentException>(() => new PsdTextStyle("Font", 24, false, 0, PsdTextColor.White, 6,
+                PsdTextColor.White, strokePosition: position));
+        }
+
+        [Test]
+        public void PlannerRejectsDifferentStrokePositionsInsteadOfMergingThem()
+        {
+            var outside = new PsdTextStyle("Font", 24, false, 0, PsdTextColor.White, 6, PsdTextColor.White);
+            var center = new PsdTextStyle("Font", 24, false, 0, PsdTextColor.White, 6, PsdTextColor.White,
+                strokePosition: PsdTextStrokePosition.Center);
+            var source = new PsdTextSource(42, "ab", 0, 0, PsdTextAlignment.Left,
+                new[] { new PsdTextSourceSpan(0, 1, outside), new PsdTextSourceSpan(1, 1, center) });
+
+            Assert.That(PsdTextLayoutPlanner.TryBuild(source, new PixelRect(0, 0, 100, 100),
+                new HashSet<string> { "Font" }, out var plan, out var reason), Is.False);
+            Assert.That(plan, Is.Null);
+            Assert.That(reason, Does.Contain("样式差异"));
+        }
+
+        [Test]
+        public void PlannerRetainsCenterStrokeWhenSubstitutingUnavailableFont()
+        {
+            var missing = new PsdTextStyle("Missing", 24, false, 0, PsdTextColor.White, 6, PsdTextColor.White,
+                strokePosition: PsdTextStrokePosition.Center);
+            var available = new PsdTextStyle("Available", 24, false, 0, PsdTextColor.White, 6, PsdTextColor.White,
+                strokePosition: PsdTextStrokePosition.Center);
+            var source = new PsdTextSource(42, "ab", 0, 0, PsdTextAlignment.Left,
+                new[] { new PsdTextSourceSpan(0, 1, missing), new PsdTextSourceSpan(1, 1, available) });
+            var plan = PsdTextLayoutPlanner.Build(source, new PixelRect(0, 0, 100, 100), new HashSet<string> { "Available" });
+
+            Assert.That(plan.FontSubstituted, Is.True);
+            Assert.That(plan.Runs.Single().Style.FontKey, Is.EqualTo("Available"));
+            Assert.That(plan.Runs.Single().Style.StrokePosition, Is.EqualTo(PsdTextStrokePosition.Center));
+        }
+
         [Test]
         public void CacheSerializationRoundTripPreservesRejectionReasonsWithoutParsingDiagnostic()
         {
@@ -78,8 +215,9 @@ namespace PsdUiWorkbench.Tests
             }
         }
 
-        [Test]
-        public void VersionThreeCacheRequiresReimportInsteadOfReturningStaleTextOrRejections()
+        [TestCase(3)]
+        [TestCase(6)]
+        public void IncompatibleCacheRequiresReimportInsteadOfReturningStaleTextOrRejections(int version)
         {
             using var stream = new MemoryStream(Fixture(false));
             var cache = ScriptableObject.CreateInstance<PsdTextMetadataAsset>();
@@ -87,7 +225,7 @@ namespace PsdUiWorkbench.Tests
             {
                 Initialize(cache, new PsdTextMetadataReader().Read(stream));
                 var serialized = new SerializedObject(cache);
-                serialized.FindProperty("_version").intValue = 3;
+                serialized.FindProperty("_version").intValue = version;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
                 var result = cache.Read();
 
@@ -97,6 +235,125 @@ namespace PsdUiWorkbench.Tests
                 Assert.That(result.RejectedLayers, Is.Empty);
             }
             finally { UnityEngine.Object.DestroyImmediate(cache); }
+        }
+
+        [TestCase("OutF", PsdTextStrokePosition.Outside)]
+        [TestCase("CtrF", PsdTextStrokePosition.Center)]
+        public void VersionFiveCacheRoundTripPreservesStrokeSemantics(string position, PsdTextStrokePosition expected)
+        {
+            using var stream = new MemoryStream(Fixture(false, StrokeEffects(position)));
+            var cache = ScriptableObject.CreateInstance<PsdTextMetadataAsset>();
+            var restored = ScriptableObject.CreateInstance<PsdTextMetadataAsset>();
+            try
+            {
+                Initialize(cache, new PsdTextMetadataReader().Read(stream));
+                EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(cache), restored);
+                var result = restored.Read();
+
+                Assert.That(restored.Version, Is.EqualTo(5));
+                Assert.That(result.Status, Is.EqualTo(PsdMetadataStatus.Success), result.Diagnostic);
+                Assert.That(result.Sources[RejectedLayer].Spans.All(s => s.Style.StrokePosition == expected &&
+                    s.Style.StrokePixels == 6 && s.Style.StrokeColor.A == 0.4f), Is.True);
+                Assert.That(result.Sources[SupportedLayer].Spans.All(s => s.Style.StrokePosition == PsdTextStrokePosition.None), Is.True);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(restored);
+                UnityEngine.Object.DestroyImmediate(cache);
+            }
+        }
+
+        [Test]
+        public void VersionFourCacheInfersOutsideForPositiveWidthAndNoneForZeroWidth()
+        {
+            using var stream = new MemoryStream(Fixture(false, StrokeEffects("OutF")));
+            var cache = ScriptableObject.CreateInstance<PsdTextMetadataAsset>();
+            try
+            {
+                Initialize(cache, new PsdTextMetadataReader().Read(stream));
+                var serialized = new SerializedObject(cache);
+                serialized.FindProperty("_version").intValue = 4;
+                ClearStrokePositions(serialized);
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                var result = cache.Read();
+
+                Assert.That(result.Status, Is.EqualTo(PsdMetadataStatus.Success), result.Diagnostic);
+                Assert.That(result.Sources[RejectedLayer].Spans.All(s => s.Style.StrokePosition == PsdTextStrokePosition.Outside &&
+                    s.Style.StrokePixels == 6), Is.True);
+                Assert.That(result.Sources[SupportedLayer].Spans.All(s => s.Style.StrokePosition == PsdTextStrokePosition.None), Is.True);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(cache); }
+        }
+
+        [Test]
+        public void VersionFourPartialCacheKeepsOldRejectionUntilExplicitReimport()
+        {
+            using var stream = new MemoryStream(Fixture(false, StrokeEffects("CtrF")));
+            var imported = new PsdTextMetadataReader().Read(stream);
+            const string oldReason = "当前仅支持正常混合的单色外描边。";
+            var oldResult = new PsdTextMetadataResult(PsdMetadataStatus.Partial, "旧诊断。",
+                new Dictionary<int, PsdTextSource> { { SupportedLayer, imported.Sources[SupportedLayer] } },
+                new Dictionary<int, string> { { RejectedLayer, oldReason } });
+            var cache = ScriptableObject.CreateInstance<PsdTextMetadataAsset>();
+            try
+            {
+                Initialize(cache, oldResult);
+                var serialized = new SerializedObject(cache);
+                serialized.FindProperty("_version").intValue = 4;
+                ClearStrokePositions(serialized);
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                var cached = cache.Read();
+
+                Assert.That(cached.Status, Is.EqualTo(PsdMetadataStatus.Partial));
+                Assert.That(cached.Sources.Keys, Is.EquivalentTo(new[] { SupportedLayer }));
+                Assert.That(cached.RejectedLayers[RejectedLayer], Is.EqualTo(oldReason));
+                Assert.That(cached.Diagnostic, Does.Contain("旧诊断。").And.Contain("手动重新导入"));
+                Initialize(cache, imported);
+                var reimported = cache.Read();
+                Assert.That(reimported.Status, Is.EqualTo(PsdMetadataStatus.Success), reimported.Diagnostic);
+                Assert.That(reimported.RejectedLayers, Is.Empty);
+                Assert.That(reimported.Sources[RejectedLayer].Spans.All(s => s.Style.StrokePosition == PsdTextStrokePosition.Center), Is.True);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(cache); }
+        }
+
+        [TestCase(0)]
+        [TestCase(99)]
+        public void VersionFiveCacheRejectsPositiveWidthWithInvalidPosition(int position)
+        {
+            using var stream = new MemoryStream(Fixture(false, StrokeEffects("OutF")));
+            var cache = ScriptableObject.CreateInstance<PsdTextMetadataAsset>();
+            try
+            {
+                Initialize(cache, new PsdTextMetadataReader().Read(stream));
+                var serialized = new SerializedObject(cache);
+                var entries = serialized.FindProperty("_entries");
+                for (int i = 0; i < entries.arraySize; i++)
+                {
+                    var spans = entries.GetArrayElementAtIndex(i).FindPropertyRelative("Spans");
+                    for (int j = 0; j < spans.arraySize; j++)
+                        spans.GetArrayElementAtIndex(j).FindPropertyRelative("StrokePosition").intValue = position;
+                }
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                var result = cache.Read();
+
+                Assert.That(result.Status, Is.EqualTo(PsdMetadataStatus.Invalid));
+                Assert.That(result.Sources, Is.Empty);
+                Assert.That(result.Diagnostic, Does.Contain("重新导入"));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(cache); }
+        }
+
+        private static void ClearStrokePositions(SerializedObject serialized)
+        {
+            // v4 没有位置字段，Unity 反序列化时缺省为枚举零值。
+            var entries = serialized.FindProperty("_entries");
+            for (int i = 0; i < entries.arraySize; i++)
+            {
+                var spans = entries.GetArrayElementAtIndex(i).FindPropertyRelative("Spans");
+                for (int j = 0; j < spans.arraySize; j++)
+                    spans.GetArrayElementAtIndex(j).FindPropertyRelative("StrokePosition").intValue = 0;
+            }
         }
 
         [Test]
@@ -150,15 +407,15 @@ namespace PsdUiWorkbench.Tests
                 .Invoke(asset, new object[] { result });
         }
 
-        private static byte[] Fixture(bool large)
+        private static byte[] Fixture(bool large, byte[] layerEffects = null, string effectsBlock = "lfx2", bool legacyCompanion = false)
         {
-            // 复用已审计 PSD 的真实 TySh；仅增加活动投影效果，保留另一层完全可支持。
+            // 复用已审计 PSD 的真实 TySh；只替换第二层效果，保留另一层完全可支持。
             var battle = File.ReadAllBytes(Battle);
             int offset = Find(battle, Encoding.ASCII.GetBytes("8BIMTySh"));
             int size = (battle[offset + 8] << 24) | (battle[offset + 9] << 16) | (battle[offset + 10] << 8) | battle[offset + 11];
             var text = new byte[size];
             Array.Copy(battle, offset + 12, text, 0, size);
-            var effects = Bytes(s =>
+            var effects = layerEffects ?? Bytes(s =>
             {
                 Number(s, 0); Number(s, 16);
                 Descriptor(s, "Lefx", 2);
@@ -178,7 +435,8 @@ namespace PsdUiWorkbench.Tests
                     {
                         Number(e, 0); Number(e, 0); Raw(e, new byte[4]);
                         Block(e, "TySh", text);
-                        if (i == 1) Block(e, "lfx2", effects);
+                        if (i == 1) Block(e, effectsBlock, effects);
+                        if (i == 1 && legacyCompanion) Block(e, "lrFX", new byte[] { 0, 0, 0, 0 });
                         Block(e, "lyid", Bytes(id => Number(id, SupportedLayer + i)));
                     });
                     Number(s, extra.Length); Raw(s, extra);
@@ -192,6 +450,56 @@ namespace PsdUiWorkbench.Tests
                 var mask = Bytes(m => { Number(m, records.Length, large ? 8 : 4); Raw(m, records); Number(m, 0); });
                 Number(s, mask.Length, large ? 8 : 4); Raw(s, mask);
             });
+        }
+
+        private static byte[] StrokeEffects(string position, double width = 6, bool masterEnabled = true, bool enabled = true,
+            int count = 1, string paint = "SClr", string blend = "Nrml", double scale = 100, double opacity = 40, string effectKey = "FrFX")
+        {
+            return Bytes(s =>
+            {
+                Number(s, 0); Number(s, 16);
+                Descriptor(s, "Lefx", 3);
+                Identifier(s, "masterFXSwitch"); Key(s, "bool"); Number(s, masterEnabled ? 1 : 0, 1);
+                Unit(s, "Scl ", "#Prc", scale);
+                Identifier(s, effectKey); Key(s, count == 1 ? "Objc" : "VlLs");
+                if (count != 1) Number(s, count);
+                for (int i = 0; i < count; i++)
+                {
+                    if (count != 1) Key(s, "Objc");
+                    Descriptor(s, "FrFX", 8);
+                    Identifier(s, "enab"); Key(s, "bool"); Number(s, enabled ? 1 : 0, 1);
+                    Enumeration(s, "Styl", position);
+                    Enumeration(s, "PntT", paint);
+                    Enumeration(s, "Md  ", blend);
+                    Unit(s, "Sz  ", "#Pxl", width);
+                    Unit(s, "Opct", "#Prc", opacity);
+                    Identifier(s, "Clr "); Key(s, "Objc"); Descriptor(s, "RGBC", 3);
+                    Scalar(s, "Rd  ", 255); Scalar(s, "Grn ", 127.5); Scalar(s, "Bl  ", 63.75);
+                    Identifier(s, "present"); Key(s, "bool"); Number(s, 1, 1);
+                }
+            });
+        }
+
+        private static void Enumeration(Stream stream, string key, string value)
+        {
+            Identifier(stream, key); Key(stream, "enum"); Identifier(stream, key); Identifier(stream, value);
+        }
+
+        private static void Unit(Stream stream, string key, string unit, double value)
+        {
+            Identifier(stream, key); Key(stream, "UntF"); Key(stream, unit); Double(stream, value);
+        }
+
+        private static void Scalar(Stream stream, string key, double value)
+        {
+            Identifier(stream, key); Key(stream, "doub"); Double(stream, value);
+        }
+
+        private static void Double(Stream stream, double value)
+        {
+            var bytes = BitConverter.GetBytes(value);
+            if (BitConverter.IsLittleEndian) Array.Reverse(bytes);
+            Raw(stream, bytes);
         }
 
         private static int Find(byte[] bytes, byte[] target)

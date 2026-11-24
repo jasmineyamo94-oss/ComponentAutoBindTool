@@ -59,7 +59,8 @@ namespace PsdUiWorkbench.Tests
             int scenes = EditorSceneManager.previewSceneCount;
             try
             {
-                var report = PsdTextPrefabExport.Export(guid, state, folder + "/Sample.prefab", PsdTmpRenderingMode.GlyphLocalBoldExperimental);
+                var report = PsdTextPrefabExport.Export(guid, state, folder + "/Sample.prefab",
+                    PsdTmpRenderingMode.GlyphLocalBoldExperimental, prefabReuse: new PsdPrefabReuseState());
                 Assert.That(report.TextComponents, Is.EqualTo(17)); Assert.That(report.PlaceholderRuns, Is.Zero);
                 Assert.That(report.ImageCount, Is.EqualTo(32));
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(report.AssetPath);

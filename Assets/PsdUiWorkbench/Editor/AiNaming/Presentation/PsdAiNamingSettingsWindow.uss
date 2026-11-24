@@ -11,4 +11,5 @@
 .ai-settings-root .unity-base-field__label { min-width: 110px; }
 .ai-settings-root .unity-base-field__input { min-width: 0; }
 .ai-settings-rules > .unity-text-field__input { min-height: 110px; white-space: normal; }
+.ai-settings-business-context > .unity-text-field__input { min-height: 140px; white-space: normal; }
 .ai-settings-hidden { display: none; }

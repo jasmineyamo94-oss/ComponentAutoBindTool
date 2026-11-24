@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace PsdUiWorkbench.Infrastructure
 {
-    public sealed class PsdNodeNameRepository : IPsdNodeNameRepository, IDisposable
+    public sealed class PsdNodeNameRepository : IPsdNodeNameUndoRepository, IDisposable
     {
         public const string ConfigFolder = "Assets/PsdUiWorkbench/Configs/Naming";
         private readonly Dictionary<PsdNodeNameConfig, PsdNodeNameState> _observed = new Dictionary<PsdNodeNameConfig, PsdNodeNameState>();
@@ -53,12 +53,16 @@ namespace PsdUiWorkbench.Infrastructure
         }
 
         public void Save(string assetGuid, PsdNodeNameState state)
+            => SaveWithRelatedUndo(assetGuid, state, null);
+
+        public void SaveWithRelatedUndo(string assetGuid, PsdNodeNameState state, Action registerRelatedUndo)
         {
             ThrowIfDisposed();
             if (state == null) throw new ArgumentNullException(nameof(state));
             if (!PsdNodeNaming.IsValidRoot(state.RootName) ||
-                state.Overrides.Values.Any(name => !PsdNodeNaming.IsValid(name)))
-                throw new ArgumentException("命名配置包含无效名称。", nameof(state));
+                state.Overrides.Values.Any(name => !PsdNodeNaming.IsValid(name)) ||
+                state.Usages.Values.Any(usage => usage == null))
+                throw new ArgumentException("命名配置无效或旧用途记录为空。", nameof(state));
             string path = GetConfigPath(assetGuid);
             var config = Find(assetGuid);
             var before = config != null ? config.Read() : new PsdNodeNameState();
@@ -102,13 +106,16 @@ namespace PsdUiWorkbench.Infrastructure
             // 先落盘，再登记本次唯一的 Undo。失败路径完全不接触 Undo 栈，保留其他工具的撤销记录。
             Undo.IncrementCurrentGroup();
             int group = Undo.GetCurrentGroup();
-            const string undoName = "PSD 工作台节点命名";
+            const string undoName = "PSD 工作台节点命名与用途";
             try
             {
                 config.Write(assetGuid, before);
                 Undo.SetCurrentGroupName(undoName);
                 Undo.RegisterCompleteObjectUndo(config, undoName);
                 config.Write(assetGuid, state);
+                // 名称已经落盘；登记会话状态失败也不能把已提交的名称报告为保存失败。
+                try { registerRelatedUndo?.Invoke(); }
+                catch (Exception exception) { Debug.LogWarning("未能登记关联的命名撤销状态：" + exception.Message); }
                 Undo.CollapseUndoOperations(group);
                 EditorUtility.ClearDirty(config); // 当前内存与刚保存的目标资产一致。
                 _observed[config] = state;
@@ -166,7 +173,7 @@ namespace PsdUiWorkbench.Infrastructure
 
         private static bool Occupied(string path)
             => File.Exists(path) || Directory.Exists(path) || File.Exists(path + ".meta") ||
-               !string.IsNullOrEmpty(AssetDatabase.AssetPathToGUID(path));
+               !string.IsNullOrEmpty(AssetDatabase.AssetPathToGUID(path, AssetPathToGUIDOptions.OnlyExistingAssets));
 
         private static void EnsureFolder(string path)
         {

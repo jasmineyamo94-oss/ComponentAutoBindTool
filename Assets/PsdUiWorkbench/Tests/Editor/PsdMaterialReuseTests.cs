@@ -110,6 +110,27 @@ namespace PsdUiWorkbench.Tests
         }
 
         [Test]
+        public void FormalExportMixesUnoutlinedOutsideAndCenteredTextWithoutCrossSharing()
+        {
+            var ink = new PsdTextColor(0, 1, 0, 0.65f);
+            var center = new PsdTextStyle("Known", 48, false, 0, PsdTextColor.White, 3, ink,
+                strokePosition: PsdTextStrokePosition.Center);
+            using var rig = new ExportRig();
+            var texts = rig.Export(new[] { Style(0), Style(0.25f, outline: ink), center, center });
+            var plain = texts[0].fontSharedMaterial;
+            var outside = texts[1].fontSharedMaterial;
+            var centered = texts[2].fontSharedMaterial;
+            Assert.That(plain.IsKeywordEnabled("OUTLINE_ON"), Is.False);
+            Assert.That(outside.shader.name, Is.EqualTo(PsdTmpOuterStroke.UserShaderName));
+            Assert.That(centered.shader.name, Is.EqualTo(plain.shader.name));
+            Assert.That(centered.shader.name, Is.Not.EqualTo(outside.shader.name));
+            Assert.That(centered.IsKeywordEnabled("OUTLINE_ON"), Is.True);
+            Assert.That(centered.GetFloat("_FaceDilate"), Is.Zero);
+            Assert.That(centered.GetColor("_OutlineColor").a, Is.EqualTo(0.65f).Within(0.0001f));
+            Assert.That(texts[3].fontSharedMaterial, Is.SameAs(centered), "同样的居中描边仍可共享材质。");
+        }
+
+        [Test]
         public void LegacyRenderingModeKeepsExactThicknessMatching()
         {
             using var rig = new ExportRig();

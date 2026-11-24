@@ -22,6 +22,7 @@ namespace PsdUiWorkbench.Infrastructure
         public int SkippedTextLayers { get; internal set; }
         public int ExcludedNodeCount { get; internal set; }
         public string Diagnostic { get; internal set; }
+        public PsdPrefabArtifact Artifact { get; internal set; }
     }
 
     // 正式入口只消费已导入的文本缓存；字体资产在确认导出路径后才解析和生成。
@@ -29,12 +30,48 @@ namespace PsdUiWorkbench.Infrastructure
     {
         public static PsdTextPrefabExportResult Export(string assetGuid, PsdVisibilityState visibility, string assetPath,
             PsdTmpRenderingMode renderingMode = PsdTmpRenderingMode.OuterOutline, PsdExportState exportState = null,
-            PsdNodeNameState names = null)
+            PsdNodeNameState names = null, PsdPrefabReuseState prefabReuse = null,
+            PsdImageExportOptions imageOptions = null, Func<bool> isCurrent = null,
+            Func<string, float, bool> cancel = null)
+            => ExportCore(assetGuid, visibility, assetPath, renderingMode, exportState, names, prefabReuse,
+                imageOptions, isCurrent, cancel, null, false);
+
+        // 工作台只请求固定的业务资源目录；可替换目录留在内部验证边界。
+        public static PsdTextPrefabExportResult ExportWithGeneratedTextAssets(string assetGuid,
+            PsdVisibilityState visibility, string assetPath, PsdTmpRenderingMode renderingMode,
+            PsdExportState exportState, PsdNodeNameState names, PsdPrefabReuseState prefabReuse,
+            PsdImageExportOptions imageOptions, Func<bool> isCurrent, Func<string, float, bool> cancel,
+            bool requireExactPath = false)
+            => ExportWithGeneratedTextAssets(assetGuid, visibility, assetPath, renderingMode, exportState, names,
+                prefabReuse, imageOptions, isCurrent, cancel, null, requireExactPath);
+
+        internal static PsdTextPrefabExportResult ExportWithGeneratedTextAssets(string assetGuid,
+            PsdVisibilityState visibility, string assetPath, PsdTmpRenderingMode renderingMode,
+            PsdExportState exportState, PsdNodeNameState names, PsdPrefabReuseState prefabReuse,
+            PsdImageExportOptions imageOptions, Func<bool> isCurrent, Func<string, float, bool> cancel,
+            PsdGeneratedTextAssetFolders folders, bool requireExactPath = false)
+        {
+            using var assets = new PsdGeneratedTextAssets(folders);
+            var result = ExportCore(assetGuid, visibility, assetPath, renderingMode, exportState, names,
+                prefabReuse, imageOptions, isCurrent, cancel, assets, requireExactPath);
+            assets.Complete();
+            return result;
+        }
+
+        private static PsdTextPrefabExportResult ExportCore(string assetGuid, PsdVisibilityState visibility,
+            string assetPath, PsdTmpRenderingMode renderingMode, PsdExportState exportState,
+            PsdNodeNameState names, PsdPrefabReuseState prefabReuse, PsdImageExportOptions imageOptions,
+            Func<bool> isCurrent, Func<string, float, bool> cancel, PsdGeneratedTextAssets assets, bool requireExactPath)
         {
             if (!Enum.IsDefined(typeof(PsdTmpRenderingMode), renderingMode)) throw new ArgumentOutOfRangeException(nameof(renderingMode));
             var source = new UnityPsdDocumentSource(); var loaded = source.Load(assetGuid);
             if (loaded.Document == null) throw new InvalidOperationException(loaded.Diagnostic);
-            var plan = PsdPrefabPlanner.Build(loaded.Document, visibility, exportState, names);
+            if (prefabReuse == null)
+            {
+                using var repository = new PsdPrefabReuseRepository();
+                prefabReuse = repository.Load(assetGuid);
+            }
+            var plan = PsdPrefabPlanner.Build(loaded.Document, visibility, exportState, names, prefabReuse);
             string sourcePath = AssetDatabase.GUIDToAssetPath(assetGuid);
             var metadata = AssetDatabase.LoadAllAssetsAtPath(sourcePath).OfType<PsdTextMetadataAsset>().SingleOrDefault();
             var cache = metadata != null ? metadata.Read() : new PsdTextMetadataResult(PsdMetadataStatus.Unsupported,
@@ -49,8 +86,16 @@ namespace PsdUiWorkbench.Infrastructure
             if (string.IsNullOrEmpty(assetPath) || !assetPath.StartsWith("Assets/", StringComparison.Ordinal) ||
                 !assetPath.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase) || assetPath.Split('/').Any(p => p == ".." || p == "."))
                 throw new ArgumentException("请选择 Assets 内的 .prefab 路径。");
-            string parent = Path.GetDirectoryName(assetPath).Replace('\\', '/'); EnsureFolder(parent);
-            string output = AssetDatabase.GenerateUniqueAssetPath(assetPath);
+            if (assets != null)
+            {
+                PsdImageStorage.AssetPath(assetPath);
+                if (requireExactPath) PsdGeneratedTextAssets.RequireExactOutput(plan, assetPath);
+                PsdGeneratedTextAssets.CheckCurrent(isCurrent, cancel);
+            }
+            string parent = Path.GetDirectoryName(assetPath).Replace('\\', '/');
+            if (assets == null) EnsureFolder(parent);
+            else assets.EnsureFolder(parent);
+            string output = assets != null && requireExactPath ? assetPath : PsdPrefabExporter.SelectOutputPath(plan, assetPath);
             string fontFolder = AssetDatabase.GenerateUniqueAssetPath(Path.ChangeExtension(output, null) + " Fonts");
             var fonts = new Dictionary<string, TMP_FontAsset>(); bool folderCreated = false, complete = false;
             try
@@ -76,35 +121,63 @@ namespace PsdUiWorkbench.Infrastructure
                 }
                 foreach (var group in normalized.Values.GroupBy(p => p.Runs[0].Style.FontKey).OrderBy(g => g.Key, StringComparer.Ordinal))
                 {
-                    if (!folderCreated)
+                    if (assets == null && !folderCreated)
                     {
                         if (string.IsNullOrEmpty(AssetDatabase.CreateFolder(parent, Path.GetFileName(fontFolder)))) throw new IOException("无法创建导出字库目录。");
                         folderCreated = true;
                     }
                     string required = string.Concat(group.Select(p => p.Runs[0].Text));
-                    string fontPath = AssetDatabase.GenerateUniqueAssetPath(fontFolder + "/Font " + (fonts.Count + 1) + ".asset");
+                    string fontPath = assets == null
+                        ? AssetDatabase.GenerateUniqueAssetPath(fontFolder + "/Font " + (fonts.Count + 1) + ".asset")
+                        : assets.FontPath(Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(matches[group.Key])) + " SDF");
+                    if (assets != null) PsdGeneratedTextAssets.CheckCurrent(isCurrent, cancel);
                     fonts.Add(group.Key, CreateFont(matches[group.Key], required, fontPath,
-                        PsdTmpGlyphLocalBold.IsEnabled(renderingMode, group.Key), renderingMode == PsdTmpRenderingMode.OuterOutline));
+                        PsdTmpGlyphLocalBold.IsEnabled(renderingMode, group.Key), renderingMode == PsdTmpRenderingMode.OuterOutline, assets));
                 }
-                var result = PsdTmpPrefabExporter.Export(plan, texts, fonts, null, output, source.Resolve, renderingMode, rejected);
+                var result = assets == null
+                    ? PsdTmpPrefabExporter.Export(plan, texts, fonts, null, output, source.Resolve, renderingMode,
+                        rejected, imageOptions, isCurrent, cancel)
+                    : PsdTmpPrefabExporter.ExportWithGeneratedTextAssets(plan, texts, fonts, null, output, source.Resolve,
+                        renderingMode, rejected, imageOptions, isCurrent, cancel, assets, requireExactPath);
                 complete = true;
                 return new PsdTextPrefabExportResult
                 {
                     AssetPath = result.AssetPath, TextLayers = result.TextLayers, TextComponents = result.TextComponents,
+                    Artifact = result.Artifact,
                     PlaceholderRuns = 0, ImageCount = result.ImageCount,
                     FontSubstitutedLayers = result.FontSubstitutedLayers, SkippedTextLayers = result.SkippedTextLayers.Count,
                     ExcludedNodeCount = plan.ExcludedNodeCount,
                     Diagnostic = Join(renderingMode == PsdTmpRenderingMode.OuterOutline
-                            ? "使用 Outer Outline Shader；每层一个 TMP，填充与外描边独立。" : "",
+                            ? "按 PSD 图层效果选择 TMP 材质；每层一个 TMP。" : "", result.Diagnostic,
+                        metadata.Version < PsdTextMetadataAsset.CurrentVersion && cache.Status == PsdMetadataStatus.Partial
+                            ? "旧文本缓存保留了原拒绝记录；如需识别居中描边，请重新导入这份 PSD。" : "",
                         string.Join("\n", normalized.Values.Where(p => p.FontSubstituted)
                             .Select(p => $"字体替代（ID {p.LayerId}）：整层使用 {p.Runs[0].Style.FontKey}。")),
                         string.Join("\n", result.SkippedTextLayers.OrderBy(p => p.Key)
-                            .Select(p => $"跳过文本层 {p.Key}：{p.Value}")),
+                            .Select(p => $"跳过文本层「{plan.Nodes.First(node => node.Id == p.Key).Name}」（ID {p.Key}）：{p.Value}")),
                         plan.ExcludedNodeCount == 0 ? "" : $"按用户设置排除 {plan.ExcludedNodeCount} 个 PSD 节点。",
                         plan.Skipped.Count == plan.ExcludedNodeCount ? "" : $"另有 {plan.Skipped.Count - plan.ExcludedNodeCount} 个节点无独立导出内容。")
                 };
             }
             finally { if (!complete && folderCreated) AssetDatabase.DeleteAsset(fontFolder); }
+        }
+
+        public static IReadOnlyList<int> GetImageLayerIds(PsdPrefabPlan plan)
+        {
+            if (plan == null) throw new ArgumentNullException(nameof(plan));
+            string path = AssetDatabase.GUIDToAssetPath(plan.AssetGuid);
+            var assets = AssetDatabase.LoadAllAssetsAtPath(path);
+            var textMetadata = assets.OfType<PsdTextMetadataAsset>().SingleOrDefault()?.Read();
+            var typeMetadata = assets.OfType<PsdLayerMetadataAsset>().SingleOrDefault()?.Read();
+            var textIds = new HashSet<int>();
+            if (textMetadata != null)
+            {
+                textIds.UnionWith(textMetadata.Sources.Keys);
+                textIds.UnionWith(textMetadata.RejectedLayers.Keys);
+            }
+            if (typeMetadata != null)
+                textIds.UnionWith(typeMetadata.Layers.Where(pair => pair.Value == PsdLayerKind.Text).Select(pair => pair.Key));
+            return plan.Nodes.Where(node => node.IsImage && !textIds.Contains(node.Id)).Select(node => node.Id).ToArray();
         }
 
         private static string Join(params string[] messages) => string.Join("\n", messages.Where(m => !string.IsNullOrEmpty(m)));
@@ -186,7 +259,8 @@ namespace PsdUiWorkbench.Infrastructure
             catch (Exception e) when (e is IOException || e is ArgumentException || e is OverflowException) { result.Clear(); }
             return result;
         }
-        private static TMP_FontAsset CreateFont(Font source, string required, string path, bool glyphLocalBold, bool independentOutline)
+        private static TMP_FontAsset CreateFont(Font source, string required, string path, bool glyphLocalBold, bool independentOutline,
+            PsdGeneratedTextAssets assets = null)
         {
             string ascii = new string(Enumerable.Range(32, 95).Where(c => source.HasCharacter((char)c)).Select(c => (char)c).ToArray());
             var font = TMP_FontAsset.CreateFontAsset(source, 96, 24, GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic, false);
@@ -201,15 +275,20 @@ namespace PsdUiWorkbench.Infrastructure
                 if (glyphLocalBold || independentOutline) font.boldStyle = 0;
                 if (independentOutline) font.normalStyle = 0;
                 font.name = source.name + " Workbench SDF"; font.material.name = font.name + " Default";
-                AssetDatabase.CreateAsset(font, path); saved = true;
+                if (assets == null) AssetDatabase.CreateAsset(font, path);
+                else assets.CreateAsset(font, path);
+                saved = true;
                 AssetDatabase.AddObjectToAsset(font.material, font);
                 foreach (var atlas in font.atlasTextures) { atlas.name = font.name + " Atlas"; AssetDatabase.AddObjectToAsset(atlas, font); }
                 EditorUtility.SetDirty(font); AssetDatabase.SaveAssetIfDirty(font); return font;
             }
             catch
             {
-                if (saved) AssetDatabase.DeleteAsset(path);
-                else
+                if (saved)
+                {
+                    if (assets == null) AssetDatabase.DeleteAsset(path);
+                }
+                else if (!EditorUtility.IsPersistent(font))
                 {
                     if (font.material != null) UnityEngine.Object.DestroyImmediate(font.material);
                     foreach (var atlas in font.atlasTextures) if (atlas != null) UnityEngine.Object.DestroyImmediate(atlas);

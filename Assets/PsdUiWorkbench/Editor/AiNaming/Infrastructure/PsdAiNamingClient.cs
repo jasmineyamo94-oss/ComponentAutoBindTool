@@ -31,20 +31,37 @@ namespace PsdUiWorkbench.AiNaming
                 key = null;
                 var operation = request.SendWebRequest();
                 while (!operation.isDone) yield return null;
-                if (request.result != UnityWebRequest.Result.Success)
+                if (request.result != UnityWebRequest.Result.Success ||
+                    (request.responseCode > 0 && (request.responseCode < 200 || request.responseCode >= 300)))
                 {
-                    string message;
-                    switch (request.responseCode)
+                    PsdAiFailureCode code;
+                    if (request.responseCode <= 0)
                     {
-                        case 401: case 403: message = providerName + "鉴权失败，请检查本机凭据和权限。"; break;
-                        case 402: message = providerName + "账户余额不足。"; break;
-                        case 429: message = providerName + "请求受限，请稍后手动重试。"; break;
-                        case 400: case 422: message = providerName + "拒绝请求，请检查模型图片能力及设置。"; break;
-                        default: message = providerName + "请求失败或超时，请检查网络后手动重试。"; break;
+                        string error = request.error;
+                        bool timedOut = error != null &&
+                            (error.IndexOf("timeout", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                             error.IndexOf("timed out", StringComparison.OrdinalIgnoreCase) >= 0);
+                        code = timedOut ? PsdAiFailureCode.Timeout : PsdAiFailureCode.Connection;
                     }
-                    throw new PsdAiNamingException(message);
+                    else
+                    {
+                        switch (request.responseCode)
+                        {
+                            case 401: case 403: code = PsdAiFailureCode.Authentication; break;
+                            case 402: code = PsdAiFailureCode.InsufficientBalance; break;
+                            case 429: code = PsdAiFailureCode.RateLimited; break;
+                            case 400: case 422: code = PsdAiFailureCode.RequestRejected; break;
+                            default:
+                                code = request.responseCode >= 200 && request.responseCode < 300
+                                    ? PsdAiFailureCode.InvalidResponseJson : PsdAiFailureCode.HttpError;
+                                break;
+                        }
+                    }
+                    int httpStatus = request.responseCode >= 100 && request.responseCode <= 599
+                        ? (int)request.responseCode : 0;
+                    throw new PsdAiNamingException(code, httpStatus);
                 }
-                completed(PsdAiProtocol.ParseResponse(request.downloadHandler.text, snapshot.NodeKeys));
+                completed(PsdAiProtocol.ParseResponse(request.downloadHandler.text, snapshot, settings));
             }
             finally
             {

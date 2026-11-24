@@ -99,19 +99,23 @@ Preview Scene 没有屏幕尺寸，提前激活 Canvas 会导致 Unity 将受驱
 
 ## 正式 TMP 导出
 
-工具栏“导出 UGUI Prefab”默认将受支持文本转成 TextMeshProUGUI。派生 Importer 在官方导入成功后保存 `workbench.text` 子资源；工作台打开、勾选、重绘及导出都不重新解析 PSD。源文字、逐段 Tracking、自动字偶距、字号、颜色、基线、对齐和外描边按图层 ID 缓存，解析异常只产生诊断，保留官方产物。原版 Importer 或缓存缺失时保留 Image，提示手动使用已有保留设置切换命令，不自动切换。
+工具栏「导出 UGUI Prefab」直接选择「独立 PNG（正式导出）」或「直接引用 PSD Sprite（快速调试）」。前者先打开图片审核；后者不生成 PNG、不进入图片审核，Prefab 仍依赖源 PSD。两条路径使用相同的文本渲染规则。
 
-项目字体通过 TTF/OTF 的 PostScript name 精确匹配；重复名称不猜测。不扫描系统字体，不将近似字体冒充源字体。缺字体只替换对应段：项目默认 TMP 字库、固定 36、白色、普通字重、字距 0、无描边或阴影。已有字体段保留源样式。现阶段仅支持 8 位、72 DPI、正向均匀缩放的水平单行点文本，左对齐或居中，RGB 填充与正常混合单色外描边；其他活动效果和不支持的样式保留 Image，并显示原因。
+按钮旁的「生成并挂载窗口脚本」默认关闭，两条 Prefab 路径共用。开启后确认名称和路径，导出成功才生成并挂载 `View` 与 AutoBind；正式组件绑定仍在 Inspector 完成。同名产物不覆盖，挂载失败保留视觉 Prefab。「仅导出 PNG」不受勾选影响；已有 Prefab 可从 `Tools → UI → 接入已有Prefab` 接入。
 
-当前交付 [TMP Prefab](<Exports/战斗-主菜单界面_TMP校正 1.prefab>)：19 个文本层、27 个 TMP、32 个 Image、6 个占位段。当前资源原本已使用派生 Importer，本次只更新其缓存，没有替换 Importer 身份。详细字距公式、98/100 视觉验收标准、验证结果及限制见 [正式接入说明](Documentation/TMP_EXPORT.md)。
+在图片审核窗口打开「导出设置」，可修改「Prefab 根目录」并预览预计路径。默认在 `Assets/AAGame/Prefabs/Views/<根节点名>/` 保存主 Prefab 及本次生成的子 Prefab；PNG 与直接引用 PSD Sprite 两路共用。应用只更新草稿，保存后才生效。生成的 TMP 字库和独立材质分别平铺到 `Assets/AAGame/UI/Fonts/Generated/`、`Assets/AAGame/UI/Materials/Generated/`，不按界面分目录、不跨界面自动合并。不迁移旧资产。
 
-字重与排版已增加原稿合成图的局部回归；不能把 AutoKerning 布尔值直接视作 TMP kern 模式。已保存源排版宽度，在已有字体完整时校验两种离散方案；当前 TOXIA 伪粗体起点改为 0.425，Tracking 和外描边补偿公式保留。原稿／修改前／修改后见 [发胖问题诊断](Documentation/TMP_STROKE_DIAGNOSIS.md)。
+派生 Importer 在官方导入成功后保存 `workbench.text` 子资源，导出消费缓存而不重新解析 PSD。v4 缓存仍可导出原先支持的外描边；如旧缓存曾拒绝居中描边，请重新导入该 PSD，生成包含描边位置的 v5 缓存。使用原版 Importer 或缺失文本缓存时，正式 TMP 导出会提示处理，不会把未识别文字转成图片。
 
-## 单 Pass PSD 外描边
+字体按项目 TTF/OTF 的 PostScript name 匹配，不扫描系统字体。同层有多个字体时选可覆盖整层文本的已有映射；无法建立文本的图层会跳过并报告原因。当前仅支持已验证范围内的 8 位、72 DPI、水平单行点文本及正常混合的单色外描边或居中描边；不支持的效果以图层名和 ID 报告。
 
-点击“导出 UGUI Prefab”后选择“PSD 外描边（推荐，单 Pass）”，或“标准 TMP（兼容选项）”。默认 API 导出同样使用单字形外描边；不自动修改既有资产。使用 `TextMeshPro/Mobile/Distance Field - PSD Outer Stroke`，保持原有文字组件数量，不叠加文字层。填充与外描边覆盖分开计算，Face Dilate 默认为 0，并提供屏幕导数 AA。缺字体段仍按固定占位处理。
+[早期 TMP Prefab](<Exports/战斗-主菜单界面_TMP校正 1.prefab>) 和[正式接入记录](Documentation/TMP_EXPORT.md) 仅供历史对照。当前正式导出每个可导出文字层使用一个 `TextMeshProUGUI`，保留字距和基线；字体度量与效果继续按正式规则处理。
 
-当前 [精简 Prefab](<Exports/战斗-主菜单界面_单字形共享材质.prefab>) 为 27 TMP、32 Image、14 个共享文字材质，无 Workbench 运行时组件或布局纹理。与此前单字形基线的整图 PNG 完全一致。该 PSD 的材质数没有进一步下降，不能据此宣称已有额外合批收益；新缓存规则已覆盖不同字号等情况下最终材质相同的复用。早期 Shader 原理和参数见 [说明](Documentation/TMP_OUTER_SHADER.md)。
+## 按 PSD 选择描边
+
+无描边文字使用普通 TMP 材质；PSD 外描边继续使用 `TextMeshPro/Mobile/Distance Field (Outer Outline)`，字面和描边的覆盖分开计算。居中描边使用原生 TMP SDF Shader，以字形实际缩放换算 PSD 描边总宽度，不使用 `_FaceDilate` 向外补偿。内描边暂不支持。旧「标准 TMP 模拟外描边」生产分支已移除；历史 GPU 补偿验证只留在测试程序集，不会修改既有导出资产。
+
+历史 [精简 Prefab](<Exports/战斗-主菜单界面_单字形共享材质.prefab>) 为 27 TMP、32 Image、14 个共享文字材质，无 Workbench 运行时组件或布局纹理。早期 Shader 原理、材质复用参数与验收记录见 [说明](Documentation/TMP_OUTER_SHADER.md)。
 
 ## 邻字覆盖：静态单 Pass 原型
 

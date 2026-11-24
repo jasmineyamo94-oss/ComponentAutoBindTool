@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a74e3b3d796410e9326b6fa4bc56b04, type: 3}
+  m_Name: e50fcc91117196040b1e1ed08ca0eaf5
+  m_EditorClassIdentifier: PsdUiWorkbench.Infrastructure::PsdUiWorkbench.Infrastructure.PsdNodeNameConfig
+  _assetGuid: e50fcc91117196040b1e1ed08ca0eaf5
+  _rootName: LevelBackpackView
+  _overrides:
+  - Id: 3286
+    Name: ClickBlankToCloseHint
+  - Id: 3291
+    Name: TMTxt_ExtractedValue
+  - Id: 3296
+    Name: ValueBannerBg
+  - Id: 3525
+    Name: TMTxt_Title
+  - Id: 3612
+    Name: BackpackPanel
+  - Id: 3786
+    Name: Background
+  - Id: 3789
+    Name: Btn_GiveUpButtonBg
+  - Id: 3790
+    Name: GiveUp
+  - Id: 3793
+    Name: Btn_ReviveButtonBg
+  - Id: 3794
+    Name: Tf_ReviveAdIcon
+  - Id: 3795
+    Name: Revive
+  - Id: 3802
+    Name: EmergencyPhoneIcon
+  - Id: 3804
+    Name: EmergencyPowerBg
+  - Id: 3805
+    Name: Img_EmergencyPowerFill
+  - Id: 3822
+    Name: Btn_UnlockButtonBg
+  - Id: 3823
+    Name: Tf_AdIcon
+  - Id: 3824
+    Name: TMTxt_WatchAdUnlock
+  - Id: 3825
+    Name: TMTxt_UnlockTip
+  - Id: 3826
+    Name: UnlockSection
+  - Id: 3827
+    Name: HangingBoardDecor
+  _usages: []
+  _pinnedIds: d60c0000db0c0000e00c0000c50d00001c0e0000cd0e0000ce0e0000d10e0000d20e0000d30e0000da0e0000dc0e0000dd0e0000e40e0000ee0e0000ef0e0000f00e0000f10e0000f20e0000f30e0000

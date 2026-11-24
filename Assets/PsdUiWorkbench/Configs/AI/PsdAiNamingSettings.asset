@@ -14,8 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: PsdUiWorkbench.AiNaming::PsdUiWorkbench.AiNaming.PsdAiNamingSettings
   _provider: 1
   _zhipuModel: glm-5.3-flash
-  _zhipuReasoningEffort: 0
+  _zhipuReasoningEffort: 1
   _model: "glm-4.6v\uFF08\u56FE\u7247\u80FD\u529B\u672A\u77E5\uFF1B\u624B\u52A8\u578B\u53F7\uFF0C\u672A\u5728\u5217\u8868\u4E2D\uFF09"
   _reasoningEffort: 0
-  _timeoutSeconds: 120
+  _timeoutSeconds: 600
   _rules: 
+  _businessContext: "\u6E38\u620F\u754C\u9762\u53EF\u80FD\u542B\u4F9B\u4E1A\u52A1\u8BFB\u53D6\u3001\u66F4\u65B0\u6216\u4EA4\u4E92\u7684\u5143\u7D20\uFF0C\u4E5F\u53EF\u80FD\u542B\u9759\u6001\u88C5\u9970\uFF1B\u8BF7\u7ED3\u5408\u753B\u9762\u3001\u6587\u5B57\u3001\u5C42\u7EA7\u4E0E\u8282\u70B9\u63CF\u8FF0\u5224\u65AD\uFF0C\u4E0D\u9884\u8BBE\u5177\u4F53\u9879\u76EE\u6216\u8282\u70B9\u7C7B\u578B\u3002"
+  _suggestComponentUsages: 0
+  _useComponentPrefixes: 1
+  _autoPinAfterApply: 1

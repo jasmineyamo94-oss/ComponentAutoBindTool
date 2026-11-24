@@ -11,7 +11,6 @@ namespace PsdUiWorkbench.Infrastructure
     public static class PsdTmpTextBuilder
     {
         // 当前真实 PSD 对照得到的候选起点，不宣称是 Photoshop 伪粗体的通用参数。
-        public const float CandidateBoldWeight = 0.425f;
         public const float CandidateBoldAdvance = 2.5f;
 
         public static IReadOnlyList<TextMeshProUGUI> Build(RectTransform root, PsdTextLayoutPlan plan,

@@ -1,0 +1,688 @@
+{
+    "Version": 1,
+    "TransactionId": "4d8dbaae22cf40758d686dacc4e4cd9b",
+    "CommittedTransactions": [
+        "4d8dbaae22cf40758d686dacc4e4cd9b"
+    ],
+    "Assets": [
+        {
+            "Guid": "1a0f3bd25774cbd40920cc7be7dd2a6b",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelMenuView/ui_frame_weapon_slot.png",
+            "Name": "ui_frame_weapon_slot",
+            "Fingerprint": "e3559558821baa7e869bfe0f6be3eaeeeb730e8f2c0c06abe18340705250d904",
+            "Signature": "b448061d2bf1d404869f117125c51cfce2e14e3194c5847e065a679fac63cfd1:2314a0e9cac502a4de63aebff4ccaa3e95e5ded1ab1c45b3560ff4b2d82bb0c2",
+            "ImportSignature": "542581d18028fded4b5e3ad94c107b9b1c616852ed3099b820b82a55d8a4f8d6",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 932,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 932
+                }
+            ]
+        },
+        {
+            "Guid": "3cdc4612c8e56014abc77b84ab0aef0a",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelMenuView/ui_icon_weapon.png",
+            "Name": "ui_icon_weapon",
+            "Fingerprint": "ae51d1acff002339caff109e39349c95184e433f7aa4e5bde66fcb341747453f",
+            "Signature": "8423b22680c9f520f5305a9601b642116b8fc0baf34758e8d0a13010c1d288d2:497f2275b9136b575391efdf9c9269bb414de05d4840186769462be11e950cad",
+            "ImportSignature": "e7ea06e49f357c1ef947d1941a1553f1d7cde30fa664d6124eb378e46a78f21a",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 935,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 935
+                }
+            ]
+        },
+        {
+            "Guid": "d9f20fc45802f4f41aa28ef859f10cf5",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelMenuView/ui_icon_backpack.png",
+            "Name": "ui_icon_backpack",
+            "Fingerprint": "b335a766c50c6fb8d11b2ba59c30111dd06702461faad98911cfc8d45bb046a3",
+            "Signature": "32f3baecdcd941e327fa52f06b1d24291beadbbdc9da86d010962ff3c1796042:79da795de5a2c81ef87ac9fd324879c90e4334c9391f9a9f4b8819bd910c89b5",
+            "ImportSignature": "0fc9bc69b0d394166f411298e269fffb6910fbdb53d0fb8bba5b0de296a91a73",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 978,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 978
+                }
+            ]
+        },
+        {
+            "Guid": "618612b8eb0f2aa4e8141c93b45438e3",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/Common/ui_deco_emergency_phone.png",
+            "Name": "ui_deco_emergency_phone",
+            "Fingerprint": "50a18b0a031ee298be16f7629f90ae5eb70c33573215c54b54b9646b86af8ccf",
+            "Signature": "87f5b732c416a0e12230c97b6406ef7f2c78ff058f9a0b2f348625b1d834c16c:8286d4dc723c208fc936ae9cd4a1a0fad2208b76a4a6bf5681318658da2fcd5a",
+            "ImportSignature": "5165e62f96332f692b2d4dc3db979d1cd03f26e7f3870550df0dcd2e66440747",
+            "Owned": true,
+            "Common": true,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 1303,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 1303
+                },
+                {
+                    "Document": "e50fcc91117196040b1e1ed08ca0eaf5",
+                    "Layer": 3802
+                }
+            ]
+        },
+        {
+            "Guid": "69040c2c637366a40bc8e45fb9aff1ff",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/Common/ui_bg_charge_bar.png",
+            "Name": "ui_bg_charge_bar",
+            "Fingerprint": "3f703e8ead3db7e501bf946752b7c603bf87e8dd5ce889feb308eb8f61ec4061",
+            "Signature": "7286244eaae3391ebf130a1bdbcb99e2da2d9600fbd2d4f7745a330a21f7ef90:644f1cc656cbbb14bc7d9e10ae03488765feffbbe32af1cdff2464c7284499b7",
+            "ImportSignature": "5644e80bb39d204bbdb4c2f1c44c084fbf1a189e7abf61bc3b567446e51a1c45",
+            "Owned": true,
+            "Common": true,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 986,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 986
+                },
+                {
+                    "Document": "e50fcc91117196040b1e1ed08ca0eaf5",
+                    "Layer": 3804
+                }
+            ]
+        },
+        {
+            "Guid": "89ff0b06cfadb4e478e3171ac5c6a6af",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/Common/ui_deco_charge_bar_fill.png",
+            "Name": "ui_deco_charge_bar_fill",
+            "Fingerprint": "03aac80516a8e77ffaa7d33a51acacece89c9f53bfbf5b677a0cd9bbdd21f77b",
+            "Signature": "522fce2adac567047ac8336ca958702c2c195bad82233ab302ce68c48c7e60ce:0f1b6a5496d5448d4cf4dda49eb4cbd36523bc04e2df8ae772b738b65bd750ac",
+            "ImportSignature": "dc5aa7df12499e23183ceb8f07523fa348f72720b973718554091ded0bb2bc80",
+            "Owned": true,
+            "Common": true,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 987,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 987
+                },
+                {
+                    "Document": "e50fcc91117196040b1e1ed08ca0eaf5",
+                    "Layer": 3805
+                }
+            ]
+        },
+        {
+            "Guid": "6eb1c4896375f1b4087bf4f2ce999497",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelMenuView/ui_bg_skill.png",
+            "Name": "ui_bg_skill",
+            "Fingerprint": "19a398458aaae7e79359529c86890c8c801da68bfb981a19514b08c2c0826473",
+            "Signature": "e4896672cc4d37e0d60b8a0d63ae0b464b54b49854a5d79343822bfec85c71a1:8677bd9d7c037d7ac7ada354a60c7915448adc6b331dda5ded35f8f049b64326",
+            "ImportSignature": "1049938f97e735563270bb84b3ec34fd321ad4ec17b853dba47b8873d3184a60",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 1013,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 1013
+                }
+            ]
+        },
+        {
+            "Guid": "d1bbaa8eb4cf34a4090c235607b083f0",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelMenuView/ui_icon_skill.png",
+            "Name": "ui_icon_skill",
+            "Fingerprint": "6570e061e6bf4149dcb07d21b8288f1363d739a846d0095a4135447bf2af3b95",
+            "Signature": "d2ccb1d3ab202488971cad1f156c0a3bd321871c3e675e14c559227fafdb581f:8adf1c3b28c0360f556b2685e32bf2086465af2195d594ea63b3e5333b4d17d5",
+            "ImportSignature": "e08859a0bfa3a9933e7aa7e3c6800da4b875c39f85747815cd176167401f6f4e",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 998,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 998
+                }
+            ]
+        },
+        {
+            "Guid": "7fc0d2ff83e121649bfb735d101bbf94",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/Common/ui_bg_gold_amount.png",
+            "Name": "ui_bg_gold_amount",
+            "Fingerprint": "5ae06cc58bab247a41fc32d67dbd9fec12725a2010589fa5723fb191fbe389cf",
+            "Signature": "706298572087a627088c25680836c306fbfcdec2ff147aca9528494414559f08:da321884d3af4d1e00379ff524ab0ec3a2e0485275aebca9bfc95daa8a183137",
+            "ImportSignature": "86d1b4af17d3f9055441a6af838d321e251429bfacd575eaf4a432b8ff3645f3",
+            "Owned": true,
+            "Common": true,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 1078,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 1404
+                },
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 1402
+                },
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 1078
+                }
+            ]
+        },
+        {
+            "Guid": "f08525b450989854fb59535f2fe7ce5d",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/Common/ui_icon_energy.png",
+            "Name": "ui_icon_energy",
+            "Fingerprint": "f60021f7e18f7bad93a4259e097d13e48d81e6f050bbefc8b7114e6163905435",
+            "Signature": "5484326101d349657cf2082e99323e0541f19d7ca6475f888c3d602726e4c4b6:d3f8caef3b203dce3eb3d48da7a4bef9557689a0cc1ad9b91be09a4f292022dc",
+            "ImportSignature": "df7e501f0b887edc17477a2d562806c2c1d8d5a15b5979ab247bfe59503e97eb",
+            "Owned": true,
+            "Common": true,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 1002,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 1002
+                },
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 1014
+                }
+            ]
+        },
+        {
+            "Guid": "11e7ab428822d34499225dec3e2c6eb7",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelMenuView/ui_frame_card.png",
+            "Name": "ui_frame_card",
+            "Fingerprint": "1306c4223e752a2127a5491eeb6f0b7000946d3ceb92cd295adb5766fe83aaa2",
+            "Signature": "91768643fa42a9461de6cf6086466b6aea95a11eaf846831ed1a1b6426a2343c:96e54b3aa37ef1eab15ddf828f380362c6b90ad65bcb8ee83175d8c50ecf7a21",
+            "ImportSignature": "a11c1afe6453d8181b3631d858163fcd4fe8b0319d3eca4fc028adfd0c34c636",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 1023,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 1023
+                }
+            ]
+        },
+        {
+            "Guid": "ba23695cbe637da41b9e8b59642fb4cc",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelMenuView/ui_icon_id_card.png",
+            "Name": "ui_icon_id_card",
+            "Fingerprint": "fa908fa26784ca2d1d272f511e99b6410e7eb6c5b0f64b9d84ecccbd195cc8e7",
+            "Signature": "477a4f335f2f204e4aa67d54ff9e4f08506895bc3cfad5109ad13f01302f5dca:5aa7d2792105f3269a40ec87866c1cc3f39ea6697afe05069a9e7205971b0e9d",
+            "ImportSignature": "8bee2392671d3aed252789845222c27f98910227e5931b5c1118e25e163c9b30",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 1024,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 1024
+                }
+            ]
+        },
+        {
+            "Guid": "b0318d25a10edbf4daf0642325d2e4ac",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelMenuView/ui_icon_swap.png",
+            "Name": "ui_icon_swap",
+            "Fingerprint": "99be6591d6058d3e642ffc093f087ef871ca92e52a6c8d9482951a1882c5682e",
+            "Signature": "28a0a34101448faaa0f7a749159727c80b3ed417ccd50f70abec3d01a71c8145:5b61fd29b06a38b12e358a4e0b32cedbf53dda7023ffc4c144253b48454040c2",
+            "ImportSignature": "3b129bca34e657b73a47b49410217fa8a52a54ffa3a067a9919092625ec9c2ed",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 1026,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 1026
+                }
+            ]
+        },
+        {
+            "Guid": "6e66748c7e7cd9140af9ee3a950879fd",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelMenuView/ui_deco_pause.png",
+            "Name": "ui_deco_pause",
+            "Fingerprint": "ca21c769ec8fe05bdb125915aebf457bb7c1c28be5dc5e5cefbf4e3021d53798",
+            "Signature": "a87abec6099ba16ead344b69d3d6413af38e629e4eafa9e296b30ef09c79d7d5:ca3f0f71eac68899b9c4f53f2b240991aec6b2d788a49c3232a923443abd140c",
+            "ImportSignature": "7c3bcb475aec3239f6efede6696516dfa9911d017b3145a3881e36c1aa41c398",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 1037,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 1037
+                }
+            ]
+        },
+        {
+            "Guid": "efefa3a1140a2b14e8f6eecbd8f10e8b",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelMenuView/ui_deco_speed.png",
+            "Name": "ui_deco_speed",
+            "Fingerprint": "9196d670a31eaa133e434eeec727cc588cf82539e37aa6d1a58bf11e269da508",
+            "Signature": "b27f219704d19ff3daff9e4d170138b54a65eb0d62abb06571ba863786095203:b841f923a3b9db6e143ca957f57492de9babbb0856ca62779df6f157160e73ba",
+            "ImportSignature": "66bf6fe09315990c07de0a1bbaaf9e3417b6ec4069ab0f52bab71801355a536f",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 1046,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 1046
+                }
+            ]
+        },
+        {
+            "Guid": "0ee4e2dcec7554048b332395a83d7584",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelMenuView/ui_deco_stats.png",
+            "Name": "ui_deco_stats",
+            "Fingerprint": "40d9459b1ed3370371738817699c134eaa652def1f3999fa773efffbebfc8554",
+            "Signature": "b4cfefb29d29e87bad956083faff07ee7496d87a04368dd270d4148d79e93086:67b7dea8e3109a718f08f110aba48d8dec5b76183acd479e571b2f613fb24b8f",
+            "ImportSignature": "b439549f1d1dd471264e6fde9e836427225c1f83a6e7d21b8259f8c40a09947c",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 1055,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 1055
+                }
+            ]
+        },
+        {
+            "Guid": "992e110bdf7a8e8458cb31a97925b8f1",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelMenuView/ui_bg_timer.png",
+            "Name": "ui_bg_timer",
+            "Fingerprint": "f000096f6684a535c381acd37d59f39da0ecd1b0d04e60a961a6be98c856c926",
+            "Signature": "e80b3ebc6cac11fddf7fbee9d2671d586aeb6ad030dce582ca0a00af4d4e97ec:1f26e20efa8c114b933e51f676e1c2f4be6351e01e669e30fc3de3d49f618774",
+            "ImportSignature": "1f04a110d861b5eaf18e9b717878c6e4de930f5f85e6a079850af4c8eba1e0d4",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 1064,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 1064
+                }
+            ]
+        },
+        {
+            "Guid": "3a13ee33ea01ccf4697f4d26d31f1404",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelMenuView/ui_icon_gold.png",
+            "Name": "ui_icon_gold",
+            "Fingerprint": "cbee0dc977fbc6c6487ffb9cdd6d5fc4c7e9944c4582c4e78d3434074040bdbe",
+            "Signature": "1946f3a765a266e828ee180c929a05c20d7f7ef1df6de217306cc3e36f723058:517865d04d96f8306d4e7c1390f8b4c2fa8210a3b73c213bbd5eeff57ed29989",
+            "ImportSignature": "fe5158b3c71ed09bceba9480d12b278ece49f90f8da9f25fe2dcecc4506682af",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 1080,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 1080
+                }
+            ]
+        },
+        {
+            "Guid": "206477b056875e04e9fd5fdaf51c64bb",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelMenuView/ui_deco_orb_glow.png",
+            "Name": "ui_deco_orb_glow",
+            "Fingerprint": "648c4d28842da9fef9d34bb1caaa26dfb68ea1958ccd590cdfad53868514285a",
+            "Signature": "10fef918bf2cffa89d4a120781fd8e9743fd9d100a4b7b9f5041a44366f9490b:f7f3a6277ef8f14b17a59e4d52f7e79eb207bf5592dac2cc52a412b7647ceb32",
+            "ImportSignature": "bb56d50cd7aefe9f10ec387607481c410b182797a0b146ceba1bca26eb21791b",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 1406,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 1406
+                }
+            ]
+        },
+        {
+            "Guid": "27ad92ca51d434445ada9f9abe513c41",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelMenuView/ui_deco_danger_orb.png",
+            "Name": "ui_deco_danger_orb",
+            "Fingerprint": "421685e0db2a63ec30e132b33b2109739a9c75a4c6730574c126c40ebe538142",
+            "Signature": "9a79010e1ab63afd7570f4fe4822bd29e86fa65e320c33a88fb96efebbbf7a79:36c0fbf0fa68eb55823b62e7d9c889c9e3a26e4704fc8d882e5d2f1ce7c0d9e1",
+            "ImportSignature": "8271ebbb8b2489cc013d599e8f6a005adeb423193783d65d9ee613a3e0fbf4b6",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "38f39a6a2f2a2244fb71cc86e8d820b4",
+            "CanonicalSourceId": 1096,
+            "Sources": [
+                {
+                    "Document": "38f39a6a2f2a2244fb71cc86e8d820b4",
+                    "Layer": 1096
+                }
+            ]
+        },
+        {
+            "Guid": "4d2d2350eca6c0946a7b4108bcb590b8",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/EmergencyEvacuationView/ui_frame_dialog.png",
+            "Name": "ui_frame_dialog",
+            "Fingerprint": "79d797d022ea6ecd67ef8a48df8dd5e50c7b4381a34510d9f22a017ddee1d65d",
+            "Signature": "2ce1c524a17048c823ab7093456b1909ab97dc6c90361f508584c321cd099d84:e36d7039e86a138f1095cf686d61397a5704a543085816f9e75adad84d5cff43",
+            "ImportSignature": "578857457df953949970b88a51306dc305b74535e2f6b3657a7629ef3a5d0ef8",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "2b1fadee9bdd67148851626cbf364ec7",
+            "CanonicalSourceId": 1551,
+            "Sources": [
+                {
+                    "Document": "2b1fadee9bdd67148851626cbf364ec7",
+                    "Layer": 1551
+                }
+            ]
+        },
+        {
+            "Guid": "90128e9a75be9464bbd69d75edc795ac",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/EmergencyEvacuationView/ui_deco_phone_illustration.png",
+            "Name": "ui_deco_phone_illustration",
+            "Fingerprint": "8126f015f65f707070ec48c3ce1ebc8be0229dc17094e592480432c6ac5632b0",
+            "Signature": "d7525ff17ecc7ed7ac9643bd53ea99e0be9db2c4c4ccdb653c3fe7ef6dde98fd:cddc460ad611bdfe6afb6d4bfb6b4ea46be8fbe7439be75b7b8e4bb5de18d837",
+            "ImportSignature": "866ee7e5992abd4b032954e6ee929b5ea767cfe8a149a28eaf16f778cb0f11c2",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "2b1fadee9bdd67148851626cbf364ec7",
+            "CanonicalSourceId": 1601,
+            "Sources": [
+                {
+                    "Document": "2b1fadee9bdd67148851626cbf364ec7",
+                    "Layer": 1601
+                }
+            ]
+        },
+        {
+            "Guid": "383b49f26fd7b7b4fbd186e447e8900b",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/Common/ui_btn_challenge.png",
+            "Name": "ui_btn_challenge",
+            "Fingerprint": "a9c5741d46462b5c4440f8136c140c769c605282dfbd7ad56ef59dbd7cdaa38c",
+            "Signature": "2e821ad9c968616b3204fe05d9a0341a55949ff47967847ced53653b9e25df04:f689e7b17bce0b1b97672b5fb3a0507faaefa27cba2c84bec584ed2aca1c25f3",
+            "ImportSignature": "d60ccbc2c8ea08dc420c1fe1be01db947b048ae4058ea35723cb9e16c9551351",
+            "Owned": true,
+            "Common": true,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "2b1fadee9bdd67148851626cbf364ec7",
+            "CanonicalSourceId": 1573,
+            "Sources": [
+                {
+                    "Document": "2b1fadee9bdd67148851626cbf364ec7",
+                    "Layer": 1573
+                },
+                {
+                    "Document": "2b1fadee9bdd67148851626cbf364ec7",
+                    "Layer": 1614
+                },
+                {
+                    "Document": "e50fcc91117196040b1e1ed08ca0eaf5",
+                    "Layer": 3789
+                }
+            ]
+        },
+        {
+            "Guid": "6890589f5d106aa4bb048857d8c5c718",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/Common/ui_btn_evacuate.png",
+            "Name": "ui_btn_evacuate",
+            "Fingerprint": "44e6cf20252422e0b3166ecca0084579c3a42378d4a3321a4dd8b027b78127d0",
+            "Signature": "b6a3bca67d647ae370c833c567893de41612a1ed1d9daa63ed78e340364b08ac:37f1f74724955a8ded6b702c0a07d23876994e48bc72f1a56bdcba789e6934e8",
+            "ImportSignature": "0cdd13af9967e180ef8bff28c2cbabc8570d49181b0b85f4f066dfb806eb83af",
+            "Owned": false,
+            "Common": true,
+            "IsSliced": true,
+            "CanonicalSimpleFingerprint": "0bbcdfee376826bf88e504e441a652a330f73059c6c505c6e9a17e4dbeddff33",
+            "CanonicalSourceDocument": "2b1fadee9bdd67148851626cbf364ec7",
+            "CanonicalSourceId": 1579,
+            "Sources": [
+                {
+                    "Document": "2b1fadee9bdd67148851626cbf364ec7",
+                    "Layer": 1579
+                },
+                {
+                    "Document": "2b1fadee9bdd67148851626cbf364ec7",
+                    "Layer": 1616
+                },
+                {
+                    "Document": "e50fcc91117196040b1e1ed08ca0eaf5",
+                    "Layer": 3793
+                },
+                {
+                    "Document": "e50fcc91117196040b1e1ed08ca0eaf5",
+                    "Layer": 3822
+                }
+            ]
+        },
+        {
+            "Guid": "6d2731f6d4fbca04da63a0a4fd9880ea",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/EmergencyEvacuationView/ui_deco_check_box.png",
+            "Name": "ui_deco_check_box",
+            "Fingerprint": "410f0adedfbef08fa37d894af57f6062ce9aafc7e3de14c16d269ecebae763df",
+            "Signature": "a3254aa45d7ac2909790faf0bc777c6373b00b3492679c41d7a852878caeeb8b:7a0038b775656217b1ba43169421cf758cb64790b89b6ca842af3a6fc8b2ebc9",
+            "ImportSignature": "327486c543172b1324b18ea4b09bdd9da7159a2db804fe8e5ae9b8028485350b",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "2b1fadee9bdd67148851626cbf364ec7",
+            "CanonicalSourceId": 1618,
+            "Sources": [
+                {
+                    "Document": "2b1fadee9bdd67148851626cbf364ec7",
+                    "Layer": 1618
+                }
+            ]
+        },
+        {
+            "Guid": "5dbfe95db2a31eb479c4c95d7cabe276",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/EmergencyEvacuationView/ui_deco_check_mark.png",
+            "Name": "ui_deco_check_mark",
+            "Fingerprint": "cec979e3316abae501a5f7332b6acbffecb080d52a63872f72f0594053949756",
+            "Signature": "0fc93ac29e997a827704844c041e1be490bc382e593f206bb86f9b4a82282cd9:8006c8c2cf9a1c8cbfad57defb5d5565c5300f579b123f49b50f4b0b5ae910ea",
+            "ImportSignature": "cb6e09c57b610b717399c3f634c68b44ec8d3361dcbe8a49571ca6497353f104",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "2b1fadee9bdd67148851626cbf364ec7",
+            "CanonicalSourceId": 1619,
+            "Sources": [
+                {
+                    "Document": "2b1fadee9bdd67148851626cbf364ec7",
+                    "Layer": 1619
+                }
+            ]
+        },
+        {
+            "Guid": "1a440efe8ccb6eb489007683729f4b0d",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelBackpackView/ui_deco_hanging_board_decor.png",
+            "Name": "ui_deco_hanging_board_decor",
+            "Fingerprint": "08c0c0c88d57f52e452b97c71c3d9ef1c9e332398537eb49fe80456914ae6f00",
+            "Signature": "81509622e55d86ced6579c72228af4ee2bb8318f4fb20d3b326320f7aa44f06e:99f8275d244cf01370065bca5697201a762895698f8c126791aade110fe37c8d",
+            "ImportSignature": "7150a4e539ef8670f41c6030e389a299beb2aab66034c9eb88f0a874629e823d",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "e50fcc91117196040b1e1ed08ca0eaf5",
+            "CanonicalSourceId": 3827,
+            "Sources": [
+                {
+                    "Document": "e50fcc91117196040b1e1ed08ca0eaf5",
+                    "Layer": 3827
+                }
+            ]
+        },
+        {
+            "Guid": "5cc42bad739166e4faedc5e508755986",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelBackpackView/ui_panel_backpack.png",
+            "Name": "ui_panel_backpack",
+            "Fingerprint": "89e1ada3c2e98795f247d5bbd405b3f75d74b3f41eeb11d62bf922d990c68a1a",
+            "Signature": "4ca73154f0ca827e0ffb97853dc1f79efe2f6f328090f2cb80712cfbd88c5e53:bd9e4be4cd5bd628326931431901451d02a5abb5587ad1b0a36e981e4e41447c",
+            "ImportSignature": "b67e942fe9c354e0bc60482c9c368b265039c349af671fba407852151ec7fe01",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "e50fcc91117196040b1e1ed08ca0eaf5",
+            "CanonicalSourceId": 3612,
+            "Sources": [
+                {
+                    "Document": "e50fcc91117196040b1e1ed08ca0eaf5",
+                    "Layer": 3612
+                }
+            ]
+        },
+        {
+            "Guid": "1af724713e70ad241a93c0cb1a1bbb8e",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/LevelBackpackView/ui_bg_value_banner.png",
+            "Name": "ui_bg_value_banner",
+            "Fingerprint": "a798f4105e4eb7959a45ee32da90453227f6e6cd2e24c1582aa8eea49fe5bc43",
+            "Signature": "9f8c8e02d1f394cde7e10a9a05fcf13d761cf59d25c326e5944387b9a3622f17:f5eb18c0fd4fdc094c700ac396b81a2c4ea1285d3f93b75f060e4e701e3cd67f",
+            "ImportSignature": "1c5a7e6994689be55bd8f5fa5a8e84236135efbda5313e27bd34423693b08f7b",
+            "Owned": true,
+            "Common": false,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "e50fcc91117196040b1e1ed08ca0eaf5",
+            "CanonicalSourceId": 3296,
+            "Sources": [
+                {
+                    "Document": "e50fcc91117196040b1e1ed08ca0eaf5",
+                    "Layer": 3296
+                }
+            ]
+        },
+        {
+            "Guid": "f30a88a2a7389204d933085e0081b7f0",
+            "FileId": 21300000,
+            "Path": "Assets/AAGame/UI/Images/Common/ui_icon_revive_ad.png",
+            "Name": "ui_icon_revive_ad",
+            "Fingerprint": "8db5aa79e0be6f361217f9c1a998cb6c2cb30b7f88147fb2d8031b8a96b2c377",
+            "Signature": "11899a79bbdf22e4dca940e63204f4565ed07c84221c0e61538d8475c05f59a7:f087ef33cd285e82e2fa3f770fcba8c16fc92a751cc98672ebc4d4b4c82d23b2",
+            "ImportSignature": "d8cbc9ed91f2240bfe274655c979fb25c76ee9acf59ec0b7754b7d6363e5e7f3",
+            "Owned": true,
+            "Common": true,
+            "IsSliced": false,
+            "CanonicalSimpleFingerprint": "",
+            "CanonicalSourceDocument": "e50fcc91117196040b1e1ed08ca0eaf5",
+            "CanonicalSourceId": 3794,
+            "Sources": [
+                {
+                    "Document": "e50fcc91117196040b1e1ed08ca0eaf5",
+                    "Layer": 3794
+                },
+                {
+                    "Document": "e50fcc91117196040b1e1ed08ca0eaf5",
+                    "Layer": 3823
+                }
+            ]
+        }
+    ],
+    "SearchCache": []
+}

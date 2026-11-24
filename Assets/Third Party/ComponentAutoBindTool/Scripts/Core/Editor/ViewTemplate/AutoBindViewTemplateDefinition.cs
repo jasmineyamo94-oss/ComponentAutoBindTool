@@ -62,10 +62,13 @@ namespace ComponentAutoBindTool.Editor
             return basis;
         }
 
-        internal void ValidateNew()
+        internal void ValidateNew() => ValidateOutputs(true);
+        internal void ValidateExistingPrefabScripts() => ValidateOutputs(false);
+
+        private void ValidateOutputs(bool includePrefab)
         {
             ValidateAssembly(ViewPath);
-            foreach (string path in OutputPaths)
+            foreach (string path in OutputPaths.Where(path => includePrefab || path != PrefabPath))
                 if (File.Exists(path) || Directory.Exists(path) || File.Exists(path + ".meta"))
                     throw new IOException("目标已存在，不会覆盖：" + path);
             foreach (string name in UseArgs ? new[] { ViewName, PresenterName, ArgsName, RoutesName } : new[] { ViewName, PresenterName, RoutesName })
@@ -91,14 +94,44 @@ namespace ComponentAutoBindTool.Editor
             return AutoBindPathUtility.ToAssetRelativePath(full);
         }
 
+        internal static void ValidateBindingTypes(string scriptPath, IEnumerable<Type> types)
+        {
+            var references = ResolveAssemblyReferences(scriptPath);
+            string target = Path.GetFileNameWithoutExtension(CompilationPipeline.GetAssemblyNameFromScriptPath(scriptPath));
+            foreach (Type type in types.Distinct())
+            {
+                // 与正式生成器的公开字段约束一致，禁止不可见或开放泛型组件进入源码。
+                if (type == null || type.ContainsGenericParameters || !type.IsVisible)
+                    throw new ArgumentException("组件类型不可被生成代码公开引用：" + type?.FullName);
+                string required = type.Assembly.GetName().Name;
+                if (!references.Contains(required))
+                    throw new ArgumentException("目标程序集 " + target + " 缺少绑定组件类型 " + type.FullName + " 所需引用：" + required);
+                if (type.IsGenericType) ValidateBindingTypes(scriptPath, type.GetGenericArguments());
+            }
+        }
+
         internal static void ValidateAssembly(string scriptPath)
+        {
+            var references = ResolveAssemblyReferences(scriptPath);
+            string name = Path.GetFileNameWithoutExtension(CompilationPipeline.GetAssemblyNameFromScriptPath(scriptPath));
+            foreach (string required in new[] { "ComponentAutoBindTool.Core", "ComponentAutoBindTool.ViewCore", "VContainer" })
+                if (!references.Contains(required)) throw new ArgumentException("目标程序集 " + name + " 缺少引用：" + required);
+        }
+
+        private static HashSet<string> ResolveAssemblyReferences(string scriptPath)
         {
             if (scriptPath.Split('/').Any(part => string.Equals(part, "Editor", StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("模板脚本必须放在运行时目录，不能位于 Editor 文件夹。");
             string name = Path.GetFileNameWithoutExtension(CompilationPipeline.GetAssemblyNameFromScriptPath(scriptPath));
             var assembly = CompilationPipeline.GetAssemblies(AssembliesType.Player).FirstOrDefault(item => item.name == name);
             HashSet<string> references;
-            if (assembly != null) references = new HashSet<string>(assembly.assemblyReferences.Select(item => item.name));
+            if (assembly != null)
+            {
+                // 使用 Unity 的实际编译图，兼容默认程序集自动引用、asmdef 及预编译插件。
+                references = new HashSet<string>(assembly.assemblyReferences.Select(item => item.name), StringComparer.Ordinal);
+                foreach (string path in assembly.compiledAssemblyReferences)
+                    references.Add(Path.GetFileNameWithoutExtension(path));
+            }
             else
             {
                 string asmdef = CompilationPipeline.GetAssemblyDefinitionFilePathFromScriptPath(scriptPath);
@@ -115,9 +148,18 @@ namespace ComponentAutoBindTool.Editor
                     if (!string.IsNullOrEmpty(referencedPath) && File.Exists(referencedPath))
                         references.Add(UnityEngine.JsonUtility.FromJson<AssemblyDefinition>(File.ReadAllText(referencedPath)).name);
                 }
+                // 尚未形成编译图时只接纳显式引用及 Unity 隐式引擎引用，其他插件保守拒绝。
+                if (!definition.noEngineReferences)
+                    foreach (var loaded in AppDomain.CurrentDomain.GetAssemblies())
+                    {
+                        string loadedName = loaded.GetName().Name;
+                        if (loadedName == "UnityEngine" || loadedName.StartsWith("UnityEngine.", StringComparison.Ordinal)) references.Add(loadedName);
+                    }
+                foreach (string path in definition.precompiledReferences ?? Array.Empty<string>())
+                    references.Add(Path.GetFileNameWithoutExtension(path));
             }
-            foreach (string required in new[] { "ComponentAutoBindTool.Core", "ComponentAutoBindTool.ViewCore", "VContainer" })
-                if (!references.Contains(required)) throw new ArgumentException("目标程序集 " + name + " 缺少引用：" + required);
+            references.Add(name);
+            return references;
         }
 
         [Serializable]
@@ -127,6 +169,8 @@ namespace ComponentAutoBindTool.Editor
             public string[] references;
             public string[] includePlatforms;
             public string[] excludePlatforms;
+            public bool noEngineReferences;
+            public string[] precompiledReferences;
         }
 
         private string Wrap(string content)
@@ -136,7 +180,8 @@ namespace ComponentAutoBindTool.Editor
                 string.Join("\n", content.Split('\n').Select(line => line.Length == 0 ? "" : "    " + line)) + "\n}\n";
         }
 
-        internal string ViewSource(bool complete) => "using ComponentAutoBindTool.ViewCore;\nusing VContainer;\n\n" + Wrap(
+        internal string ViewSource(bool complete, bool codeBesideHost = false) => "using ComponentAutoBindTool.ViewCore;\nusing VContainer;\n\n" + Wrap(
+            (codeBesideHost ? "[global::ComponentAutoBindTool.Core.AutoBindCodeBesideHost]\n" : "") +
             "public partial class " + ViewName + " : global::ComponentAutoBindTool.ViewCore.ViewBase\n{\n" +
             "    public override void ConfigureWindow(global::VContainer.IContainerBuilder builder)\n    {\n" +
             (complete ? "        RegisterWindow<" + PresenterName + ", UIView>(builder, _view);\n" : "") + "    }\n}");

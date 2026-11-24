@@ -1,0 +1,70 @@
+.psd-autobind-root {
+    padding: 16px;
+}
+
+.psd-autobind-scroll {
+    flex-grow: 1;
+}
+
+.psd-autobind-section {
+    margin-top: 10px;
+    margin-bottom: 6px;
+}
+
+.psd-autobind-title {
+    font-size: 18px;
+    -unity-font-style: bold;
+    margin-top: 4px;
+    margin-bottom: 8px;
+    white-space: normal;
+}
+
+.psd-autobind-wrap {
+    white-space: normal;
+    margin-top: 3px;
+    margin-bottom: 3px;
+}
+
+.psd-autobind-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    margin-bottom: 5px;
+}
+
+.psd-autobind-actions > Button {
+    min-height: 26px;
+    margin-right: 5px;
+    margin-bottom: 3px;
+}
+
+.psd-autobind-binding {
+    margin-top: 6px;
+    margin-bottom: 6px;
+    padding: 6px;
+    border-left-width: 2px;
+    border-left-color: #6588a3;
+}
+
+.psd-autobind-description {
+    white-space: normal;
+    margin-bottom: 14px;
+}
+
+.psd-autobind-file-name {
+    -unity-font-style: bold;
+    margin-top: 5px;
+    margin-bottom: 2px;
+}
+
+.psd-autobind-output {
+    margin-bottom: 5px;
+}
+
+.psd-autobind-section > TextField {
+    margin-bottom: 6px;
+}
+
+.psd-autobind-hidden {
+    display: none;
+}

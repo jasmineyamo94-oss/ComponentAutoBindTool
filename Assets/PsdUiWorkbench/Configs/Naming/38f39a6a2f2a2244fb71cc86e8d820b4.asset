@@ -25,15 +25,89 @@ MonoBehaviour:
     Name: SkillLevel
   - Id: 938
     Name: WeaponSlot
+  - Id: 971
+    Name: LearnedSkillsRoot
+  - Id: 978
+    Name: BackpackIcon
+  - Id: 979
+    Name: BackpackLabel
+  - Id: 980
+    Name: Btn_BackpackEntry
+  - Id: 986
+    Name: Img_ChargeBarBackground
+  - Id: 987
+    Name: Img_ChargeBarFill
+  - Id: 995
+    Name: Btn_EvacuationEntry
   - Id: 998
-    Name: SkillIcon
+    Name: Img_SkillIcon
   - Id: 1001
-    Name: SkillCostValue
+    Name: TMTxt_SkillCostValue
   - Id: 1002
     Name: EnergyIcon
   - Id: 1003
-    Name: ActiveSkillSlot
+    Name: Btn_ActiveSkillSlot
+  - Id: 1013
+    Name: SkillPanelBackground
+  - Id: 1014
+    Name: EnergyIcon
+  - Id: 1015
+    Name: TMTxt_EnergyValue
+  - Id: 1016
+    Name: EnergyDisplay
+  - Id: 1020
+    Name: TMTxt_SummonCount
+  - Id: 1023
+    Name: CardFrame
+  - Id: 1024
+    Name: IdCardIcon
+  - Id: 1026
+    Name: SwapIcon
+  - Id: 1027
+    Name: SwapCardBadge
+  - Id: 1028
+    Name: BottomBar
+  - Id: 1037
+    Name: Btn_Pause
+  - Id: 1046
+    Name: Btn_Speed
   - Id: 1055
-    Name: StatsButton
+    Name: Btn_Stats
+  - Id: 1057
+    Name: TMTxt_WaveInfo
+  - Id: 1061
+    Name: WaveBanner
+  - Id: 1064
+    Name: TimerBackground
+  - Id: 1067
+    Name: TMTxt_TimerValue
+  - Id: 1068
+    Name: TimerBanner
+  - Id: 1078
+    Name: GoldAmountBackground
+  - Id: 1080
+    Name: Rtf_GoldIcon
+  - Id: 1081
+    Name: TMTxt_GoldAmount
+  - Id: 1083
+    Name: GoldDisplay
+  - Id: 1090
+    Name: TMTxt_DangerValue
+  - Id: 1091
+    Name: EnergyLevel
+  - Id: 1092
+    Name: DangerIndicator
+  - Id: 1093
+    Name: TopBar
+  - Id: 1096
+    Name: DangerOrb
+  - Id: 1303
+    Name: EmergencyPhone
+  - Id: 1402
+    Name: CountBadgeBackground
   - Id: 1404
     Name: CostBadgeBackground
+  - Id: 1406
+    Name: Img_OrbGlow
+  _usages: []
+  _pinnedIds: a4030000a7030000a8030000a9030000aa030000cb030000d2030000d3030000d4030000da030000db030000e2030000e3030000e6030000e9030000ea030000eb030000f5030000f6030000f7030000f8030000fc030000ff030000000400000204000003040000040400000d040000160400001f0400002104000025040000280400002b0400002c0400003604000038040000390400003b0400004204000043040000440400004504000048040000170500007a0500007c0500007e050000

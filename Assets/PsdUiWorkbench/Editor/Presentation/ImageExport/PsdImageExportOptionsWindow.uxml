@@ -1,0 +1,43 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="PsdImageExportWindow.uss" />
+    <ui:Style src="PsdImageExportOptionsWindow.uss" />
+    <ui:VisualElement name="exportOptionsRoot" class="image-export-root">
+        <ui:Label text="导出设置" class="export-options-title" />
+        <ui:Label text="应用仅更新当前审核窗口的草稿；点击审核窗口的“保存设置”或“保存并导出”才会持久化。取消不会修改草稿。" class="image-export-note" />
+        <ui:ScrollView name="optionsScroll" class="image-export-scroll">
+            <ui:VisualElement class="image-export-section">
+                <ui:DropdownField name="sourceMode" label="图片来源" />
+                <ui:TextField name="prefabRoot" label="Prefab 根目录" />
+                <ui:Label name="prefabPathPreview" class="image-export-note" />
+                <ui:Label text="按工作台根节点名创建界面子目录；同名时生成唯一文件名，不移动或覆盖旧资源。图片来源模式不影响此目录。" class="image-export-note" />
+                <ui:VisualElement name="pngSettings">
+                    <ui:TextField name="imageRoot" label="图片根目录" />
+                    <ui:TextField name="commonRoot" label="受管公共目录" />
+                    <ui:TextField name="readOnlyCommonRoots" label="只读受管资源目录（每行一个）" multiline="true" />
+                    <ui:TextField name="documentFolder" label="图片子目录（留空使用根节点名）" />
+                    <ui:Toggle name="deduplicate" label="感知 MAE 去重建议（确认后共用资源）" />
+                    <ui:VisualElement name="similaritySettings">
+                        <ui:FloatField name="similarityThreshold" label="MAE阈值" />
+                        <ui:Label text="全图阈值筛选候选；4×4 分块上限为其 2 倍（最大 1）；确认后才复用" class="image-export-note" />
+                        <ui:Foldout text="高级" value="false">
+                            <ui:DropdownField name="similarityFingerprintSize" label="指纹尺寸" />
+                        </ui:Foldout>
+                        <ui:Button name="resetSimilaritySettings" text="恢复默认" />
+                    </ui:VisualElement>
+                    <ui:Toggle name="promoteManagedResources" label="允许已确认受管资源提升至公共目录" />
+                    <ui:Label text="只读目录中的已登记资源仅按确认来源复用，不能覆盖或移动；不再按像素相同搜索公共库。受管提升仅处理本工具登记且已确认共用的资源。" class="image-export-note" />
+                    <ui:Toggle name="autoNineSlice" label="默认自动九宫格（默认关闭）" />
+                    <ui:Label text="色彩处理：已验证的标准 sRGB ICC 可直接预览和导出；未知 ICC 不会自动校色。需要先“转换为 sRGB”，不能仅修改配置名称。" class="image-export-note" />
+                    <ui:Toggle name="allowUnverifiedEffects" label="仅供对照：允许未验证效果的原始输出" />
+                    <ui:Label text="此选项不执行 ICC 转换，也不重建不支持的图层效果。仅在已有可信 sRGB 参考图时用于人工对照，不代表颜色或效果已通过校验。" class="image-export-warning" />
+                </ui:VisualElement>
+                <ui:Label name="compatibilityNote" text="直接引用 PSD Sprite 用于快速调试，不生成 PNG，不要求 PNG 资源命名；正式导出请选择独立 PNG。" class="image-export-note" />
+            </ui:VisualElement>
+        </ui:ScrollView>
+        <ui:Label name="settingsError" class="image-export-error" />
+        <ui:VisualElement class="image-export-actions">
+            <ui:Button name="applySettings" text="应用到审核窗口" />
+            <ui:Button name="cancelSettings" text="取消" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

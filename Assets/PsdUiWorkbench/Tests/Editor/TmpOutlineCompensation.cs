@@ -1,9 +1,9 @@
 using System;
 
-namespace PsdUiWorkbench.Infrastructure
+namespace PsdUiWorkbench.Tests
 {
-    // 标准 SDF Shader、Ratios 启用、Outline Softness=0 时的两个解析分支。
-    public static class TmpOutlineCompensation
+    // 历史标准 SDF 补偿公式只留作 GPU 对照，不参与正式 PSD 导出。
+    internal static class TmpOutlineCompensation
     {
         public static bool TrySolve(float gradient, float thresholdShift, float weight, float maxWeight, float baselineDilate, float baselineRatio,
             out float width, out float dilate)

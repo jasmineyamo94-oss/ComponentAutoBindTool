@@ -16,16 +16,37 @@ namespace PsdUiWorkbench.Infrastructure
         public int NodeCount { get; }
         public int ImageCount { get; }
         public string Diagnostic { get; }
-        internal PsdPrefabExportResult(string path, PsdPrefabPlan plan)
+        public PsdPrefabArtifact Artifact { get; }
+        internal PsdPrefabExportResult(string path, PsdPrefabPlan plan, GameObject root, string reuseDiagnostic)
         {
-            AssetPath = path; NodeCount = plan.Nodes.Count; ImageCount = plan.ImageCount;
-            Diagnostic = string.Join("\n", plan.Skipped.Select(n => $"跳过 {n.Name}（ID {n.Id}）：{n.Reason}"));
+            AssetPath = path;
+            NodeCount = root.GetComponentsInChildren<Transform>(true).Length - 2;
+            ImageCount = root.GetComponentsInChildren<UnityEngine.UI.Image>(true).Length;
+            Artifact = PsdPrefabArtifactFactory.Create(path);
+            Diagnostic = string.Join("\n", plan.Skipped.Select(n => $"跳过 {n.Name}（ID {n.Id}）：{n.Reason}")
+                .Concat(string.IsNullOrEmpty(reuseDiagnostic) ? Array.Empty<string>() : new[] { reuseDiagnostic }));
         }
     }
 
     public static class PsdPrefabExporter
     {
         public static PsdPrefabExportResult Export(PsdPrefabPlan plan, string assetPath, Func<string, Sprite> resolveSprite)
+            => ExportVisual(plan, assetPath, resolveSprite);
+
+        public static PsdPrefabExportResult Export(PsdPrefabPlan plan, string assetPath, Func<string, Sprite> resolveSprite,
+            PsdImageExportOptions imageOptions, Func<bool> isCurrent = null, Func<string, float, bool> cancel = null)
+        {
+            if (imageOptions == null || !imageOptions.UsePng)
+                return ExportVisual(plan, assetPath, resolveSprite);
+            using var images = PsdImageExportSession.Prepare(plan, resolveSprite, imageOptions.Snapshot(),
+                isCurrent: isCurrent, cancel: cancel);
+            return ExportVisual(plan, assetPath, resolveSprite, imageAssets: images.Assets,
+                beforeComplete: images.Complete, imageDiagnostic: images.Summary);
+        }
+
+        internal static PsdPrefabExportResult ExportVisual(PsdPrefabPlan plan, string assetPath, Func<string, Sprite> resolveSprite,
+            bool assembleReuse = true, IReadOnlyDictionary<int, PsdImageAsset> imageAssets = null,
+            Action beforeComplete = null, string imageDiagnostic = null)
         {
             if (plan == null) throw new ArgumentNullException(nameof(plan));
             if (resolveSprite == null) throw new ArgumentNullException(nameof(resolveSprite));
@@ -37,17 +58,19 @@ namespace PsdUiWorkbench.Infrastructure
             var sprites = new Dictionary<int, Sprite>();
             foreach (var node in plan.Nodes.Where(n => n.IsImage))
             {
-                var sprite = resolveSprite(node.SpriteId);
+                var sprite = imageAssets != null && imageAssets.TryGetValue(node.Id, out var resource)
+                    ? resource.Sprite : resolveSprite(node.SpriteId);
                 if (sprite == null || !EditorUtility.IsPersistent(sprite))
                     throw new InvalidOperationException($"无法解析持久化 Sprite：{node.Name}（ID {node.Id}）。");
                 sprites.Add(node.Id, sprite);
             }
             string directory = Path.GetDirectoryName(assetPath).Replace('\\', '/');
             EnsureFolder(directory);
-            string output = AssetDatabase.GenerateUniqueAssetPath(assetPath);
+            string output = SelectOutputPath(plan, assetPath);
             var scene = EditorSceneManager.NewPreviewScene();
             GameObject root = null;
             bool saved = false;
+            using var reuse = new PsdPrefabReuseAssembler();
             try
             {
                 root = new GameObject(plan.RootName, typeof(RectTransform));
@@ -81,7 +104,8 @@ namespace PsdUiWorkbench.Infrastructure
                     {
                         var image = rect.gameObject.AddComponent<UnityEngine.UI.Image>();
                         image.sprite = sprites[node.Id];
-                        image.type = UnityEngine.UI.Image.Type.Simple;
+                        image.type = imageAssets != null && imageAssets.TryGetValue(node.Id, out var resource) &&
+                            resource.IsSliced ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
                         image.color = Color.white;
                         image.preserveAspect = false;
                         image.useSpriteMesh = false;
@@ -90,19 +114,39 @@ namespace PsdUiWorkbench.Infrastructure
                     rect.gameObject.SetActive(node.ActiveSelf);
                 }
                 content.gameObject.SetActive(plan.ContentActive);
+                if (assembleReuse) reuse.Assemble(root, plan, output);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, output, out bool success);
                 if (!success || prefab == null) throw new IOException("Prefab 保存失败：" + output);
                 prefab.SetActive(true);
                 PrefabUtility.SavePrefabAsset(prefab, out bool activated);
                 if (!activated) throw new IOException("Prefab 根节点激活状态保存失败：" + output);
+                var result = new PsdPrefabExportResult(output, plan, root, string.Join("\n",
+                    new[] { reuse.Diagnostic, imageDiagnostic }.Where(value => !string.IsNullOrEmpty(value))));
+                beforeComplete?.Invoke();
                 saved = true;
-                return new PsdPrefabExportResult(output, plan);
+                reuse.Complete();
+                return result;
             }
             finally
             {
                 if (root != null) UnityEngine.Object.DestroyImmediate(root);
                 EditorSceneManager.ClosePreviewScene(scene);
                 if (!saved && (File.Exists(output) || File.Exists(output + ".meta"))) AssetDatabase.DeleteAsset(output);
+            }
+        }
+        internal static string SelectOutputPath(PsdPrefabPlan plan, string assetPath)
+        {
+            string output = AssetDatabase.GenerateUniqueAssetPath(assetPath);
+            bool hasParts = plan.Nodes.Any(n => plan.PrefabReuse.Sources.ContainsKey(n.Id));
+            int suffix = 0;
+            while (true)
+            {
+                string parts = Path.ChangeExtension(output, null) + " Parts";
+                bool mainOccupied = File.Exists(output) || Directory.Exists(output) || File.Exists(output + ".meta");
+                bool partsOccupied = hasParts && (Directory.Exists(parts) || File.Exists(parts) || File.Exists(parts + ".meta") ||
+                    AssetDatabase.LoadMainAssetAtPath(parts) != null);
+                if (!mainOccupied && !partsOccupied) return output;
+                output = AssetDatabase.GenerateUniqueAssetPath(Path.ChangeExtension(assetPath, null) + " " + (++suffix) + ".prefab");
             }
         }
         private static RectTransform NewRect(string name, Transform parent, float width, float height, float x, float y)

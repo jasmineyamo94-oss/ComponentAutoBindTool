@@ -1,0 +1,41 @@
+.reuse-window {
+    flex-grow: 1;
+    padding: 12px;
+}
+.reuse-title {
+    -unity-font-style: bold;
+    margin-bottom: 8px;
+}
+.reuse-hint, .reuse-warning, .reuse-path {
+    white-space: normal;
+    margin-bottom: 8px;
+}
+.reuse-hint {
+    font-size: 12px;
+}
+.reuse-rows {
+    flex-grow: 1;
+    margin-bottom: 8px;
+}
+.reuse-locate {
+    -unity-text-align: middle-left;
+    white-space: normal;
+    margin-bottom: 4px;
+}
+.reuse-error {
+    display: none;
+    white-space: normal;
+    color: rgb(255, 180, 145);
+    margin-bottom: 8px;
+}
+.reuse-error-visible {
+    display: flex;
+}
+.reuse-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+}
+.reuse-actions > Button {
+    min-width: 90px;
+    margin-left: 8px;
+}

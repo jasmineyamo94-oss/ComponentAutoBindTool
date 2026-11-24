@@ -87,7 +87,8 @@ namespace PsdUiWorkbench.Tests
             AssetDatabase.CreateFolder("Assets/PsdUiWorkbench/Tests", Path.GetFileName(folder));
             try
             {
-                var baseline = PsdTextPrefabExport.Export(guid, new PsdVisibilityState(), folder + "/Default.prefab");
+                var baseline = PsdTextPrefabExport.Export(guid, new PsdVisibilityState(), folder + "/Default.prefab",
+                    prefabReuse: new PsdPrefabReuseState());
                 var baselinePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(baseline.AssetPath);
                 var tmp = baselinePrefab.GetComponentsInChildren<TextMeshProUGUI>(true);
                 Assert.That(tmp.Length, Is.EqualTo(17));
@@ -96,7 +97,7 @@ namespace PsdUiWorkbench.Tests
                 var plan = PsdPrefabPlanner.Build(document, new PsdVisibilityState(), excluded);
                 var images = PsdPrefabExporter.Export(plan, folder + "/Images.prefab", source.Resolve);
                 var result = PsdTextPrefabExport.Export(guid, new PsdVisibilityState(), folder + "/WithoutText.prefab",
-                    PsdTmpRenderingMode.OuterOutline, excluded);
+                    PsdTmpRenderingMode.OuterOutline, excluded, prefabReuse: new PsdPrefabReuseState());
                 var imagePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(images.AssetPath);
                 var textPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(result.AssetPath);
                 var expected = document.DrawNodes.Where(n => !textIds.Contains(n.Id)).ToArray();

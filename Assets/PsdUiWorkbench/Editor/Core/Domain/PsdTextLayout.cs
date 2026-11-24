@@ -5,6 +5,7 @@ using System.Linq;
 namespace PsdUiWorkbench.Core
 {
     public enum PsdTextAlignment { Left, Center }
+    public enum PsdTextStrokePosition { None, Outside, Center }
 
     public readonly struct PsdTextColor
     {
@@ -28,13 +29,18 @@ namespace PsdUiWorkbench.Core
         public PsdTextColor Color { get; }
         public float StrokePixels { get; }
         public PsdTextColor StrokeColor { get; }
-        public PsdTextStyle(string fontKey, float fontSize, bool fauxBold, float tracking, PsdTextColor color, float strokePixels, PsdTextColor strokeColor, bool useKerning = false)
+        public PsdTextStrokePosition StrokePosition { get; }
+        public PsdTextStyle(string fontKey, float fontSize, bool fauxBold, float tracking, PsdTextColor color, float strokePixels, PsdTextColor strokeColor,
+            bool useKerning = false, PsdTextStrokePosition strokePosition = PsdTextStrokePosition.Outside)
         {
             if (!float.IsFinite(fontSize) || fontSize <= 0 || !float.IsFinite(tracking) || !float.IsFinite(strokePixels) || strokePixels < 0)
                 throw new ArgumentException("文字字号、字距或描边尺寸无效。");
+            if (strokePixels > 0 && strokePosition != PsdTextStrokePosition.Outside && strokePosition != PsdTextStrokePosition.Center)
+                throw new ArgumentException("正宽描边必须使用外描边或居中描边。", nameof(strokePosition));
             FontKey = fontKey ?? ""; FontSize = fontSize; FauxBold = fauxBold; Tracking = tracking;
             UseKerning = useKerning;
             Color = color; StrokePixels = strokePixels; StrokeColor = strokeColor;
+            StrokePosition = strokePixels == 0 ? PsdTextStrokePosition.None : strokePosition;
         }
     }
 
