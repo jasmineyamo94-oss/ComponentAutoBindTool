@@ -17,12 +17,15 @@ namespace PsdUiWorkbench.Infrastructure
         public int ImageCount { get; }
         public string Diagnostic { get; }
         public PsdPrefabArtifact Artifact { get; }
-        internal PsdPrefabExportResult(string path, PsdPrefabPlan plan, GameObject root, string reuseDiagnostic)
+        internal IReadOnlyList<int> ContentContainerIndices { get; }
+        internal PsdPrefabExportResult(string path, PsdPrefabPlan plan, GameObject root, string reuseDiagnostic,
+            Transform content = null)
         {
             AssetPath = path;
             NodeCount = root.GetComponentsInChildren<Transform>(true).Length - 2;
             ImageCount = root.GetComponentsInChildren<UnityEngine.UI.Image>(true).Length;
             Artifact = PsdPrefabArtifactFactory.Create(path);
+            ContentContainerIndices = content == null ? null : PsdPrefabExporter.GetContainerIndices(root.transform, content);
             Diagnostic = string.Join("\n", plan.Skipped.Select(n => $"跳过 {n.Name}（ID {n.Id}）：{n.Reason}")
                 .Concat(string.IsNullOrEmpty(reuseDiagnostic) ? Array.Empty<string>() : new[] { reuseDiagnostic }));
         }
@@ -46,7 +49,7 @@ namespace PsdUiWorkbench.Infrastructure
 
         internal static PsdPrefabExportResult ExportVisual(PsdPrefabPlan plan, string assetPath, Func<string, Sprite> resolveSprite,
             bool assembleReuse = true, IReadOnlyDictionary<int, PsdImageAsset> imageAssets = null,
-            Action beforeComplete = null, string imageDiagnostic = null)
+            Action beforeComplete = null, string imageDiagnostic = null, bool stretchContent = false)
         {
             if (plan == null) throw new ArgumentNullException(nameof(plan));
             if (resolveSprite == null) throw new ArgumentNullException(nameof(resolveSprite));
@@ -92,11 +95,11 @@ namespace PsdUiWorkbench.Infrastructure
                 rootRect.anchorMin = rootRect.anchorMax = rootRect.pivot = new Vector2(0.5f, 0.5f);
                 rootRect.sizeDelta = new Vector2(plan.Width, plan.Height);
                 rootRect.anchoredPosition = Vector2.zero;
-                var content = NewRect("Content", root.transform, plan.Width, plan.Height, 0, 0);
+                var layerRoot = CreateContentRoot(rootRect, plan, stretchContent);
                 var transforms = new Dictionary<int, RectTransform>();
                 foreach (var node in plan.Nodes)
                 {
-                    Transform parent = node.ParentId.HasValue ? transforms[node.ParentId.Value] : content;
+                    Transform parent = node.ParentId.HasValue ? transforms[node.ParentId.Value] : layerRoot;
                     var rect = NewRect(node.Name, parent, node.Bounds.Width, node.Bounds.Height, node.LocalX, node.LocalY);
                     rect.SetSiblingIndex(node.SiblingIndex);
                     transforms.Add(node.Id, rect);
@@ -113,15 +116,15 @@ namespace PsdUiWorkbench.Infrastructure
                     }
                     rect.gameObject.SetActive(node.ActiveSelf);
                 }
-                content.gameObject.SetActive(plan.ContentActive);
-                if (assembleReuse) reuse.Assemble(root, plan, output);
+                layerRoot.gameObject.SetActive(plan.ContentActive);
+                if (assembleReuse) reuse.Assemble(plan, output, transforms);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, output, out bool success);
                 if (!success || prefab == null) throw new IOException("Prefab 保存失败：" + output);
                 prefab.SetActive(true);
                 PrefabUtility.SavePrefabAsset(prefab, out bool activated);
                 if (!activated) throw new IOException("Prefab 根节点激活状态保存失败：" + output);
                 var result = new PsdPrefabExportResult(output, plan, root, string.Join("\n",
-                    new[] { reuse.Diagnostic, imageDiagnostic }.Where(value => !string.IsNullOrEmpty(value))));
+                    new[] { reuse.Diagnostic, imageDiagnostic }.Where(value => !string.IsNullOrEmpty(value))), layerRoot);
                 beforeComplete?.Invoke();
                 saved = true;
                 reuse.Complete();
@@ -149,6 +152,42 @@ namespace PsdUiWorkbench.Infrastructure
                 output = AssetDatabase.GenerateUniqueAssetPath(Path.ChangeExtension(assetPath, null) + " " + (++suffix) + ".prefab");
             }
         }
+        internal static RectTransform CreateContentRoot(RectTransform shell, PsdPrefabPlan plan, bool fullStretch)
+        {
+            var content = NewRect(PsdCanvasContentProjection.ContentName, shell, plan.Width, plan.Height, 0, 0);
+            if (fullStretch)
+            {
+                content.anchorMin = Vector2.zero;
+                content.anchorMax = Vector2.one;
+                content.offsetMin = Vector2.zero;
+                content.offsetMax = Vector2.zero;
+            }
+            content.gameObject.SetActive(plan.ContentActive);
+            return content;
+        }
+
+        internal static IReadOnlyList<int> GetContainerIndices(Transform root, Transform container)
+        {
+            if (root == null || container == null || (container != root && !container.IsChildOf(root)))
+                throw new InvalidOperationException("内容容器不属于当前 Prefab。");
+            var path = new Stack<int>();
+            for (Transform cursor = container; cursor != root; cursor = cursor.parent) path.Push(cursor.GetSiblingIndex());
+            return Array.AsReadOnly(path.ToArray());
+        }
+
+        internal static Transform ResolveContainer(Transform root, IReadOnlyList<int> indices)
+        {
+            if (root == null || indices == null) throw new InvalidOperationException("缺少内容容器路径。");
+            Transform container = root;
+            foreach (int index in indices)
+            {
+                if (index < 0 || index >= container.childCount)
+                    throw new InvalidOperationException("内容容器路径与当前 Prefab 不一致。");
+                container = container.GetChild(index);
+            }
+            return container;
+        }
+
         private static RectTransform NewRect(string name, Transform parent, float width, float height, float x, float y)
         {
             var go = new GameObject(name, typeof(RectTransform));

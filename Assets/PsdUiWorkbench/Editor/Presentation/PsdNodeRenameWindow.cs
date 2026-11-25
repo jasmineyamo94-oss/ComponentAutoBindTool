@@ -62,7 +62,7 @@ namespace PsdUiWorkbench.Presentation
             window._rootSourceName = string.IsNullOrEmpty(sourceName) ? "PSD" : sourceName;
             window._initialRootName = session.GetDocumentRootName();
             session.ContextChanged += window.OnContextChanged;
-            window.titleContent = new GUIContent("重命名文档根");
+            window.titleContent = new GUIContent("修改界面名");
             window.minSize = new Vector2(420, 280);
             window.position = new Rect(owner.position.x + 60, owner.position.y + 60, 520, 280);
             window.ShowUtility();
@@ -86,7 +86,7 @@ namespace PsdUiWorkbench.Presentation
             rootVisualElement.Q<Button>("cancelRename").clicked += Close;
             rootVisualElement.RegisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
             rootVisualElement.Q<Label>("renameHint").text = _renameRoot ?
-                "文档根名称用于工作台和新导出的 Prefab；请使用英文 PascalCase，不修改 PSD 文件名。" :
+                "仅保存界面名，不修改 PSD 文件名或已关联 Prefab；可在正式导出时同步 Prefab 名称。" :
                 _ids?.Length > 1 ?
                 "请分别填写每个节点的名称；确认后整批保存，任何一项无效都不会部分应用。" :
                 "仅修改工作台有效名称，不修改 PSD 原名。支持中文、空格和小写名称。";
@@ -95,7 +95,7 @@ namespace PsdUiWorkbench.Presentation
             {
                 var row = new VisualElement();
                 row.AddToClassList("node-rename-row");
-                row.Add(new Label("文档根"));
+                row.Add(new Label("界面名"));
                 row.Add(ReadOnlyName("sourceName_root", "PSD 文件名", _rootSourceName));
                 row.Add(ReadOnlyName("effectiveName_root", "当前有效名", _initialRootName));
                 _rootNameInput = new TextField("新名称")
@@ -105,6 +105,7 @@ namespace PsdUiWorkbench.Presentation
                     tooltip = "英文 PascalCase：大写字母开头，仅允许英文字母和数字，最长 128 字符。"
                 };
                 row.Add(_rootNameInput);
+                _confirm.text = "保存界面名";
                 rows.Add(row);
             }
             if (_ids != null)
@@ -187,7 +188,7 @@ namespace PsdUiWorkbench.Presentation
                 }
                 if (!PsdNodeNaming.IsValidRoot(name))
                 {
-                    ShowError("文档根名称无效：请使用大写英文字母开头、只含英文字母和数字且不超过 128 字符。");
+                    ShowError("界面名无效：请使用大写英文字母开头、只含英文字母和数字且不超过 128 字符。");
                     _rootNameInput?.Focus();
                     return false;
                 }
@@ -236,6 +237,7 @@ namespace PsdUiWorkbench.Presentation
             }
             finally { _submitting = false; }
         }
+
 
         private void OnKeyDown(KeyDownEvent evt)
         {

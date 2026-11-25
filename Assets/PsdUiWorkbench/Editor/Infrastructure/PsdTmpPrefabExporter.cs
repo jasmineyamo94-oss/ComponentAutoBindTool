@@ -119,8 +119,10 @@ namespace PsdUiWorkbench.Infrastructure
                     // PNG prepare 之后重查，不能让已确认的 AutoBind 主路径被静默改名。
                     if (requireExactPath) PsdGeneratedTextAssets.RequireExactOutput(plan, assetPath);
                 }
-                output = PsdPrefabExporter.ExportVisual(plan, assetPath, resolveSprite, assembleReuse: false,
-                    imageAssets: images?.Assets).AssetPath;
+                // 正式导出的 PNG 与 PSD Sprite 来源共享同一个全拉伸内容容器。
+                var visual = PsdPrefabExporter.ExportVisual(plan, assetPath, resolveSprite, assembleReuse: false,
+                    imageAssets: images?.Assets, stretchContent: assets != null);
+                output = visual.AssetPath;
                 if (requireExactPath && !string.Equals(output, assetPath, StringComparison.Ordinal))
                     throw new IOException("确认的 Prefab 路径已变化，请重新选择导出路径：" + assetPath);
                 resources = Path.ChangeExtension(output, null) + " Materials";
@@ -177,12 +179,12 @@ namespace PsdUiWorkbench.Infrastructure
                 canvas.enabled = false; canvas.scaleFactor = 1; scaler.enabled = false;
                 var rootRect = root.GetComponent<RectTransform>();
                 rootRect.localScale = Vector3.one; rootRect.sizeDelta = new Vector2(plan.Width, plan.Height);
-                var content = root.transform.GetChild(0);
-                // 先按稳定计划映射完整层级，再添加文字子节点，避免重名和子节点索引变化。
+                var layerRoot = PsdPrefabExporter.ResolveContainer(root.transform, visual.ContentContainerIndices);
+                // 在刚生成的中间产物里按稳定计划取回节点，不按名称搜索图层。
                 var transforms = new Dictionary<int, RectTransform>();
                 foreach (var node in plan.Nodes)
                 {
-                    Transform p = node.ParentId.HasValue ? transforms[node.ParentId.Value] : content;
+                    Transform p = node.ParentId.HasValue ? transforms[node.ParentId.Value] : layerRoot;
                     transforms.Add(node.Id, (RectTransform)p.GetChild(node.SiblingIndex));
                 }
                 // 保留层级容器以维持其他节点坐标和显隐，但被拒绝文本不输出任何可视内容。
@@ -215,40 +217,47 @@ namespace PsdUiWorkbench.Infrastructure
                     {
                         throw new InvalidOperationException($"文本层「{rect.name}」（ID {pair.Key}）：{exception.Message}", exception);
                     }
-                    // 组件仍留在真实文字子节点；只有完整匹配真实 TMP 前缀时才调整其名字。
                     string fullName = rect.name;
-                    if (built.Count == 1 && prefixRules.TryGetValue("TmpText", out string tmpPrefix) &&
-                        PsdComponentPrefixRules.TrySplitName(fullName, prefixRules, out string prefixes, out string semantic) &&
-                        prefixes.Split('_').All(prefix => string.Equals(prefix, tmpPrefix, StringComparison.Ordinal)))
+                    bool pureTmpName = prefixRules.TryGetValue("TmpText", out string tmpPrefix) &&
+                        PsdComponentPrefixRules.TrySplitName(fullName, prefixRules, out var prefixes, out _) &&
+                        prefixes.Split('_').All(prefix => string.Equals(prefix, tmpPrefix, StringComparison.Ordinal));
+                    // 正式导出只简化语义名或纯 TMP 绑定名；混合、未知前缀及历史候选沿用旧节点。
+                    var text = built.Single();
+                    var direct = assets != null && (pureTmpName || fullName.IndexOf('_') < 0)
+                        ? PsdTmpTextBuilder.TryMoveToLayer(rect, text) : null;
+                    if (direct != null) text = direct;
+                    else if (pureTmpName)
                     {
+                        PsdComponentPrefixRules.TrySplitName(fullName, prefixRules, out _, out var semantic);
                         rect.name = semantic;
-                        built[0].name = fullName;
+                        text.name = fullName;
                     }
                     int instances = PsdPrefabReuseAssembler.InstanceCount(plan, pair.Key);
                     placeholders += pair.Value.Runs.Count(r => r.IsPlaceholder) * instances;
-                    if (pair.Value.Runs.Any(r => r.Style.UseKerning) && built.All(t => !t.fontFeatures.Contains(UnityEngine.TextCore.OTL_FeatureTag.kern))) kerningAdjusted += instances;
+                    if (pair.Value.Runs.Any(r => r.Style.UseKerning) && !text.fontFeatures.Contains(UnityEngine.TextCore.OTL_FeatureTag.kern)) kerningAdjusted += instances;
                     if (pair.Value.Runs.Count == 1 && !pair.Value.Runs[0].IsPlaceholder && pair.Value.Runs[0].Style.FauxBold)
                     {
-                        float baselineSpacing = pair.Value.Runs[0].Style.Tracking / 10 + PsdTmpTextBuilder.CandidateBoldAdvance - built[0].font.boldSpacing;
-                        if (Mathf.Abs(built[0].characterSpacing - baselineSpacing) > 0.0001f) advanceCorrected += instances;
+                        float baselineSpacing = pair.Value.Runs[0].Style.Tracking / 10 + PsdTmpTextBuilder.CandidateBoldAdvance - text.font.boldSpacing;
+                        if (Mathf.Abs(text.characterSpacing - baselineSpacing) > 0.0001f) advanceCorrected += instances;
                     }
                 }
                 root.SetActive(false);
                 foreach (var pair in activation.Where(p => p.Key != root)) pair.Key.SetActive(pair.Value);
                 canvas.enabled = true; scaler.enabled = true;
                 rootRect.localScale = Vector3.one;
-                reuse.Assemble(root, plan, output);
+                reuse.Assemble(plan, output, transforms);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, output, out bool saved);
                 if (!saved || prefab == null) throw new IOException("TMP 候选 Prefab 保存失败。");
                 prefab.SetActive(true);
                 PrefabUtility.SavePrefabAsset(prefab, out bool activated);
                 if (!activated) throw new IOException("TMP 候选 Prefab 激活状态保存失败。");
+                var syncManifest = assets == null ? null : CaptureSyncManifest(plan, root.transform, layerRoot, transforms);
                 var result = new PsdTmpPrefabExportResult(output,
                     textPlans.Keys.Sum(id => PsdPrefabReuseAssembler.InstanceCount(plan, id)),
                     root.GetComponentsInChildren<TextMeshProUGUI>(true).Length, placeholders,
                     root.GetComponentsInChildren<UnityEngine.UI.Image>(true).Length, kerningAdjusted, advanceCorrected,
                     textPlans.Where(p => p.Value.FontSubstituted).Sum(p => PsdPrefabReuseAssembler.InstanceCount(plan, p.Key)),
-                    skipped, PsdPrefabArtifactFactory.Create(output), string.Join("\n",
+                    skipped, PsdPrefabArtifactFactory.Create(output, syncManifest), string.Join("\n",
                         new[] { reuse.Diagnostic, images?.Summary }.Where(value => !string.IsNullOrEmpty(value))));
                 if (assets != null) PsdGeneratedTextAssets.CheckCurrent(isCurrent, cancel);
                 images?.Complete();
@@ -265,6 +274,21 @@ namespace PsdUiWorkbench.Infrastructure
                     if (resourcesCreated) AssetDatabase.DeleteAsset(resources);
                 }
             }
+        }
+
+        private static PsdPrefabManifest CaptureSyncManifest(PsdPrefabPlan plan, Transform root, Transform content,
+            IReadOnlyDictionary<int, RectTransform> transforms)
+        {
+            var entries = new List<PsdPrefabManifestEntry>();
+            foreach (var node in plan.Nodes)
+            {
+                var rect = transforms[node.Id];
+                // 复用被装配为嵌套 Prefab 的节点不作为主 Prefab 可写对象登记。
+                if (rect == null || !rect.IsChildOf(root) || PrefabUtility.IsPartOfPrefabInstance(rect.gameObject)) continue;
+                var path = PsdPrefabExporter.GetContainerIndices(root, rect);
+                entries.Add(new PsdPrefabManifestEntry(node.Id, node.Name, node.Usage, path));
+            }
+            return new PsdPrefabManifest(plan, entries, PsdPrefabExporter.GetContainerIndices(root, content));
         }
 
 

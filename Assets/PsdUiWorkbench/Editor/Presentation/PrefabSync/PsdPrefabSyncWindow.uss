@@ -1,0 +1,290 @@
+.sync-root {
+    flex-grow: 1;
+    padding: 10px;
+}
+.sync-title {
+    -unity-font-style: bold;
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+.sync-note, .sync-status, .sync-path, .sync-value, .sync-message {
+    white-space: normal;
+}
+.sync-note, .sync-path {
+    margin-bottom: 5px;
+}
+.sync-header {
+    flex-shrink: 0;
+    padding-bottom: 6px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(128, 128, 128, 0.5);
+}
+.sync-body {
+    flex-grow: 1;
+    min-height: 0;
+}
+.sync-line {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+}
+.sync-line > Button, .sync-line > Toggle {
+    margin-right: 6px;
+}
+.sync-grow {
+    flex-grow: 1;
+    min-width: 150px;
+}
+.sync-association {
+    flex-shrink: 0;
+    margin-top: 6px;
+    margin-bottom: 6px;
+}
+.sync-mapping {
+    max-height: 180px;
+    min-height: 36px;
+}
+.sync-mapping-name {
+    flex-grow: 1;
+    min-width: 160px;
+    white-space: normal;
+}
+.sync-mapping .sync-line > .sync-grow {
+    min-width: 0;
+}
+.sync-workspace {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 120px;
+    flex-direction: row;
+}
+.sync-pane {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    margin-right: 4px;
+    border-width: 1px;
+    border-color: rgba(128, 128, 128, 0.45);
+    padding: 5px;
+}
+.sync-pane.sync-previewing {
+    border-color: rgba(103, 159, 173, 0.7);
+}
+.sync-target-actions {
+    flex-shrink: 0;
+    justify-content: flex-end;
+    margin-top: 4px;
+}
+.sync-preview-summary {
+    max-height: 104px;
+    flex-shrink: 0;
+    margin-top: 4px;
+    border-top-width: 1px;
+    border-top-color: rgba(128, 128, 128, 0.45);
+}
+.sync-draft-line {
+    flex-direction: row;
+    align-items: center;
+}
+.sync-draft-text {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    white-space: normal;
+}
+.sync-pane-prefab {
+    margin-right: 0;
+    margin-left: 4px;
+}
+.sync-pane-title {
+    -unity-font-style: bold;
+    margin-bottom: 4px;
+}
+.sync-tree {
+    flex-grow: 1;
+    min-height: 0;
+}
+.sync-tree .unity-tree-view__item-content {
+    flex-shrink: 1;
+    min-width: 0;
+}
+.sync-tree-empty {
+    white-space: normal;
+    margin: 8px;
+}
+.sync-tree-row {
+    height: 22px;
+    border-left-width: 2px;
+    border-left-color: transparent;
+    padding-left: 3px;
+    padding-right: 4px;
+}
+.sync-row-action {
+    flex-shrink: 0;
+    min-width: 50px;
+    margin: 1px 0 1px 4px;
+    padding: 0 4px;
+    font-size: 11px;
+}
+.sync-row-difference {
+    flex-shrink: 1;
+    min-width: 60px;
+    max-width: 45%;
+    margin: 1px 0 1px 4px;
+    padding: 0 4px;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.sync-tone-pending {
+    --sync-ink: rgb(29, 96, 111);
+    --sync-tint: rgba(43, 136, 151, 0.18);
+}
+.sync-dark .sync-tone-pending { --sync-ink: rgb(133, 222, 233); }
+.sync-legend {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 5px;
+}
+.sync-mark {
+    flex-shrink: 0;
+    margin-left: 4px;
+    padding: 0 4px;
+    font-size: 11px;
+    -unity-text-align: middle-center;
+    border-radius: 3px;
+    background-color: var(--sync-tint);
+    color: var(--sync-ink);
+}
+.layer-name-cell > .sync-mark {
+    flex-grow: 0;
+    flex-shrink: 0;
+    min-width: 0;
+    white-space: nowrap;
+}
+.layer-name-cell > .sync-neutral-mark {
+    color: rgb(78, 85, 92);
+    background-color: rgba(128, 138, 147, 0.15);
+}
+.sync-dark .layer-name-cell > .sync-neutral-mark {
+    color: rgb(203, 210, 218);
+}
+.sync-tree-row.sync-colored {
+    background-color: var(--sync-tint);
+    border-left-color: var(--sync-ink);
+}
+.sync-tone-source {
+    --sync-ink: rgb(31, 104, 63);
+    --sync-tint: rgba(66, 156, 96, 0.16);
+}
+.sync-tone-prefab {
+    --sync-ink: rgb(33, 86, 153);
+    --sync-tint: rgba(65, 128, 207, 0.17);
+}
+.sync-tone-change {
+    --sync-ink: rgb(117, 66, 13);
+    --sync-tint: rgba(219, 137, 50, 0.19);
+}
+.sync-tone-conflict {
+    --sync-ink: rgb(149, 43, 47);
+    --sync-tint: rgba(214, 76, 80, 0.17);
+}
+.sync-tone-unpaired {
+    --sync-ink: rgb(78, 85, 92);
+    --sync-tint: rgba(128, 138, 147, 0.18);
+}
+.sync-dark .sync-tone-source { --sync-ink: rgb(153, 226, 178); }
+.sync-dark .sync-tone-prefab { --sync-ink: rgb(155, 202, 255); }
+.sync-dark .sync-tone-change { --sync-ink: rgb(255, 199, 133); }
+.sync-dark .sync-tone-conflict { --sync-ink: rgb(255, 156, 157); }
+.sync-dark .sync-tone-unpaired { --sync-ink: rgb(203, 210, 218); }
+.sync-structure-members { max-height: 72px; flex-shrink: 0; }
+.sync-structure-result { max-height: 102px; flex-shrink: 0; }
+.sync-detail-panel {
+    flex-shrink: 0;
+    max-height: 210px;
+    margin-top: 4px;
+    border-top-width: 1px;
+    border-top-color: rgba(128, 128, 128, 0.5);
+}
+.sync-detail-header {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 2px 4px;
+}
+.sync-detail-header .sync-detail-title {
+    flex-grow: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.sync-details {
+    flex-shrink: 1;
+    max-height: 172px;
+}
+.sync-field {
+    padding: 6px;
+    margin-bottom: 5px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(128, 128, 128, 0.35);
+}
+.sync-field-title {
+    -unity-font-style: bold;
+}
+.sync-detail-title {
+    -unity-font-style: bold;
+    font-size: 13px;
+}
+.sync-field-reference {
+    margin-top: 4px;
+    margin-bottom: 4px;
+}
+.sync-columns {
+    flex-direction: row;
+    margin-top: 4px;
+}
+.sync-column {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 110px;
+    margin-right: 8px;
+}
+.sync-column-title {
+    -unity-font-style: bold;
+    margin-bottom: 3px;
+}
+.sync-warning {
+    white-space: normal;
+    border-left-width: 3px;
+    border-left-color: rgb(190, 140, 65);
+    padding-left: 6px;
+    margin-top: 4px;
+    margin-bottom: 4px;
+}
+.sync-error {
+    color: rgb(205, 85, 65);
+}
+.sync-dark .sync-error {
+    color: rgb(255, 175, 145);
+}
+.sync-actions {
+    flex-shrink: 0;
+    margin-top: 6px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+}
+.sync-actions > Button {
+    min-width: 105px;
+    margin-left: 8px;
+}
+.sync-status {
+    flex-grow: 1;
+    margin-right: 8px;
+}
+.sync-hidden {
+    display: none;
+}

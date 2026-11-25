@@ -46,6 +46,9 @@ namespace PsdUiWorkbench.Presentation
         private PsdPrefabPlan _plan;
         private PsdImageExportOptions _options;
         private Action<PsdImageExportOptions> _export;
+        private Func<PsdImageExportOptions, bool> _reviewInstead;
+        private Func<string> _reviewMessage;
+        private bool _messageIsError;
         private Func<bool> _isCurrent;
         private Func<string, Sprite> _resolveSprite;
         private Action<IReadOnlyList<int>, int> _locateNodes;
@@ -97,6 +100,12 @@ namespace PsdUiWorkbench.Presentation
             Action<PsdImageExportOptions> export, Func<bool> isCurrent,
             Func<string, Sprite> resolveSprite = null, IEnumerable<int> imageIds = null,
             IEnumerable<int> selectedIds = null, Action<IReadOnlyList<int>, int> locateNodes = null)
+            => OpenForSelection(plan, options, export, isCurrent, resolveSprite, imageIds, selectedIds, locateNodes, null);
+
+        internal static PsdImageExportWindow OpenForSelection(PsdPrefabPlan plan, PsdImageExportOptions options,
+            Action<PsdImageExportOptions> export, Func<bool> isCurrent, Func<string, Sprite> resolveSprite,
+            IEnumerable<int> imageIds, IEnumerable<int> selectedIds, Action<IReadOnlyList<int>, int> locateNodes,
+            Func<PsdImageExportOptions, bool> reviewInstead, Func<string> reviewMessage = null)
         {
             if (plan == null) throw new ArgumentNullException(nameof(plan));
             if (options == null) throw new ArgumentNullException(nameof(options));
@@ -106,6 +115,8 @@ namespace PsdUiWorkbench.Presentation
                 window._plan = plan;
                 window._options = options.Snapshot();
                 window._export = export;
+                window._reviewInstead = reviewInstead;
+                window._reviewMessage = reviewMessage;
                 window._isCurrent = isCurrent;
                 window._resolveSprite = resolveSprite;
                 window._locateNodes = locateNodes;
@@ -162,7 +173,7 @@ namespace PsdUiWorkbench.Presentation
             RefreshSourceMode();
             ValidateNames();
             _guiReady = true;
-            ShowError(_error);
+            ShowError(_error, _messageIsError);
             var scroll = rootVisualElement.Q<ScrollView>("settingsScroll");
             scroll.verticalScroller.valueChanged += _ => ScheduleThumbnails();
             scroll.horizontalScroller.valueChanged += _ => ScheduleThumbnails();
@@ -1219,6 +1230,7 @@ namespace PsdUiWorkbench.Presentation
             try
             {
                 options.PrefabRoot = PsdPrefabExportDestination.NormalizeRoot(options.PrefabRoot);
+                if (export && RedirectToPrefabReview(options)) return false;
                 if (options.UsePng) ValidatePaths(options);
             }
             catch (Exception exception) { ShowError(exception.Message); return false; }
@@ -1251,6 +1263,7 @@ namespace PsdUiWorkbench.Presentation
                 if (!HasCurrentContext()) throw new InvalidOperationException("当前 PSD 文档已过期。");
                 if (export && !ConfirmDocumentMoves(frozen)) return false;
                 if (!HasCurrentContext()) throw new InvalidOperationException("PSD 文档在确认迁移期间已变化，请重新审核。");
+                if (export && RedirectToPrefabReview(frozen)) return false;
                 _saving = true;
                 try
                 {
@@ -1285,6 +1298,13 @@ namespace PsdUiWorkbench.Presentation
                 }
                 RefreshAvailability();
             }
+        }
+
+        private bool RedirectToPrefabReview(PsdImageExportOptions options)
+        {
+            if (_reviewInstead?.Invoke(options) != true) return false;
+            ShowError(_reviewMessage?.Invoke() ?? "已转到 Prefab 差异审核；本次未保存图片设置或生成资源。", false);
+            return true;
         }
 
         private bool ConfirmDocumentMoves(PsdImageExportOptions options)
@@ -1356,11 +1376,14 @@ namespace PsdUiWorkbench.Presentation
             if (!available && _settingsWindow != null) InvalidateExportSettings();
         }
 
-        private void ShowError(string message)
+        private void ShowError(string message, bool isError = true)
         {
             _error = message ?? "";
+            _messageIsError = isError;
             var label = rootVisualElement.Q<Label>("windowError");
-            if (label != null) label.text = _error;
+            if (label == null) return;
+            label.text = _error;
+            label.EnableInClassList("image-export-error", isError && !string.IsNullOrEmpty(_error));
         }
 
         public bool Preview(int nodeId)

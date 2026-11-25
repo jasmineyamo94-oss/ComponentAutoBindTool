@@ -128,5 +128,62 @@ namespace PsdUiWorkbench.Infrastructure
                 foreach (var material in measurementMaterials) UnityEngine.Object.DestroyImmediate(material);
             }
         }
+
+        // 将旧子节点的字形坐标折算到图层矩形；不移动图层，也不修改共享字库或材质。
+        internal static TextMeshProUGUI TryMoveToLayer(RectTransform layer, TextMeshProUGUI child)
+        {
+            if (layer.childCount != 1 || child.transform.parent != layer || child.rectTransform.sizeDelta != layer.sizeDelta ||
+                child.margin != Vector4.zero || child.font.atlasPopulationMode != AtlasPopulationMode.Static ||
+                child.textInfo.lineCount != 1 || child.textInfo.characterCount == 0 ||
+                (child.alignment != TextAlignmentOptions.BaselineLeft && child.alignment != TextAlignmentOptions.Baseline))
+                return null;
+
+            var offset = child.rectTransform.anchoredPosition;
+            var first = child.textInfo.characterInfo[0];
+            var direct = layer.gameObject.AddComponent<TextMeshProUGUI>();
+            bool verified = false;
+            try
+            {
+                UnityEditor.EditorUtility.CopySerialized(child, direct);
+                direct.alignment = child.alignment == TextAlignmentOptions.Baseline
+                    ? TextAlignmentOptions.Capline : TextAlignmentOptions.CaplineLeft;
+                direct.UpdateMeshPadding();
+                direct.ForceMeshUpdate(true, true);
+                if (direct.textInfo.characterCount != child.textInfo.characterCount) return null;
+                var atZero = direct.textInfo.characterInfo[0];
+                float x = first.origin + offset.x - atZero.origin;
+                float y = first.baseLine + offset.y - atZero.baseLine;
+                if (float.IsNaN(x) || float.IsInfinity(x) || float.IsNaN(y) || float.IsInfinity(y)) return null;
+                // 等量横向反边距保持排版宽度；TMP 的 Capline 以同字体字号的固定高度为基准，
+                // 可用上下同值边距移动基线（Baseline 模式本身不读取上下边距）。
+                direct.margin = new Vector4(x, y, -x, y);
+                direct.ForceMeshUpdate(true, true);
+                if (direct.textInfo.lineCount != 1 || direct.textInfo.characterCount != child.textInfo.characterCount) return null;
+                const float epsilon = 0.001f;
+                for (int i = 0; i < direct.textInfo.characterCount; i++)
+                {
+                    var before = child.textInfo.characterInfo[i];
+                    var after = direct.textInfo.characterInfo[i];
+                    if (before.fontAsset != after.fontAsset || before.isVisible != after.isVisible ||
+                        Mathf.Abs(before.baseLine + offset.y - after.baseLine) > epsilon ||
+                        Mathf.Abs(before.origin + offset.x - after.origin) > epsilon ||
+                        Vector3.Distance(before.bottomLeft + (Vector3)offset, after.bottomLeft) > epsilon ||
+                        Vector3.Distance(before.topRight + (Vector3)offset, after.topRight) > epsilon)
+                        return null;
+                }
+
+                UnityEngine.Object.DestroyImmediate(child.gameObject);
+                verified = true;
+                return direct;
+            }
+            finally
+            {
+                if (!verified)
+                {
+                    UnityEngine.Object.DestroyImmediate(direct);
+                    UnityEngine.Object.DestroyImmediate(layer.GetComponent<CanvasRenderer>());
+                }
+            }
+        }
     }
 }

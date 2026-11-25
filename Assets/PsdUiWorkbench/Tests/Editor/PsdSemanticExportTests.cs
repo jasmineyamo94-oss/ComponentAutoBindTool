@@ -228,6 +228,133 @@ namespace PsdUiWorkbench.Tests
             Assert.That(result.Artifact.Manifest, Is.Null);
         }
 
+        [TestCase(false, PsdTextAlignment.Left, "TMTxt_Title")]
+        [TestCase(true, PsdTextAlignment.Center, "Title")]
+        public void FormalTextLayerKeepsItsRectAndMatchesWrappedTextAfterReloadAndEditing(bool png, PsdTextAlignment alignment, string name)
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("TMP 排版需要真实图形设备。");
+            RegisterFullRules();
+            var font = TMP_Settings.defaultFontAsset;
+            var style = new PsdTextStyle("FixtureFont", 24, false, 5, new PsdTextColor(1, 1, 1, 1), 1.5f, new PsdTextColor(0, 0, 0, 0.8f));
+            var source = new PsdTextSource(1, "Ag", 44.25f, 25.5f, alignment,
+                new[] { new PsdTextSourceSpan(0, 2, style) });
+            string pngPath = _folder + "/Source.png";
+            File.WriteAllBytes(pngPath, _sprite.texture.EncodeToPNG());
+            AssetDatabase.ImportAsset(pngPath, ImportAssetOptions.ForceSynchronousImport);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(pngPath);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.SaveAndReimport();
+            var pngSprite = AssetDatabase.LoadAssetAtPath<Sprite>(pngPath);
+            var image = new PsdNode(2, png ? (int?)3 : null, "Backdrop", false, true, true, false, "image", new PixelRect(0, 0, 4, 4), 3);
+            var nodes = new List<PsdNode> { Layer(1, name, PsdLayerKind.Text), image };
+            if (png) nodes.Add(new PsdNode(3, null, "Content", true, false, true, false, "", default, 2));
+            var document = new PsdDocumentSnapshot(AssetDatabase.AssetPathToGUID(pngPath), 200, 200, nodes);
+            var plan = PsdPrefabPlanner.Build(document, new PsdVisibilityState());
+            var texts = new Dictionary<int, PsdTextSource> { [1] = source };
+            var fonts = new Dictionary<string, TMP_FontAsset> { ["FixtureFont"] = font };
+            var old = PsdTmpPrefabExporter.Export(plan, texts, fonts, null, _folder + "/Wrapped.prefab", _ => _sprite);
+            using var assets = new PsdGeneratedTextAssets(new PsdGeneratedTextAssetFolders(_folder + "/Fonts", _folder + "/Materials"));
+            var images = png ? new PsdImageExportOptions
+            {
+                ImageRoot = _folder + "/Images",
+                CommonRoot = _folder + "/Images/Common",
+                DocumentFolder = "Fixture",
+                Deduplicate = false,
+                NodeSettings = new PsdImageExportState(new Dictionary<int, PsdImageNodeSettings>
+                {
+                    [2] = new PsdImageNodeSettings("ui_icon_backdrop")
+                })
+            } : null;
+            var actual = PsdTmpPrefabExporter.ExportWithGeneratedTextAssets(plan, texts, fonts, null, _folder + "/Single.prefab",
+                id => id == "image" ? pngSprite : _sprite, PsdTmpRenderingMode.OuterOutline, null, images, null, null, assets, true);
+            assets.Complete();
+            var manifest = actual.Artifact.Manifest.Entries.Single(entry => entry.LayerId == 1);
+            var oldRoot = PrefabUtility.LoadPrefabContents(old.AssetPath);
+            var newRoot = PrefabUtility.LoadPrefabContents(actual.AssetPath);
+            try
+            {
+                var wrapped = oldRoot.GetComponentInChildren<TextMeshProUGUI>(true);
+                var direct = newRoot.GetComponentInChildren<TextMeshProUGUI>(true);
+                var oldRect = (RectTransform)wrapped.transform.parent;
+                Assert.That(direct.name, Is.EqualTo(name));
+                var content = (RectTransform)newRoot.transform.Find("Content");
+                Assert.That(content, Is.Not.Null);
+                Assert.That(newRoot.transform.childCount, Is.EqualTo(1));
+                Assert.That(direct.transform.parent, Is.SameAs(content));
+                Assert.That(content.anchorMin, Is.EqualTo(Vector2.zero));
+                Assert.That(content.anchorMax, Is.EqualTo(Vector2.one));
+                Assert.That(content.offsetMin, Is.EqualTo(Vector2.zero));
+                Assert.That(content.offsetMax, Is.EqualTo(Vector2.zero));
+                Assert.That(direct.rectTransform.anchoredPosition, Is.EqualTo(oldRect.anchoredPosition));
+                Assert.That(direct.rectTransform.sizeDelta, Is.EqualTo(oldRect.sizeDelta));
+                Assert.That(direct.transform.GetSiblingIndex(), Is.EqualTo(oldRect.GetSiblingIndex()));
+                Assert.That(direct.transform.GetSiblingIndex(), Is.EqualTo(manifest.ContainerIndices.Last()));
+                Assert.That(manifest.ContainerIndices, Has.Count.EqualTo(2));
+                Assert.That(manifest.ContainerIndices.Take(1), Is.EqualTo(actual.Artifact.Manifest.ContentContainerIndices));
+                var oldCanvas = oldRoot.GetComponent<Canvas>();
+                var newCanvas = newRoot.GetComponent<Canvas>();
+                oldCanvas.enabled = newCanvas.enabled = false;
+                var oldCanvasRect = (RectTransform)oldRoot.transform;
+                var newCanvasRect = (RectTransform)newRoot.transform;
+                Assert.That(newCanvasRect.localScale, Is.EqualTo(Vector3.one));
+                foreach (var size in new[] { new Vector2(200, 200), new Vector2(375, 200), new Vector2(200, 355) })
+                {
+                    oldCanvasRect.sizeDelta = newCanvasRect.sizeDelta = size;
+                    var oldCorners = new Vector3[4];
+                    var newCorners = new Vector3[4];
+                    oldRect.GetWorldCorners(oldCorners);
+                    direct.rectTransform.GetWorldCorners(newCorners);
+                    for (int i = 0; i < oldCorners.Length; i++)
+                        Assert.That(Vector3.Distance(oldCorners[i], newCorners[i]), Is.LessThan(0.001f), size.ToString());
+                }
+                var backdrop = newRoot.GetComponentInChildren<UnityEngine.UI.Image>(true);
+                if (png)
+                {
+                    var nativeGroup = backdrop.transform.parent;
+                    Assert.That(nativeGroup.name, Is.EqualTo("Content"));
+                    Assert.That(nativeGroup.parent, Is.SameAs(content), "同名原生 PSD 分组不能被当成画布容器。");
+                    var saved = actual.Artifact.Manifest.Entries.ToDictionary(entry => entry.LayerId, entry => entry.ContainerIndices.ToArray());
+                    var asset = AssetDatabase.LoadAssetAtPath<GameObject>(actual.AssetPath);
+                    Assert.That(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(asset.transform.Find("Content").gameObject,
+                        out string prefabGuid, out long contentId), Is.True);
+                    var byId = PsdPrefabSyncSnapshotReader.CaptureExport(plan, actual.AssetPath, saved, contentId).ToDictionary(entry => entry.LayerId);
+                    Assert.That(byId[3].Prefab.ParentId, Is.Zero);
+                    Assert.That(byId[2].Prefab.ParentId, Is.EqualTo(3), "真实 Content 是 PSD 图层组，不是导出包装。");
+                    var version = new PsdPrefabSyncVersion { PrefabGuid = prefabGuid, ContentFileId = contentId };
+                    Assert.That(PsdPrefabSyncSnapshotReader.Suggest(document, plan, actual.AssetPath, version)
+                        .Single(entry => entry.LayerId == 3).FileId, Is.EqualTo(byId[3].FileId));
+                }
+                string spritePath = AssetDatabase.GetAssetPath(backdrop.sprite);
+                if (png) Assert.That(spritePath, Does.StartWith(images.ImageRoot + "/"));
+                else Assert.That(spritePath, Is.EqualTo(pngPath));
+                Assert.That(direct.fontSharedMaterial.GetFloat("_OutlineWidth"), Is.GreaterThan(0));
+                Assert.That(direct.fontSharedMaterial.GetFloat("_OutlineWidth"), Is.EqualTo(wrapped.fontSharedMaterial.GetFloat("_OutlineWidth")).Within(0.0001f));
+                foreach (var value in new[] { "Ag", "jQW", "I" })
+                {
+                    wrapped.text = direct.text = value;
+                    wrapped.ForceMeshUpdate(true, true);
+                    direct.ForceMeshUpdate(true, true);
+                    Assert.That(direct.textInfo.characterCount, Is.EqualTo(value.Length));
+                    Assert.That(direct.fontSharedMaterial.shader, Is.EqualTo(wrapped.fontSharedMaterial.shader));
+                    for (int i = 0; i < value.Length; i++)
+                    {
+                        var a = wrapped.textInfo.characterInfo[i];
+                        var b = direct.textInfo.characterInfo[i];
+                        Vector3 offset = wrapped.rectTransform.anchoredPosition;
+                        Assert.That(Vector3.Distance(a.bottomLeft + offset, b.bottomLeft), Is.LessThan(0.001f), value);
+                        Assert.That(Vector3.Distance(a.topRight + offset, b.topRight), Is.LessThan(0.001f), value);
+                        Assert.That(b.baseLine, Is.EqualTo(a.baseLine + offset.y).Within(0.001f), value);
+                    }
+                }
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(newRoot);
+                PrefabUtility.UnloadPrefabContents(oldRoot);
+            }
+        }
+
         [TestCase("label", "label_Title", "Title", "label_Title")]
         [TestCase("TMTxt", "TMTxt_Title", "Title", "TMTxt_Title")]
         [TestCase("Label", "Label_Title", "Title", "Label_Title")]

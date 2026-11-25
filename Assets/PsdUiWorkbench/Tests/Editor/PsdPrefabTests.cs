@@ -61,6 +61,27 @@ namespace PsdUiWorkbench.Tests
                 Layer(3, 1, new PixelRect(0, 0, 1, 1), 2));
             Assert.Throws<InvalidOperationException>(() => PsdPrefabPlanner.Build(document, new PsdVisibilityState()));
         }
+        [Test]
+        public void CanvasProjectionPreservesSameNamedNativeGroupAndLayerGeometry()
+        {
+            var document = Document(
+                new PsdNode(-1, null, "Content", true, true, true, false, null, default, 0),
+                Layer(1, -1, new PixelRect(10, 20, 20, 30), 1),
+                new PsdNode(20, null, "Content", true, true, true, false, null, default, 2),
+                Layer(21, 20, new PixelRect(80, 160, 10, 10), 3));
+            var plan = PsdPrefabPlanner.Build(document, new PsdVisibilityState());
+            var projected = PsdCanvasContentProjection.ForExport(plan, -1);
+            Assert.That(document.Find(1).ParentId, Is.EqualTo(-1));
+            Assert.That(projected.Nodes.Select(node => node.Id), Is.EqualTo(new[] { 20, 21, 1 }));
+            Assert.That(projected.Nodes.Single(node => node.Id == 21).ParentId, Is.EqualTo(20));
+            var lifted = projected.Nodes.Single(node => node.Id == 1);
+            Assert.That(lifted.ParentId, Is.Null);
+            Assert.That(lifted.LocalX, Is.EqualTo(-30));
+            Assert.That(lifted.LocalY, Is.EqualTo(65));
+            var differentlyHidden = PsdPrefabPlanner.Build(document, new PsdVisibilityState(true, new[] { -1 }));
+            Assert.Throws<InvalidOperationException>(() => PsdCanvasContentProjection.ForExport(differentlyHidden, -1));
+        }
+
         private static string Hash(string path)
         {
             if (!File.Exists(path)) return "不存在";

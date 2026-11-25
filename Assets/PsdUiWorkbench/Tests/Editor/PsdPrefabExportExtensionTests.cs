@@ -22,6 +22,11 @@ namespace PsdUiWorkbench.Tests
                 new PsdNode(1, null, "Preview", false, true, true, false, "sprite",
                     new PixelRect(10, 10, 20, 20), 0, PsdLayerKind.NonText)
             }));
+            const BindingFlags nonPublic = BindingFlags.NonPublic;
+            var sourceStamp = typeof(PsdWorkbenchWindow).GetMethod("ReadStructureFileStamp", BindingFlags.Static | nonPublic)
+                .Invoke(null, new object[] { guid });
+            typeof(PsdWorkbenchWindow).GetField("_structureFileStamp", BindingFlags.Instance | nonPublic)
+                .SetValue(owner, sourceStamp);
             // 工厂不是扩展公共契约；此处只借它取得真实窗口捕获的版本与身份检查。
             return (PsdPrefabExportContext)typeof(PsdWorkbenchWindow)
                 .GetMethod("CreatePrefabExportContext", BindingFlags.Instance | BindingFlags.NonPublic)

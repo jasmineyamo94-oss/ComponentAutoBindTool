@@ -32,28 +32,29 @@ namespace PsdUiWorkbench.Infrastructure
             PsdTmpRenderingMode renderingMode = PsdTmpRenderingMode.OuterOutline, PsdExportState exportState = null,
             PsdNodeNameState names = null, PsdPrefabReuseState prefabReuse = null,
             PsdImageExportOptions imageOptions = null, Func<bool> isCurrent = null,
-            Func<string, float, bool> cancel = null)
+            Func<string, float, bool> cancel = null, PsdWorkbenchStructureState structure = null)
             => ExportCore(assetGuid, visibility, assetPath, renderingMode, exportState, names, prefabReuse,
-                imageOptions, isCurrent, cancel, null, false);
+                imageOptions, isCurrent, cancel, null, false, structure);
 
         // 工作台只请求固定的业务资源目录；可替换目录留在内部验证边界。
         public static PsdTextPrefabExportResult ExportWithGeneratedTextAssets(string assetGuid,
             PsdVisibilityState visibility, string assetPath, PsdTmpRenderingMode renderingMode,
             PsdExportState exportState, PsdNodeNameState names, PsdPrefabReuseState prefabReuse,
             PsdImageExportOptions imageOptions, Func<bool> isCurrent, Func<string, float, bool> cancel,
-            bool requireExactPath = false)
+            bool requireExactPath = false, PsdWorkbenchStructureState structure = null, int? canvasAliasId = null)
             => ExportWithGeneratedTextAssets(assetGuid, visibility, assetPath, renderingMode, exportState, names,
-                prefabReuse, imageOptions, isCurrent, cancel, null, requireExactPath);
+                prefabReuse, imageOptions, isCurrent, cancel, null, requireExactPath, structure, canvasAliasId);
 
         internal static PsdTextPrefabExportResult ExportWithGeneratedTextAssets(string assetGuid,
             PsdVisibilityState visibility, string assetPath, PsdTmpRenderingMode renderingMode,
             PsdExportState exportState, PsdNodeNameState names, PsdPrefabReuseState prefabReuse,
             PsdImageExportOptions imageOptions, Func<bool> isCurrent, Func<string, float, bool> cancel,
-            PsdGeneratedTextAssetFolders folders, bool requireExactPath = false)
+            PsdGeneratedTextAssetFolders folders, bool requireExactPath = false, PsdWorkbenchStructureState structure = null,
+            int? canvasAliasId = null)
         {
             using var assets = new PsdGeneratedTextAssets(folders);
             var result = ExportCore(assetGuid, visibility, assetPath, renderingMode, exportState, names,
-                prefabReuse, imageOptions, isCurrent, cancel, assets, requireExactPath);
+                prefabReuse, imageOptions, isCurrent, cancel, assets, requireExactPath, structure, canvasAliasId);
             assets.Complete();
             return result;
         }
@@ -61,7 +62,8 @@ namespace PsdUiWorkbench.Infrastructure
         private static PsdTextPrefabExportResult ExportCore(string assetGuid, PsdVisibilityState visibility,
             string assetPath, PsdTmpRenderingMode renderingMode, PsdExportState exportState,
             PsdNodeNameState names, PsdPrefabReuseState prefabReuse, PsdImageExportOptions imageOptions,
-            Func<bool> isCurrent, Func<string, float, bool> cancel, PsdGeneratedTextAssets assets, bool requireExactPath)
+            Func<bool> isCurrent, Func<string, float, bool> cancel, PsdGeneratedTextAssets assets, bool requireExactPath,
+            PsdWorkbenchStructureState structure, int? canvasAliasId = null)
         {
             if (!Enum.IsDefined(typeof(PsdTmpRenderingMode), renderingMode)) throw new ArgumentOutOfRangeException(nameof(renderingMode));
             var source = new UnityPsdDocumentSource(); var loaded = source.Load(assetGuid);
@@ -71,7 +73,9 @@ namespace PsdUiWorkbench.Infrastructure
                 using var repository = new PsdPrefabReuseRepository();
                 prefabReuse = repository.Load(assetGuid);
             }
-            var plan = PsdPrefabPlanner.Build(loaded.Document, visibility, exportState, names, prefabReuse);
+            var effective = PsdWorkbenchStructurePlanner.Project(loaded.Document, structure);
+            var plan = PsdPrefabPlanner.Build(effective, visibility, exportState, names, prefabReuse);
+            if (assets != null) plan = PsdCanvasContentProjection.ForExport(plan, canvasAliasId);
             string sourcePath = AssetDatabase.GUIDToAssetPath(assetGuid);
             var metadata = AssetDatabase.LoadAllAssetsAtPath(sourcePath).OfType<PsdTextMetadataAsset>().SingleOrDefault();
             var cache = metadata != null ? metadata.Read() : new PsdTextMetadataResult(PsdMetadataStatus.Unsupported,

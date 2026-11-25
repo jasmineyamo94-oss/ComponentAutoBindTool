@@ -1,6 +1,10 @@
 .workbench { flex-grow: 1; }
 .toolbar { flex-direction: row; flex-wrap: wrap; padding: 4px; }
 .toolbar #psdAsset { flex-grow: 1; }
+.interface-name-bar { flex-direction: row; align-items: center; padding: 2px 8px; }
+.interface-name-value { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; -unity-font-style: bold; }
+.export-result { align-self: center; margin-left: 4px; margin-right: 6px; }
+.export-result-hidden { display: none; }
 .status { white-space: normal; padding: 6px; background-color: rgb(42, 48, 54); }
 .body { flex-grow: 1; flex-direction: row; }
 .layer-tree-panel { width: 420px; min-width: 300px; max-width: 520px; flex-shrink: 0; }

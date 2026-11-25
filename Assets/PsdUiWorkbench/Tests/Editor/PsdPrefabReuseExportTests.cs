@@ -205,8 +205,9 @@ namespace PsdUiWorkbench.Tests
             Assert.That(AssetDatabase.LoadAssetAtPath<GameObject>(Path.ChangeExtension(result.AssetPath, null) + " Parts/Slot.prefab"), Is.Not.Null);
         }
 
-        [Test]
-        public void TmpAssemblyUsesConvertedSourceAndSharesItsFontAndMaterial()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void TmpAssemblyUsesConvertedSourceAndSharesItsFontAndMaterial(bool formal)
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("TMP 构建需要真实图形设备。");
             var font = TMP_Settings.defaultFontAsset;
@@ -214,8 +215,15 @@ namespace PsdUiWorkbench.Tests
             var style = new PsdTextStyle("Known", 18, false, 0, new PsdTextColor(1, 1, 1, 1), 0, new PsdTextColor(0, 0, 0, 1));
             var text = new PsdTextSource(11, "A", 10, 25, PsdTextAlignment.Left,
                 new[] { new PsdTextSourceSpan(0, 1, style) });
-            var result = PsdTmpPrefabExporter.Export(Plan(), new Dictionary<int, PsdTextSource> { { 11, text } },
-                new Dictionary<string, TMP_FontAsset> { { "Known", font } }, null, _folder + "/Text.prefab", _ => _sprite);
+            var sources = new Dictionary<int, PsdTextSource> { { 11, text } };
+            var fonts = new Dictionary<string, TMP_FontAsset> { { "Known", font } };
+            using var assets = new PsdGeneratedTextAssets(new PsdGeneratedTextAssetFolders(_folder + "/Fonts", _folder + "/Materials"));
+            string path = _folder + "/Text.prefab";
+            var result = formal
+                ? PsdTmpPrefabExporter.ExportWithGeneratedTextAssets(Plan(), sources, fonts, null, path, _ => _sprite,
+                    PsdTmpRenderingMode.OuterOutline, null, null, null, null, assets, true)
+                : PsdTmpPrefabExporter.Export(Plan(), sources, fonts, null, path, _ => _sprite);
+            assets.Complete();
             var loaded = PrefabUtility.LoadPrefabContents(result.AssetPath);
             try
             {
@@ -226,8 +234,11 @@ namespace PsdUiWorkbench.Tests
                 Assert.That(result.TextLayers, Is.EqualTo(3));
                 Assert.That(result.TextComponents, Is.EqualTo(3));
                 Assert.That(result.ImageCount, Is.Zero);
-                Assert.That(loaded.transform.Find("Content").GetChild(0).name, Is.EqualTo("Slot"));
-                Assert.That(loaded.transform.Find("Content").GetChild(0).gameObject.activeSelf, Is.False);
+                var host = loaded.transform.Find("Content");
+                Assert.That(host, Is.Not.Null);
+                if (formal) Assert.That(((RectTransform)host).anchorMax, Is.EqualTo(Vector2.one));
+                Assert.That(host.GetChild(0).name, Is.EqualTo("Slot"));
+                Assert.That(host.GetChild(0).gameObject.activeSelf, Is.False);
                 Assert.That(AssetDatabase.LoadAssetAtPath<GameObject>(_folder + "/Text Parts/Slot.prefab").GetComponentsInChildren<Canvas>(true), Is.Empty);
             }
             finally { PrefabUtility.UnloadPrefabContents(loaded); }

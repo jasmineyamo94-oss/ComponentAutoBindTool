@@ -26,14 +26,19 @@ namespace PsdUiWorkbench.Core
     {
         public string SnapshotHash { get; }
         public IReadOnlyList<PsdPrefabManifestEntry> Entries { get; }
-        public PsdPrefabManifest(PsdPrefabPlan plan, IEnumerable<PsdPrefabManifestEntry> entries)
-            : this(HashPlan(plan), entries) { }
+        public IReadOnlyList<int> ContentContainerIndices { get; }
+        public PsdPrefabManifest(PsdPrefabPlan plan, IEnumerable<PsdPrefabManifestEntry> entries,
+            IEnumerable<int> contentContainerIndices = null)
+            : this(HashPlan(plan), entries, contentContainerIndices) { }
 
-        public PsdPrefabManifest(string snapshotHash, IEnumerable<PsdPrefabManifestEntry> entries)
+        public PsdPrefabManifest(string snapshotHash, IEnumerable<PsdPrefabManifestEntry> entries,
+            IEnumerable<int> contentContainerIndices = null)
         {
             if (string.IsNullOrWhiteSpace(snapshotHash)) throw new ArgumentException("导出快照哈希不能为空。", nameof(snapshotHash));
             SnapshotHash = snapshotHash;
             Entries = Array.AsReadOnly((entries ?? throw new ArgumentNullException(nameof(entries))).ToArray());
+            // 旧清单没有内容作用域；不能把缺失路径误解为 Prefab 根节点。
+            ContentContainerIndices = contentContainerIndices == null ? null : Array.AsReadOnly(contentContainerIndices.ToArray());
         }
         public static string HashPlan(PsdPrefabPlan plan)
         {

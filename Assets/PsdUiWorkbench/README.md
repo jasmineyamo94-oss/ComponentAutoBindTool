@@ -65,19 +65,27 @@ Core 的 `PsdNode.SourceKind` 表达 `Unknown / Group / Text / NonText`。Infras
 
 ## 导出 UGUI Prefab
 
-点击工具栏“导出 UGUI Prefab”，在 Assets 内选择保存位置。默认目录为 `Assets/PsdUiWorkbench/Exports/`。首版只新建，同名自动生成唯一文件名；取消对话框不创建资源。成功后状态栏显示实际路径、Image 数及跳过原因，并定位 Project 资产，不往当前场景添加对象。
+点击工具栏「导出 UGUI Prefab」。没有可用主 Prefab 或同名目标时新建；否则核对已有目标。若输入、导出产物和可审核内容均未变，工具栏导出按钮旁显示「无改动，未写入」，不弹审核；从图片审核提交触发时，图片窗口也会显示结果。不能确认无改动时打开「差异审核」；未关联的目标须先确认配对，查看差异不写资产。要生成独立版本，请选「另存为副本」，不会覆盖资产或改变审核关联。
 
-输出为自带 Screen Space - Overlay Canvas、CanvasScaler、GraphicRaycaster 的 Prefab，下设固定 PSD 画布尺寸的 Content。CanvasScaler 参考分辨率等于源画布，Match Width Or Height=0.5，参考 PPU=100。Content 与 PSD 节点使用中心锚点和 pivot；图片使用 Simple Image、白色、关闭 preserveAspect/useSpriteMesh/raycastTarget，尺寸按 PSD 原始矩形显式设置。
+「差异审核」显示 Workbench 与当前 Prefab 两棵树。默认「按导出对齐」；只有经历史记录核实的旧包装才补出 `Content` 或合并显示 TMP 包装。「真实层级」用于对照 PSD 和 Prefab 各自的父子关系。点击行内应用按钮，**对面直接显示带「未保存」标记的预览**；只有该列下方的确认按钮会写入。筛选不清空待应用内容；两列按稳定身份联动，不按名称猜配对。预览只展示层级和字段，不是最终画面。
 
-导出包括所有可用 Sprite 和必要分组；具有受支持文本缓存的节点默认转 TMP，其余保留 Image。Content.activeSelf 保存文档开关，节点 activeSelf 保存自身开关，父级关闭不覆盖子级组合。布局边界取完整导入快照，不随显隐变化。未导入或已合并且没有独立 Sprite 的子层跳过，并报告原因。导出基于已应用结果，不包含官方 Inspector 待 Apply 的设置。
+如果旧审核记录与当前 Prefab 完全对不上，窗口保留两棵真实树，只提示「修复配对」，不会把对象编号变化当作节点增删。旧编号和路径可在「对象编号诊断」查看。核对候选路径并逐项确认，歧义项可以在右树手选；只保存勾选项并重置这些项的字段基线，不改 Prefab 或主关联。只有确认是正式新建且已重读核实的产物、且同 GUID 旧版本没有任何仍有效的对象记录，才登记新的导出基线。
+
+正式新导出的根节点自带 Screen Space - Overlay Canvas、CanvasScaler、GraphicRaycaster。顶层图层直接挂到根节点，不自动生成 `Content`；有效图层中真实存在的 `Content` 分组照常导出。CanvasScaler 参考分辨率等于源画布，Match Width Or Height=0.5，参考 PPU=100。布局保留以画布中心为基准的局部坐标。旧 Prefab 不会被自动拆层；历史候选入口保留原结构。
+
+导出包括所有可用 Sprite 和必要分组；具有受支持文本缓存的节点默认转 TMP，其余保留 Image。正式新导出用根节点 `activeSelf` 保存整页显隐，图层自身的 `activeSelf` 分别保存，父级关闭不覆盖子级组合。布局边界取完整导入快照，不随显隐变化。未导入或已合并且没有独立 Sprite 的子层跳过，并报告原因。导出不包含官方 Inspector 待 Apply 的设置。
 
 Core 的 `PsdPrefabPlanner.Build(document, visibility)` 产生不可变计划，负责节点筛选、组边界、局部坐标、绘制顺序和自身显隐；`PsdSession.CaptureVisibility()` 冻结显隐。Infrastructure 的 `PsdPrefabExporter.Export(plan, assetPath, resolveSprite)` 解析并检查持久化 Sprite，在 Preview Scene 内构建和保存，返回路径、数量及诊断。Presentation 只负责路径对话框、冻结输入和显示结果；UI 定时任务仅更新按钮可用状态，不轮询或重建 PSD 数据。
 
-Preview Scene 没有屏幕尺寸，提前激活 Canvas 会导致 Unity 将受驱动根矩形保存为零缩放。本工具先在 inactive 根下构建，保存后仅将持久化 Prefab 根设为 active 并再次保存；Content 仍使用文档自身开关。保存后已验证根缩放为 1，重载后矩形正确。临时对象和 Preview Scene 在成功或失败时都释放。
+Preview Scene 没有屏幕尺寸，提前激活 Canvas 可能导致 Unity 将受驱动根矩形保存为零缩放。工具在 inactive 根下构建，保存后再写入根最终激活状态。临时对象和 Preview Scene 在成功或失败时都释放。
 
 原版和派生 PSDImporter 均可导出，不要求类型已识别。导出不切换 Importer、不写 PSD/.meta 或显隐配置，不生成 PNG 切图；Prefab 的 Sprite/纹理引用依赖源资源和稳定 Sprite ID。后续勾选不会自动修改已导出的 Prefab。
 
-本轮不包含交互组件推断、EventSystem、AutoBind、布局组件、遮罩、屏幕适配和增量覆盖；重名节点保留源名称，首次导出不按名称匹配已有对象。参考分辨率之外的表现由 CanvasScaler 和实际场景决定，不保证任意屏幕比例自动适配。
+- **右 → 左「应用到 Workbench」**：安全单解直接预览；只有需要决策时才显示结构选项，选择后实时更新左树。确认只写当前 PSD 的 Workbench 结构配置，支持 Unity 撤销。受支持的根下零偏移全拉伸容器只作为逻辑分组，不复制锚点；成员须稳定配对、完整保留必要的源分组，不改变画布位置、显隐或绘制顺序。
+- **左 → 右「应用到现有 Prefab」**：可预览名称、自身显隐和可安全验证的同父级位置。尚未配对的普通 PSD 分组，也可预览把同一安全父级下连续且有稳定配对的原节点归入新分组。确认后只新增空 `RectTransform` 分组，不重建成员；保留原对象、组件的 fileID、引用和绘制顺序，通过重读才保存相应配对和基线。歧义、布局驱动和不受支持的嵌套结构不会自动改动。
+- 两列都有预览时，先确认或取消左列；重读后只保留仍有效的右列决定。右列有分组和字段时先确认分组，字段需另行确认；原有写入边界不放宽。
+
+结构接收不导入新图层、删除对象、复制组件或覆盖坐标，不接收布局驱动和嵌套实例。未配对和未解决的独立差异仍保留。若源 PSD 后续改变层级，旧结构会停用，工作台可通过「重做结构审核…」清除过期决定后重新比较；没有自动回写 PSD。PSD 重新导入即可在 Workbench 看到更新；需要重建 PNG 或 TMP 资源时再使用导出。
 
 ## TMP 外描边验证
 
@@ -99,7 +107,7 @@ Preview Scene 没有屏幕尺寸，提前激活 Canvas 会导致 Unity 将受驱
 
 ## 正式 TMP 导出
 
-工具栏「导出 UGUI Prefab」直接选择「独立 PNG（正式导出）」或「直接引用 PSD Sprite（快速调试）」。前者先打开图片审核；后者不生成 PNG、不进入图片审核，Prefab 仍依赖源 PSD。两条路径使用相同的文本渲染规则。
+新建或另存为副本时，选择「独立 PNG（正式导出）」或「直接引用 PSD Sprite（快速调试）」。前者先打开图片审核；后者不生成 PNG、Prefab 仍依赖源 PSD。两条路径使用相同的文本渲染规则。普通导出在图片审核里改过目标目录后，会在保存设置前重新检查；若转到 Prefab 差异审核，不保存这次图片设置，也不生成资源。
 
 按钮旁的「生成并挂载窗口脚本」默认关闭，两条 Prefab 路径共用。开启后确认名称和路径，导出成功才生成并挂载 `View` 与 AutoBind；正式组件绑定仍在 Inspector 完成。同名产物不覆盖，挂载失败保留视觉 Prefab。「仅导出 PNG」不受勾选影响；已有 Prefab 可从 `Tools → UI → 接入已有Prefab` 接入。
 
@@ -109,7 +117,7 @@ Preview Scene 没有屏幕尺寸，提前激活 Canvas 会导致 Unity 将受驱
 
 字体按项目 TTF/OTF 的 PostScript name 匹配，不扫描系统字体。同层有多个字体时选可覆盖整层文本的已有映射；无法建立文本的图层会跳过并报告原因。当前仅支持已验证范围内的 8 位、72 DPI、水平单行点文本及正常混合的单色外描边或居中描边；不支持的效果以图层名和 ID 报告。
 
-[早期 TMP Prefab](<Exports/战斗-主菜单界面_TMP校正 1.prefab>) 和[正式接入记录](Documentation/TMP_EXPORT.md) 仅供历史对照。当前正式导出每个可导出文字层使用一个 `TextMeshProUGUI`，保留字距和基线；字体度量与效果继续按正式规则处理。
+[早期 TMP Prefab](<Exports/战斗-主菜单界面_TMP校正 1.prefab>) 和[正式接入记录](Documentation/TMP_EXPORT.md) 仅供历史对照。符合布局兼容校验的普通单 TMP 图层（包括纯 TMP 绑定前缀）在新导出中直接挂 `TextMeshProUGUI`，不额外套父节点；图层矩形、字距、基线和显隐不因此改变。混合前缀或无法等价合并的排版保留兼容包装。已存在的 Prefab 不自动拆包。
 
 ## 按 PSD 选择描边
 

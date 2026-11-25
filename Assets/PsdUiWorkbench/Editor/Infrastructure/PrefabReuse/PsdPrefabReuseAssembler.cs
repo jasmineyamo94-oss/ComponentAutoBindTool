@@ -15,10 +15,9 @@ namespace PsdUiWorkbench.Infrastructure
         private bool _complete;
         public string Diagnostic { get; private set; } = "";
 
-        public void Assemble(GameObject root, PsdPrefabPlan plan, string output)
+        public void Assemble(PsdPrefabPlan plan, string output, IDictionary<int, RectTransform> transforms)
         {
             if (plan.PrefabReuse.Sources.Count == 0) return;
-            var transforms = Map(root, plan);
             var sources = plan.PrefabReuse.Sources.Values.Where(s => transforms.ContainsKey(s.NodeId)).OrderBy(s => s.Key).ToArray();
             foreach (var source in sources)
             {
@@ -110,18 +109,6 @@ namespace PsdUiWorkbench.Infrastructure
                 if (plan.PrefabReuse.Sources.ContainsKey(current.Value))
                     return 1 + plan.PrefabReuse.References.Count(p => p.Value == current.Value && nodes.ContainsKey(p.Key));
             return 1;
-        }
-
-        private static Dictionary<int, RectTransform> Map(GameObject root, PsdPrefabPlan plan)
-        {
-            var transforms = new Dictionary<int, RectTransform>();
-            var content = root.transform.GetChild(0);
-            foreach (var node in plan.Nodes)
-            {
-                Transform parent = node.ParentId.HasValue ? transforms[node.ParentId.Value] : content;
-                transforms.Add(node.Id, (RectTransform)parent.GetChild(node.SiblingIndex));
-            }
-            return transforms;
         }
     }
 }

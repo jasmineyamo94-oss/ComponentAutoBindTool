@@ -45,6 +45,83 @@ namespace PsdUiWorkbench.Tests
         }
 
         [Test]
+        public void RealBackpackPsdExportsTextOnTheLayerAndKeepsMixedPrefixCompatible()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("TMP 排版需要真实图形设备。");
+            const string guid = "e50fcc91117196040b1e1ed08ca0eaf5";
+            const string parent = "Assets/PsdUiWorkbench/Tests";
+            string leaf = "TmpBackpack_" + Guid.NewGuid().ToString("N");
+            string folder = parent + "/" + leaf;
+            var document = new UnityPsdDocumentSource().Load(guid).Document;
+            Assert.That(document?.Find(3525), Is.Not.Null, "背包 PSD 必须保留用于回归的标题图层。");
+            var names = new PsdNodeNameState(new Dictionary<int, string>
+            {
+                [3525] = "TMTxt_Title",
+                [3291] = "TMTxt_Tf_Value",
+                [3286] = "CloseHint"
+            });
+            var visibility = new PsdVisibilityState(false, new[] { 3286 });
+            var plan = PsdPrefabPlanner.Build(document, visibility, new PsdExportState(), names);
+            AssetDatabase.CreateFolder(parent, leaf);
+            try
+            {
+                var result = PsdTextPrefabExport.ExportWithGeneratedTextAssets(guid, visibility, folder + "/Backpack.prefab",
+                    PsdTmpRenderingMode.OuterOutline, new PsdExportState(), names, new PsdPrefabReuseState(), null, null, null,
+                    new PsdGeneratedTextAssetFolders(folder + "/Fonts", folder + "/Materials"), true);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(result.AssetPath);
+                var content = (RectTransform)prefab.transform.Find("Content");
+                Assert.That(content, Is.Not.Null);
+                Assert.That(prefab.transform.childCount, Is.EqualTo(1));
+                Assert.That(prefab.activeSelf, Is.True);
+                Assert.That(content.gameObject.activeSelf, Is.False);
+                Assert.That(content.anchorMin, Is.EqualTo(Vector2.zero));
+                Assert.That(content.anchorMax, Is.EqualTo(Vector2.one));
+                Assert.That(content.offsetMin, Is.EqualTo(Vector2.zero));
+                Assert.That(content.offsetMax, Is.EqualTo(Vector2.zero));
+                Assert.That(result.Artifact.Manifest.ContentContainerIndices, Is.EqualTo(new[] { 0 }));
+                Assert.That(prefab.GetComponent<UnityEngine.UI.CanvasScaler>().referenceResolution, Is.EqualTo(new Vector2(plan.Width, plan.Height)));
+                Transform FindLayer(int id)
+                {
+                    Transform current = prefab.transform;
+                    var entry = result.Artifact.Manifest.Entries.Single(item => item.LayerId == id);
+                    foreach (int index in entry.ContainerIndices) current = current.GetChild(index);
+                    return current;
+                }
+                foreach (int id in new[] { 3525, 3286 })
+                {
+                    var layer = (RectTransform)FindLayer(id);
+                    var node = plan.Nodes.Single(item => item.Id == id);
+                    var text = layer.GetComponent<TextMeshProUGUI>();
+                    Assert.That(text, Is.Not.Null, node.Name + " 应直接挂 TMP。");
+                    Assert.That(layer.name, Is.EqualTo(node.Name));
+                    Assert.That(layer.childCount, Is.Zero);
+                    Assert.That(layer.gameObject.activeSelf, Is.EqualTo(node.ActiveSelf));
+                    Assert.That(layer.sizeDelta, Is.EqualTo(new Vector2(node.Bounds.Width, node.Bounds.Height)));
+                    Assert.That(Vector2.Distance(layer.anchoredPosition, new Vector2(node.LocalX, node.LocalY)), Is.LessThan(0.0001f));
+                    Assert.That(EditorUtility.IsPersistent(text.font), Is.True);
+                    Assert.That(EditorUtility.IsPersistent(text.fontSharedMaterial), Is.True);
+                }
+                var mixed = FindLayer(3291);
+                Assert.That(mixed.name, Is.EqualTo("TMTxt_Tf_Value"));
+                Assert.That(mixed.GetComponent<TextMeshProUGUI>(), Is.Null);
+                Assert.That(mixed.GetComponentsInChildren<TextMeshProUGUI>(true), Has.Length.EqualTo(1));
+                var preview = EditorSceneManager.NewPreviewScene();
+                try
+                {
+                    var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, preview);
+                    var title = instance.GetComponentsInChildren<TextMeshProUGUI>(true).Single(value => value.name == "TMTxt_Title");
+                    var close = instance.GetComponentsInChildren<TextMeshProUGUI>(true).Single(value => value.name == "CloseHint");
+                    Assert.That(title.gameObject.activeInHierarchy, Is.False);
+                    instance.transform.Find("Content").gameObject.SetActive(true);
+                    Assert.That(title.gameObject.activeInHierarchy, Is.True);
+                    Assert.That(close.gameObject.activeSelf, Is.False);
+                }
+                finally { EditorSceneManager.ClosePreviewScene(preview); }
+            }
+            finally { AssetDatabase.DeleteAsset(folder); }
+        }
+
+        [Test]
         public void CandidateReloadPreservesLayoutVisibilityReferencesWithoutPlaceholders()
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("候选字体构建需要真实图形设备。");

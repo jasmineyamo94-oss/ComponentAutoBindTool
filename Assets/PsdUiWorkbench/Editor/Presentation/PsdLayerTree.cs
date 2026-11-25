@@ -31,9 +31,12 @@ namespace PsdUiWorkbench.Presentation
     [UxmlElement]
     public sealed partial class PsdLayerTree : MultiColumnTreeView
     {
+        private const int NoTreeItemId = -1;
         private PsdSession _session;
         private string _documentName;
         private int _documentRootId;
+        private int? _canvasAliasId;
+        private int _reservedLayerTreeId = NoTreeItemId;
         private readonly Dictionary<int, PsdNamingSuggestion> _suggestions = new Dictionary<int, PsdNamingSuggestion>();
         private readonly Dictionary<int, List<PsdNamingSuggestion>> _subtreeSuggestions = new Dictionary<int, List<PsdNamingSuggestion>>();
         private bool _canDiscard = true;
@@ -51,6 +54,7 @@ namespace PsdUiWorkbench.Presentation
         public event Action NamingApplyAllRequested;
         public event Action NamingDiscardAllRequested;
         public int DocumentRootId => _documentRootId;
+        internal IEnumerable<int> SelectedNodeIds => selectedIds.Select(FromTreeId);
         public event Action<int?, bool> VisibilityChanged;
         public event Action<IReadOnlyList<int>, bool> NodesVisibilityChanged;
         public event Action<IReadOnlyList<int>, bool> NodesExportChanged;
@@ -104,7 +108,7 @@ namespace PsdUiWorkbench.Presentation
                     {
                         if (evt.button != 1 || !(row.userData is int id)) return;
                         Focus();
-                        if (id == _documentRootId || !selectedIds.Contains(id)) SetSelectionById(new[] { id });
+                        if (id == _documentRootId || !selectedIds.Contains(ToTreeId(id))) SelectNodeIds(new[] { id });
                         evt.StopPropagation();
                     }, TrickleDown.TrickleDown);
                     row.AddManipulator(new ContextualMenuManipulator(evt =>
@@ -117,8 +121,8 @@ namespace PsdUiWorkbench.Presentation
                 },
                 bindCell = (element, index) =>
                 {
-                    int id = GetIdForIndex(index);
                     var node = GetItemDataForIndex<PsdNode>(index);
+                    int id = node?.Id ?? _documentRootId;
                     var toggle = element.Q<Toggle>("visibility");
                     element.userData = id;
                     BindNavigationHighlight(element, id);
@@ -127,7 +131,7 @@ namespace PsdUiWorkbench.Presentation
                     toggle.SetValueWithoutNotify(id == _documentRootId ? _session.DocumentVisible : _session.IsNodeEnabled(id));
                     toggle.SetEnabled(id == _documentRootId || _session.CanToggle(id));
                     toggle.tooltip = Describe(id);
-                    element.Q<Label>("name").text = node != null ? _session.GetNodeName(id) : _session.GetDocumentRootName();
+                    element.Q<Label>("name").text = node != null ? _session.GetNodeName(id) : PsdCanvasContentProjection.ContentName;
                     var icon = element.Q<Image>("icon");
                     icon.image = node?.IsGroup == true ? EditorGUIUtility.IconContent("Folder Icon").image : null;
                     icon.style.display = node?.IsGroup == true ? DisplayStyle.Flex : DisplayStyle.None;
@@ -136,8 +140,10 @@ namespace PsdUiWorkbench.Presentation
                     kind.style.display = node == null || node.IsGroup ? DisplayStyle.None : DisplayStyle.Flex;
                     bool visible = node == null ? _session.DocumentVisible : _session.IsEffectivelyVisible(id);
                     element.EnableInClassList("layer-hidden", !visible);
-                    element.tooltip = (node == null ? _session.GetDocumentRootName() + "\nPSD 文件：" + _documentName :
+                    element.tooltip = (node == null ? "PSD 画布\nPSD 文件：" + _documentName :
                         $"{_session.GetNodeName(id)}\nPSD 原名：{node.Name}\n图层 ID：{id}\n源类型：{KindName(node.SourceKind)}") + "\n" + Describe(id);
+                    if (node != null && _session.IsWorkbenchGroup(id))
+                        element.tooltip = $"{_session.GetNodeName(id)}\nWorkbench 设计分组，不是源 PSD 图层。\n" + Describe(id);
                     if (node != null && _session.CapturePrefabReuse().IsReplacedDescendant(_session.Document, id))
                         element.tooltip += "\n" + PsdPrefabReusePresentation.PreviewHint;
                     BindPrefabReuseBadge(element.Q<Button>("prefabReuseBadge"), node?.Id);
@@ -307,7 +313,7 @@ namespace PsdUiWorkbench.Presentation
             BindNamingButton(element, "discardSubtreeNamingSuggestions", id, showSubtree, _canDiscard,
                 "[丢弃子树]", "丢弃此节点及全部后代的待处理命名建议（包括折叠节点），不修改已保存名称。");
             BindNamingButton(element, "pendingNamingBadge", id,
-                id.HasValue && descendantCount > 0 && !IsExpanded(id.Value), true, "待审 " + descendantCount,
+                id.HasValue && descendantCount > 0 && !IsExpanded(ToTreeId(id.Value)), true, "待审 " + descendantCount,
                 $"展开有待处理建议的分支，选中并定位第一条后代建议，打开详情；共 {descendantCount} 条后代建议（不含自身），不应用或丢弃。");
         }
 
@@ -343,7 +349,7 @@ namespace PsdUiWorkbench.Presentation
             int version = _namingVersion;
             _pendingNavigation?.Pause();
             var branches = new HashSet<int> { id };
-            ExpandItem(id);
+            ExpandItem(ToTreeId(id));
             foreach (int descendant in descendants)
             {
                 var path = new Stack<int>();
@@ -353,18 +359,18 @@ namespace PsdUiWorkbench.Presentation
                     path.Push(parent);
                     node = document.Find(parent);
                 }
-                foreach (int branch in path) ExpandItem(branch);
+                foreach (int branch in path) ExpandItem(ToTreeId(branch));
             }
             _pendingNavigation = schedule.Execute(() =>
             {
                 if (version != _namingVersion || panel == null || _session.Document != document) return;
-                var ordered = descendants.Where(candidate => _suggestions.ContainsKey(candidate) && viewController.GetIndexForId(candidate) >= 0)
-                    .OrderBy(viewController.GetIndexForId).ToArray();
+                var ordered = descendants.Where(candidate => _suggestions.ContainsKey(candidate) && NodeIndex(candidate) >= 0)
+                    .OrderBy(NodeIndex).ToArray();
                 if (ordered.Length == 0) return;
                 int first = ordered[0];
-                SetSelectionById(new[] { first });
+                SelectNodeIds(new[] { first });
                 if (version != _namingVersion || _session.Document != document) return;
-                ScrollToItemById(first);
+                ScrollToNode(first);
                 NamingSuggestionRequested?.Invoke(first);
             });
         }
@@ -410,8 +416,6 @@ namespace PsdUiWorkbench.Presentation
                     _session.DocumentVisible ? DropdownMenuAction.Status.Disabled : DropdownMenuAction.Status.Normal);
                 AppendNodeAction(menu, "设为不激活", () => VisibilityChanged?.Invoke(null, false),
                     !_session.DocumentVisible ? DropdownMenuAction.Status.Disabled : DropdownMenuAction.Status.Normal);
-                AppendNodeAction(menu, "重命名根节点…", () => RenameRequested?.Invoke(new[] { id }),
-                    RenameRequested != null ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
                 AppendNodeAction(menu, "AI 命名/分析所选子树", () => AiNamingRequested?.Invoke(new[] { id }, true),
                     AiNamingRequested != null ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
                 AppendNodeAction(menu, "图片资源/命名与九宫格设置…", () => ImageSettingsRequested?.Invoke(new[] { id }),
@@ -422,8 +426,8 @@ namespace PsdUiWorkbench.Presentation
                 return;
             }
             if (_session.Document.Find(id) == null) return;
-            if (!selectedIds.Contains(id)) SetSelectionById(new[] { id });
-            var selected = selectedIds.Where(candidate => _session.Document.Find(candidate) != null).ToArray();
+            if (!selectedIds.Contains(ToTreeId(id))) SelectNodeIds(new[] { id });
+            var selected = SelectedNodeIds.Where(candidate => _session.Document.Find(candidate) != null).ToArray();
             var visibleIds = selected.Where(_session.CanToggle).ToArray();
             var exportIds = selected.Where(_session.CanToggleExport).ToArray();
             AppendNodeAction(menu, "设为激活", () => NodesVisibilityChanged?.Invoke(visibleIds, true),
@@ -536,9 +540,8 @@ namespace PsdUiWorkbench.Presentation
                 RenameRequested == null || _session?.Document == null) return;
             for (var target = evt.target as VisualElement; target != null && target != this; target = target.parent)
                 if (target is TextField || target is TextElement text && text.selection.isSelectable) return;
-            var selected = selectedIds.ToArray();
-            if (selected.Length != 1 || selected[0] != _documentRootId &&
-                _session.Document.Find(selected[0]) == null) return;
+            var selected = SelectedNodeIds.ToArray();
+            if (selected.Length != 1 || selected[0] == _documentRootId || _session.Document.Find(selected[0]) == null) return;
             RenameRequested.Invoke(selected);
             evt.StopPropagation();
             evt.PreventDefault();
@@ -573,31 +576,46 @@ namespace PsdUiWorkbench.Presentation
             return _session.IsHiddenByAncestor(id) ? "受父级隐藏；仍可修改自身开关，父级开启后生效。" : "工作台独立显示开关；不修改官方导入设置。";
         }
 
-        public void SetDocument(PsdSession session, string documentName)
+        // UI Toolkit 用 -1 表示无父级；Workbench 的图层仍保留原始 ID。
+        private int ToTreeId(int id) => id == _canvasAliasId ? _documentRootId : id == NoTreeItemId ? _reservedLayerTreeId : id;
+        private int FromTreeId(int id) => id == _reservedLayerTreeId ? NoTreeItemId : id;
+        private int NodeIndex(int id) => viewController.GetIndexForId(ToTreeId(id));
+        internal void SelectNodeIds(IEnumerable<int> ids) => SetSelectionById(ids.Select(ToTreeId));
+        internal void ScrollToNode(int id) => ScrollToItemById(ToTreeId(id));
+
+        public void SetDocument(PsdSession session, string documentName, int? canvasAliasId = null)
         {
             InvalidatePrefabReuseUi();
             InvalidateNodeNavigation();
             _session = session;
             _documentName = documentName;
             SetNamingSuggestions(null);
+            _canvasAliasId = canvasAliasId;
             var document = session.Document;
             _navigationDocument = document;
+            _reservedLayerTreeId = NoTreeItemId;
             if (document == null)
             {
                 SetRootItems(new List<TreeViewItemData<PsdNode>>());
                 Rebuild();
                 return;
             }
-            var children = document.Nodes.ToLookup(node => node.ParentId);
-            List<TreeViewItemData<PsdNode>> Build(int? parent)
-            {
-                return children[parent].Select(node => new TreeViewItemData<PsdNode>(node.Id, node, Build(node.Id))).ToList();
-            }
             _documentRootId = int.MinValue;
-            while (document.Find(_documentRootId) != null) _documentRootId++;
+            while (_documentRootId == NoTreeItemId || document.Find(_documentRootId) != null) _documentRootId++;
+            if (document.Find(NoTreeItemId) != null)
+            {
+                _reservedLayerTreeId = int.MaxValue;
+                while (_reservedLayerTreeId == _documentRootId || document.Find(_reservedLayerTreeId) != null)
+                    _reservedLayerTreeId--;
+            }
+            var children = document.Nodes.ToLookup(node => node.ParentId);
+            List<TreeViewItemData<PsdNode>> Build(IEnumerable<PsdNode> nodes)
+            {
+                return nodes.Select(node => new TreeViewItemData<PsdNode>(ToTreeId(node.Id), node, Build(children[node.Id]))).ToList();
+            }
             SetRootItems(new List<TreeViewItemData<PsdNode>>
             {
-                new TreeViewItemData<PsdNode>(_documentRootId, null, Build(null))
+                new TreeViewItemData<PsdNode>(_documentRootId, null, Build(PsdCanvasContentProjection.DisplayRoots(document, _canvasAliasId)))
             });
             Rebuild();
             ExpandItem(_documentRootId);

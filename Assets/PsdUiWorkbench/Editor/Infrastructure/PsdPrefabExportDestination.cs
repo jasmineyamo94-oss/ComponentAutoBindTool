@@ -43,7 +43,7 @@ namespace PsdUiWorkbench.Infrastructure
 
         public static string GetDirectory(string root, string interfaceName)
         {
-            AssertLeaf(interfaceName, "工作台根节点名");
+            AssertLeaf(interfaceName, "工作台界面名");
             string path = NormalizeRoot(root) + "/" + interfaceName;
             if (Overlaps(path, PsdGeneratedTextAssetFolders.DefaultFonts) ||
                 Overlaps(path, PsdGeneratedTextAssetFolders.DefaultMaterials))

@@ -28,7 +28,7 @@ MonoBehaviour:
   - Id: 3786
     Name: Background
   - Id: 3789
-    Name: Btn_GiveUpButtonBg
+    Name: GiveUpButtonBg
   - Id: 3790
     Name: GiveUp
   - Id: 3793
@@ -55,5 +55,7 @@ MonoBehaviour:
     Name: UnlockSection
   - Id: 3827
     Name: HangingBoardDecor
+  - Id: 3868
+    Name: Btn_GiveUp
   _usages: []
   _pinnedIds: d60c0000db0c0000e00c0000c50d00001c0e0000cd0e0000ce0e0000d10e0000d20e0000d30e0000da0e0000dc0e0000dd0e0000e40e0000ee0e0000ef0e0000f00e0000f10e0000f20e0000f30e0000

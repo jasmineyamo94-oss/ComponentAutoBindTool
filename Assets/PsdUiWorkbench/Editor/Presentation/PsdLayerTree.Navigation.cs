@@ -56,17 +56,17 @@ namespace PsdUiWorkbench.Presentation
             foreach (int ancestor in ancestors)
             {
                 if (!IsNavigationCurrent(session, document, context, version, navigationPanel)) return false;
-                ExpandItem(ancestor);
+                ExpandItem(ToTreeId(ancestor));
             }
             if (!IsNavigationCurrent(session, document, context, version, navigationPanel)) return false;
             // 主节点放在最后，沿用工作台以最后一个选择作为画布聚焦节点的约定。
-            SetSelectionById(targets.Where(id => id != primary).Concat(new[] { primary }));
+            SelectNodeIds(targets.Where(id => id != primary).Concat(new[] { primary }));
             if (!IsNavigationCurrent(session, document, context, version, navigationPanel)) return true;
-            ScrollToItemById(primary);
+            ScrollToNode(primary);
             _navigationScroll = schedule.Execute(() =>
             {
                 if (IsNavigationCurrent(session, document, context, version, navigationPanel))
-                    ScrollToItemById(primary);
+                    ScrollToNode(primary);
             });
 
             if (highlight)

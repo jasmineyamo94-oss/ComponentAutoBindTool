@@ -60,8 +60,9 @@ namespace PsdUiWorkbench.Core
             Refresh(result.Document);
             return result;
         }
-        public void Refresh(PsdDocumentSnapshot document)
+        public void Refresh(PsdDocumentSnapshot raw, PsdWorkbenchStructureState structure = null)
         {
+            var document = ResolveStructure(raw, structure);
             bool same = Document != null && document != null && Document.AssetGuid == document.AssetGuid;
             // 先读取完整批注快照；读取失败时，文档与已有批注都不切换。
             var annotations = document != null

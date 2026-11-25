@@ -1,0 +1,101 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <ui:Style src="../PsdWorkbenchWindow.uss" />
+    <ui:Style src="PsdPrefabSyncWindow.uss" />
+    <ui:VisualElement class="sync-root">
+        <ui:VisualElement class="sync-header">
+            <ui:Label text="PSD / Prefab 差异审核" class="sync-title" />
+            <ui:VisualElement class="sync-line">
+                <uie:ObjectField name="psdAsset" label="当前 PSD" class="sync-grow" />
+                <uie:ObjectField name="primaryPrefab" label="主 Prefab" class="sync-grow" />
+            </ui:VisualElement>
+            <ui:Label name="primaryPath" class="sync-path" />
+            <ui:VisualElement class="sync-line">
+                <ui:DropdownField name="version" label="审核版本" class="sync-grow" />
+                <ui:Button name="refresh" text="重新读取 / 比较" />
+                <ui:DropdownField name="treeProjection" label="视图" />
+            </ui:VisualElement>
+            <ui:VisualElement name="identityWarning" class="sync-hidden">
+                <ui:VisualElement class="sync-line">
+                    <ui:Label text="旧审核记录与当前 Prefab 对不上，暂不能判断内容差异。" class="sync-note sync-grow" />
+                    <ui:Button name="openPairRepair" text="修复配对" />
+                </ui:VisualElement>
+                <ui:Foldout name="identityDiagnostics" text="对象编号诊断" value="false">
+                    <ui:ScrollView name="identityHistory" class="sync-mapping" />
+                </ui:Foldout>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="reviewBody" class="sync-body">
+            <ui:Foldout name="association" text="关联已有 Prefab / 修复失效配对" class="sync-association" value="false">
+                <ui:Label name="associationHint" class="sync-note" />
+                <ui:VisualElement class="sync-line">
+                    <uie:ObjectField name="candidate" label="候选 Prefab" class="sync-grow" />
+                    <ui:Button name="recommend" text="使用推荐候选" />
+                    <ui:Button name="repair" text="修复当前版本" />
+                    <ui:Button name="suggest" text="读取配对建议（不保存）" />
+                </ui:VisualElement>
+                <ui:Toggle name="makePrimary" label="确认后设为主 Prefab（不会自动替换已有主关联）" />
+                <ui:ScrollView name="mapping" class="sync-mapping" />
+                <ui:VisualElement class="sync-line">
+                    <ui:Button name="discardPairs" text="丢弃草稿" />
+                    <ui:Button name="register" text="保存已勾选配对（不建立基线）" />
+                </ui:VisualElement>
+            </ui:Foldout>
+            <ui:VisualElement class="sync-line">
+                <ui:TextField name="search" label="筛选图层" class="sync-grow" />
+                <ui:DropdownField name="filter" label="字段状态" />
+                <ui:Button name="selectSafe" text="批量预览可安全提交项" class="sync-hidden" />
+            </ui:VisualElement>
+            <ui:VisualElement class="sync-legend">
+                <ui:Label text="仅源侧" class="sync-mark sync-tone-source" />
+                <ui:Label text="仅 Prefab" class="sync-mark sync-tone-prefab" />
+                <ui:Label text="变动 / 结构" class="sync-mark sync-tone-change" />
+                <ui:Label text="冲突" class="sync-mark sync-tone-conflict" />
+                <ui:Label text="未配对 / 无基线" class="sync-mark sync-tone-unpaired" />
+            </ui:VisualElement>
+            <ui:VisualElement class="sync-workspace">
+                <ui:VisualElement name="sourcePane" class="sync-pane">
+                    <ui:Label name="sourceTreeTitle" text="PSD / Workbench 层级" class="sync-pane-title" />
+                    <ui:TreeView name="sourceTree" class="sync-tree" />
+                    <ui:Label name="sourceTreeEmpty" class="sync-tree-empty" />
+                    <ui:ScrollView name="queuedStructures" class="sync-preview-summary sync-hidden" />
+                    <ui:VisualElement name="workbenchDraft" class="sync-line sync-target-actions sync-hidden">
+                        <ui:Button name="clearStructureQueue" text="取消预览" />
+                        <ui:Button name="applyStructure" text="确认应用到 Workbench" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="prefabPane" class="sync-pane sync-pane-prefab">
+                    <ui:Label name="prefabTreeTitle" text="当前 Prefab 层级" class="sync-pane-title" />
+                    <ui:TreeView name="prefabTree" class="sync-tree" />
+                    <ui:Label name="prefabTreeEmpty" class="sync-tree-empty" />
+                    <ui:ScrollView name="queuedFields" class="sync-preview-summary sync-hidden" />
+                    <ui:VisualElement name="prefabDraft" class="sync-line sync-target-actions sync-hidden">
+                        <ui:Button name="clearPrefabPreview" text="取消预览" />
+                        <ui:Button name="apply" text="确认应用到 Prefab" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="detailsPanel" class="sync-detail-panel sync-hidden">
+                <ui:VisualElement class="sync-detail-header">
+                    <ui:Label name="detailTitle" class="sync-detail-title" />
+                    <ui:Button name="closeDetails" text="收起详情" />
+                </ui:VisualElement>
+                <ui:ScrollView name="details" class="sync-details" />
+            </ui:VisualElement>
+            <ui:Foldout name="structurePanel" text="结构详情（只写 Workbench）" value="false" class="sync-hidden">
+                <ui:Label name="structureHint" class="sync-note" />
+                <ui:DropdownField name="structureMode" label="接收方式" />
+                <ui:DropdownField name="structureGroup" label="保留的 PSD 分组" />
+                <ui:ScrollView name="structureMembers" class="sync-structure-members" />
+                <ui:ScrollView name="structureResult" class="sync-structure-result" />
+                <ui:VisualElement class="sync-line">
+                    <ui:Button name="keepStructureLocal" text="取消本项选择" />
+                </ui:VisualElement>
+            </ui:Foldout>
+        </ui:VisualElement>
+        <ui:Label name="message" class="sync-message" />
+        <ui:VisualElement class="sync-actions">
+            <ui:Label name="status" class="sync-status" />
+            <ui:Button name="cancel" text="关闭，不提交选择" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

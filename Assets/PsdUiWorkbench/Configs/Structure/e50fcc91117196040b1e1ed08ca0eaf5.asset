@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: edf883b8e86220c4d898ad5a3457ed15, type: 3}
+  m_Name: e50fcc91117196040b1e1ed08ca0eaf5
+  m_EditorClassIdentifier: PsdUiWorkbench.Infrastructure::PsdUiWorkbench.Infrastructure.PsdWorkbenchStructureConfig
+  _psdGuid: e50fcc91117196040b1e1ed08ca0eaf5
+  _stateJson: '{"RawStamp":"12B4591250A28B8721B9AA40AA8EA519EA7241222D0899CDD626493C21B9F7D8","Groups":[{"Key":"180cfc00fba1ed8ea481758ddf01e83d","Name":"Content","PrefabGuid":"b9e4c7a3d6b49da4d85f7718eefa1d30","FileId":4820462146651600154,"Id":-1}],"Placements":[{"Id":3825,"ParentId":3826,"Order":0,"HasParent":true},{"Id":3824,"ParentId":3826,"Order":1,"HasParent":true},{"Id":3823,"ParentId":3826,"Order":2,"HasParent":true},{"Id":3822,"ParentId":3826,"Order":3,"HasParent":true},{"Id":3826,"ParentId":-1,"Order":4,"HasParent":true},{"Id":3812,"ParentId":3854,"Order":5,"HasParent":true},{"Id":3805,"ParentId":3854,"Order":6,"HasParent":true},{"Id":3804,"ParentId":3854,"Order":7,"HasParent":true},{"Id":3802,"ParentId":3854,"Order":8,"HasParent":true},{"Id":3854,"ParentId":-1,"Order":9,"HasParent":true},{"Id":3790,"ParentId":3868,"Order":10,"HasParent":true},{"Id":3789,"ParentId":3868,"Order":11,"HasParent":true},{"Id":3868,"ParentId":-1,"Order":12,"HasParent":true},{"Id":3795,"ParentId":3866,"Order":13,"HasParent":true},{"Id":3794,"ParentId":3866,"Order":14,"HasParent":true},{"Id":3793,"ParentId":3866,"Order":15,"HasParent":true},{"Id":3866,"ParentId":-1,"Order":16,"HasParent":true},{"Id":3286,"ParentId":-1,"Order":17,"HasParent":true},{"Id":3291,"ParentId":3864,"Order":18,"HasParent":true},{"Id":3296,"ParentId":3864,"Order":19,"HasParent":true},{"Id":3864,"ParentId":-1,"Order":20,"HasParent":true},{"Id":3525,"ParentId":-1,"Order":21,"HasParent":true},{"Id":3612,"ParentId":-1,"Order":22,"HasParent":true},{"Id":3827,"ParentId":-1,"Order":23,"HasParent":true},{"Id":-1,"ParentId":0,"Order":24,"HasParent":false},{"Id":3786,"ParentId":0,"Order":25,"HasParent":false}],"Receipts":[]}'

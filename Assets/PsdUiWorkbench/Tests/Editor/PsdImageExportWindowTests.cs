@@ -63,6 +63,28 @@ namespace PsdUiWorkbench.Tests
         }
 
         [Test]
+        public void UnchangedPrefabRedirectShowsNoWriteWithoutSavingImageDraft()
+        {
+            var plan = Plan();
+            int redirects = 0;
+            var open = typeof(PsdImageExportWindow).GetMethod("OpenForSelection",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            _window = (PsdImageExportWindow)open.Invoke(null, new object[]
+            {
+                plan, new PsdImageExportOptions { Deduplicate = false },
+                (Action<PsdImageExportOptions>)(_ => Assert.Fail("没有改动时不应导出")),
+                (Func<bool>)(() => true), null, null, null, null,
+                (Func<PsdImageExportOptions, bool>)(_ => { redirects++; return true; }),
+                (Func<string>)(() => "无改动，未写入")
+            });
+            _window.CreateGUI();
+            Assert.That(_window.Submit(), Is.False);
+            Assert.That(redirects, Is.EqualTo(1));
+            Assert.That(_window.rootVisualElement.Q<Label>("windowError").text, Is.EqualTo("无改动，未写入"));
+            Assert.That(AssetDatabase.LoadMainAssetAtPath(PsdImageSettingsRepository.GetConfigPath(_guid)), Is.Null);
+        }
+
+        [Test]
         public void UnknownAndInvalidNamesStayVisibleAndCannotExport()
         {
             int exports = 0;
