@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using PsdUiWorkbench.Core;
 using PsdUiWorkbench.Infrastructure;
@@ -14,12 +15,62 @@ namespace PsdUiWorkbench.Presentation
 
         private void AddImageExportMenu(GenericMenu menu, Func<bool> isCurrent)
         {
-            AddPrefabExportSourceMenu(menu, "", isCurrent);
-            AddPrefabExportSourceMenu(menu, "另存为副本/", isCurrent, saveCopy: true);
+            if (CanExport) AddPrefabExportSourceMenu(menu, "另存为副本/", isCurrent, saveCopy: true);
+            else menu.AddDisabledItem(new GUIContent("另存为副本"));
             AddLinkedPrefabRename(menu, isCurrent);
-            menu.AddItem(new GUIContent("图片资源/设置、命名与仅导出 PNG…"), false,
-                () => OpenPrefabExportSource(true, isCurrent, imagesOnly: true));
+            var images = new GUIContent("图片资源/设置、命名与仅导出 PNG…");
+            if (CanExport) menu.AddItem(images, false, () => OpenPrefabExportSource(true, isCurrent, imagesOnly: true));
+            else menu.AddDisabledItem(images);
+            var migrate = new GUIContent("图片资源/切换主 Prefab 图片到 PNG…");
+            if (_prefabEntry.Action == PrefabEntryAction.Review && CanOpenPrefabReview)
+                menu.AddItem(migrate, false, () => OpenPrefabSpriteMigration(isCurrent));
+            else menu.AddDisabledItem(migrate);
             menu.AddItem(new GUIContent("图片资源/检查未完成事务…"), false, ShowImageRecoveryMenu);
+        }
+
+        private void OpenPrefabSpriteMigration(Func<bool> menuIsCurrent)
+        {
+            if (!menuIsCurrent() || !CanOpenPrefabReview || !HasCurrentReviewSource()) return;
+            try
+            {
+                string guid = _assetGuid;
+                var sync = PsdPrefabSyncRepository.Load(guid);
+                try
+                {
+                    string main = sync.PrimaryPrefabGuid;
+                    var version = sync.Versions.SingleOrDefault(item => item.PrefabGuid == main);
+                    string path = string.IsNullOrEmpty(main) ? null : AssetDatabase.GUIDToAssetPath(main);
+                    if (version == null || string.IsNullOrEmpty(path) || !File.Exists(path))
+                        throw new InvalidOperationException("主 Prefab 未关联或资源缺失，请先完成关联。");
+                    string configPath = PsdPrefabSyncRepository.GetConfigPath(guid);
+                    var configAsset = AssetDatabase.LoadAssetAtPath<PsdPrefabSyncConfig>(configPath);
+                    if (configAsset == null || EditorUtility.IsDirty(configAsset))
+                        throw new InvalidOperationException("配对配置有未保存的修改，请处理后再预览。");
+                    byte[] config = File.ReadAllBytes(configPath), configMeta = File.ReadAllBytes(configPath + ".meta");
+                    var raw = _session.RawDocument;
+                    var plan = PlanForVersion(BuildPrefabSyncPlan(), version);
+                    var options = PsdImageExportSettings.instance.Capture(guid);
+                    var current = CaptureImageExportCurrent(trackSettings: true);
+                    bool StillCurrent() => current() && HasCurrentReviewSource() && configAsset != null &&
+                        !EditorUtility.IsDirty(configAsset) && AssetDatabase.GUIDToAssetPath(main) == path &&
+                        File.Exists(configPath) && File.Exists(configPath + ".meta") &&
+                        config.SequenceEqual(File.ReadAllBytes(configPath)) && configMeta.SequenceEqual(File.ReadAllBytes(configPath + ".meta"));
+                    // 固定当前入口与配对，只在明确「重新预览」时读取更新后的上下文。
+                    var source = _source;
+                    PsdPrefabSpriteMigration.Preview Inspect() => PsdPrefabSpriteMigration.Inspect(raw, plan, version, path, options, source.Resolve);
+                    var preview = Inspect();
+                    PsdPrefabSpriteMigrationWindow.Open(preview, selection =>
+                        RunImageExport(cancel => PsdPrefabSpriteMigration.Apply(preview, selection, Inspect, plan, options,
+                            source.Resolve, StillCurrent, cancel)),
+                        () => OpenPrefabSpriteMigration(() => _assetGuid == guid),
+                        () => OpenPrefabExportSource(true, () => _assetGuid == guid && StillCurrent(), imagesOnly: true));
+                }
+                finally { DestroyImmediate(sync); }
+            }
+            catch (Exception exception)
+            {
+                EditorUtility.DisplayDialog("无法预览图片引用切换", exception.Message, "关闭");
+            }
         }
 
         private void AddLinkedPrefabRename(GenericMenu menu, Func<bool> isCurrent)
@@ -60,13 +111,54 @@ namespace PsdUiWorkbench.Presentation
             });
         }
 
+        private void ShowPrimaryRebuildMenu(string missingGuid, string path)
+        {
+            var current = CaptureImageExportCurrent(false);
+            var menu = new GenericMenu();
+            void Start(bool usePng)
+            {
+                try
+                {
+                    RebuildPrimary(usePng, missingGuid, path, current, message =>
+                        EditorUtility.DisplayDialog("重新生成主 Prefab", message,
+                            usePng ? "继续核对 PNG 设置" : "生成并设为主", "取消"));
+                }
+                catch (OperationCanceledException exception) { _status.text = exception.Message; }
+                catch (Exception exception) { _status.text = "重新生成未完成：" + exception.Message; }
+            }
+            menu.AddItem(new GUIContent("独立 PNG（正式导出）"), false, () => Start(true));
+            menu.AddItem(new GUIContent("直接引用 PSD Sprite（快速调试）"), false, () => Start(false));
+            menu.ShowAsContext();
+        }
+
+        private void RebuildPrimary(bool usePng, string missingGuid, string path, Func<bool> isCurrent, Func<string, bool> confirm)
+        {
+            if (!isCurrent() || !CanExport || !HasCurrentReviewSource())
+                throw new InvalidOperationException("工作台已变化，请重新打开重建入口。");
+            var rebuild = PsdPrefabSyncRepository.PrimaryRebuild.Capture(_assetGuid, missingGuid);
+            RequireRebuildTarget(rebuild, path);
+            const PsdTmpRenderingMode mode = PsdTmpRenderingMode.OuterOutline;
+            var context = BuildExportContext(mode, null, null, false, rebuild);
+            PsdGeneratedTextAssets.RequireExactOutput(context.Plan, path);
+            string message = $"目标：{path}\n图片来源：{(usePng ? "独立 PNG" : "直接引用 PSD Sprite")}\n\n" +
+                "从当前 Workbench 创建新的视觉 Prefab，核实后登记为主，旧记录保留在历史。\n" +
+                "不会恢复旧 Prefab 的手工组件，也不会修复引用旧 GUID 的资产。";
+            if (!confirm(message)) return;
+            context.EnsureCurrent();
+            RequireRebuildTarget(rebuild, path);
+            if (usePng)
+                OpenImageExportSettingsForIntent(mode, false, null, null, false, rebuild: rebuild, rebuildPath: path);
+            else
+                context.ExportPrefab(path);
+        }
+
         private void AddPrefabExportSourceMenu(GenericMenu menu, string prefix, Func<bool> isCurrent,
-            IPsdPrefabExportExtension extension = null, bool saveCopy = false)
+            IPsdPrefabExportExtension extension = null, bool saveCopy = false, bool createOnly = false)
         {
             menu.AddItem(new GUIContent(prefix + "独立 PNG（正式导出）"), false,
-                () => OpenPrefabExportSourceWithIntent(true, isCurrent, extension, false, saveCopy));
+                () => OpenPrefabExportSourceWithIntent(true, isCurrent, extension, false, saveCopy, createOnly));
             menu.AddItem(new GUIContent(prefix + "直接引用 PSD Sprite（快速调试）"), false,
-                () => OpenPrefabExportSourceWithIntent(false, isCurrent, extension, false, saveCopy));
+                () => OpenPrefabExportSourceWithIntent(false, isCurrent, extension, false, saveCopy, createOnly));
         }
 
         private void OpenPrefabExportSource(bool usePng, Func<bool> isCurrent,
@@ -74,7 +166,7 @@ namespace PsdUiWorkbench.Presentation
             => OpenPrefabExportSourceWithIntent(usePng, isCurrent, extension, imagesOnly, false);
 
         private void OpenPrefabExportSourceWithIntent(bool usePng, Func<bool> isCurrent,
-            IPsdPrefabExportExtension extension, bool imagesOnly, bool saveCopy)
+            IPsdPrefabExportExtension extension, bool imagesOnly, bool saveCopy, bool createOnly = false)
         {
             try
             {
@@ -89,12 +181,13 @@ namespace PsdUiWorkbench.Presentation
                     var settings = PsdImageExportSettings.instance;
                     var requested = usePng ? settings.Capture(_assetGuid) : null;
                     if (requested != null) requested.UsePng = true;
-                    if (TryReviewExistingPrefab(() => GetSuggestedPrefabPath(settings.PrefabRoot), requested,
+                    if (createOnly) RequireNewPrefabTarget(SuggestedPrimaryPath);
+                    else if (TryReviewExistingPrefab(SuggestedPrimaryPath, requested,
                         PsdTmpRenderingMode.OuterOutline, extension != null)) return;
                 }
                 if (usePng)
                 {
-                    OpenImageExportSettingsForIntent(PsdTmpRenderingMode.OuterOutline, imagesOnly, null, extension, saveCopy);
+                    OpenImageExportSettingsForIntent(PsdTmpRenderingMode.OuterOutline, imagesOnly, null, extension, saveCopy, createOnly);
                     return;
                 }
                 // 快速调试只读取已保存的 Prefab 根目录，不读取或写入图片审核设置。
@@ -111,28 +204,48 @@ namespace PsdUiWorkbench.Presentation
             => OpenImageExportSettingsForIntent(renderingMode, imagesOnly, scope, extension, false);
 
         private void OpenImageExportSettingsForIntent(PsdTmpRenderingMode renderingMode, bool imagesOnly,
-            IReadOnlyList<int> scope, IPsdPrefabExportExtension extension, bool saveCopy)
+            IReadOnlyList<int> scope, IPsdPrefabExportExtension extension, bool saveCopy, bool createOnly = false,
+            PsdPrefabSyncRepository.PrimaryRebuild rebuild = null, string rebuildPath = null)
         {
             if (!CanExport) return;
             try
             {
                 var current = CaptureImageExportCurrent(false);
                 var exportScope = scope?.ToArray();
-                var plan = PsdPrefabPlanner.Build(_session.Document, _session.CaptureVisibility(), _session.CaptureExport(),
-                    _session.CaptureNames(), prefabReuse: _session.CapturePrefabReuse());
+                var plan = BuildWorkbenchPrefabPlan(_session.Document);
+                if (rebuild != null) plan = ProjectForRebuild(plan, rebuild, ActiveStructure, _session.Document, out _);
                 var imageIds = ScopeImageIds(plan, exportScope);
                 // Capture 返回独立草稿；菜单来源优先于已保存的来源，不在此持久化。
                 var options = PsdImageExportSettings.instance.Capture(_assetGuid);
                 options.UsePng = true;
-                bool ReviewInstead(PsdImageExportOptions accepted) =>
-                    !imagesOnly && !saveCopy && UsesWorkbenchDestination(extension) &&
-                    TryReviewExistingPrefab(() => GetSuggestedPrefabPath(accepted.PrefabRoot), accepted, renderingMode, extension != null);
+                bool ReviewInstead(PsdImageExportOptions accepted)
+                {
+                    if (rebuild != null)
+                    {
+                        RequireRebuildTarget(rebuild, rebuildPath);
+                        if (!string.Equals(GetSuggestedPrefabPath(accepted.PrefabRoot), rebuildPath, StringComparison.Ordinal))
+                            throw new InvalidOperationException("本次已确认重建目标；如需改变路径，请先保存设置后重新打开重建。");
+                        PsdGeneratedTextAssets.RequireExactOutput(plan, rebuildPath);
+                        return false;
+                    }
+                    if (imagesOnly || saveCopy || !UsesWorkbenchDestination(extension)) return false;
+                    if (!createOnly) return TryReviewExistingPrefab(() => GetSuggestedPrefabPath(accepted.PrefabRoot),
+                        accepted, renderingMode, extension != null);
+                    RequireNewPrefabTarget(SuggestedPrimaryPath);
+                    RequireNewPrefabTarget(() => GetSuggestedPrefabPath(accepted.PrefabRoot));
+                    return false;
+                }
                 PsdImageExportWindow.OpenForSelection(plan, options, accepted =>
                 {
                     if (!current()) throw new InvalidOperationException("PSD 或节点配置已变化，请重新打开图片资源设置。");
                     if (imagesOnly)
                     {
                         ExportPngImages(accepted, exportScope);
+                        return;
+                    }
+                    if (rebuild != null)
+                    {
+                        BuildExportContext(renderingMode, accepted, null, false, rebuild).ExportPrefab(rebuildPath);
                         return;
                     }
                     var context = CreateExportContext(renderingMode, accepted, extension, saveCopy);
@@ -196,8 +309,7 @@ namespace PsdUiWorkbench.Presentation
             var source = new UnityPsdDocumentSource();
             var loaded = source.Load(_assetGuid);
             if (loaded.Document == null) throw new InvalidOperationException(loaded.Diagnostic);
-            var plan = PsdPrefabPlanner.Build(PsdWorkbenchStructurePlanner.Project(loaded.Document, ActiveStructure), _session.CaptureVisibility(), _session.CaptureExport(),
-                _session.CaptureNames(), prefabReuse: _session.CapturePrefabReuse());
+            var plan = BuildWorkbenchPrefabPlan(PsdWorkbenchStructurePlanner.Project(loaded.Document, ActiveStructure));
             var ids = ScopeImageIds(plan, scope);
             if (ids.Count == 0) throw new InvalidOperationException("所选范围没有独立图片；文字、不导出和预制体引用内容均不生成散图。");
             string summary = RunImageExport(cancel =>
@@ -217,8 +329,7 @@ namespace PsdUiWorkbench.Presentation
             var source = new UnityPsdDocumentSource();
             var loaded = source.Load(_assetGuid);
             if (loaded.Document == null) throw new InvalidOperationException(loaded.Diagnostic);
-            var plan = PsdPrefabPlanner.Build(PsdWorkbenchStructurePlanner.Project(loaded.Document, ActiveStructure), _session.CaptureVisibility(), _session.CaptureExport(),
-                _session.CaptureNames(), prefabReuse: _session.CapturePrefabReuse());
+            var plan = BuildWorkbenchPrefabPlan(PsdWorkbenchStructurePlanner.Project(loaded.Document, ActiveStructure));
             var result = RunImageExport(cancel => PsdPrefabExporter.Export(plan, assetPath, source.Resolve,
                 imageOptions, current, cancel));
             _status.text = $"已导出 {result.AssetPath} · {result.ImageCount} 个 Image。\n" + result.Diagnostic;
@@ -244,7 +355,7 @@ namespace PsdUiWorkbench.Presentation
         {
             var session = _session;
             var document = session.Document;
-            long version = session.ContextVersion;
+            long version = session.PrefabInputVersion;
             long windowVersion = _exportContextVersion;
             string guid = _assetGuid;
             string path = AssetDatabase.GUIDToAssetPath(guid);
@@ -252,7 +363,7 @@ namespace PsdUiWorkbench.Presentation
             var settings = trackSettings ? PsdImageExportSettings.instance.Capture(guid) : null;
             return () =>
             {
-                if (this == null || _session != session || session.Document != document || session.ContextVersion != version ||
+                if (this == null || _session != session || session.Document != document || session.PrefabInputVersion != version ||
                     _exportContextVersion != windowVersion || _assetGuid != guid || _refreshQueued ||
                     StructureProblem != null || !HasCurrentStructureFile() ||
                     EditorApplication.isCompiling || AssetDatabase.GUIDToAssetPath(guid) != path ||

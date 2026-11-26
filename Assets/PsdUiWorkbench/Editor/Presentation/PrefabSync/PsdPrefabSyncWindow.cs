@@ -24,6 +24,7 @@ namespace PsdUiWorkbench.Presentation
         private PsdWorkbenchWindow _owner;
         private string _psdGuid, _versionGuid, _prefabPath, _recommendation;
         private string _exportTargetPath;
+        private bool _openAssociationOnCreate;
         private Func<PsdDocumentSnapshot> _document;
         private Func<PsdPrefabPlan> _plan;
         private Func<string> _legacySuggestion;
@@ -83,6 +84,8 @@ namespace PsdUiWorkbench.Presentation
             public readonly List<int> Groups = new List<int>();
         }
         private bool _lostAllPairs;
+        private IReadOnlyList<PsdSyncEntry> _missingPairs = Array.Empty<PsdSyncEntry>();
+        private bool _repairLostPairsOnly;
         private int _prefabTopologyCount;
         private string _canvasContentIssue;
         private CompareTree _sourceTree, _prefabTree, _focusedTree;
@@ -126,7 +129,7 @@ namespace PsdUiWorkbench.Presentation
             window._legacySuggestion = legacySuggestion;
             window._isCurrent = isCurrent;
             window._onAssociationChanged = onAssociationChanged;
-            window.titleContent = new GUIContent("PSD / Prefab 审核");
+            window.titleContent = new GUIContent("审核主 Prefab");
             window.minSize = new Vector2(840, 650);
             window.Show();
             return window;
@@ -144,6 +147,33 @@ namespace PsdUiWorkbench.Presentation
             _exportTargetPath = path;
             Q<ObjectField>("candidate")?.SetValueWithoutNotify(AssetDatabase.LoadAssetAtPath<GameObject>(path));
             RefreshComparison();
+        }
+
+        internal void OpenAssociation(string path)
+        {
+            if (!string.IsNullOrEmpty(path)) SelectExportTarget(path);
+            else if (!string.IsNullOrEmpty(_prefabPath) && !IsPrefab(_prefabPath))
+            {
+                _exportTargetPath = null;
+                RefreshComparison();
+            }
+            ShowAssociation(false);
+        }
+
+        private void ShowAssociation(bool repairOnly)
+        {
+            _repairLostPairsOnly = repairOnly;
+            var panel = Q<Foldout>("association");
+            if (panel == null) { _openAssociationOnCreate = true; return; }
+            panel.RemoveFromClassList("sync-hidden");
+            panel.value = true;
+            CloseDetails();
+        }
+
+        private void OpenPairRepair()
+        {
+            ShowAssociation(true);
+            ReadCandidate(_prefabPath);
         }
 
         public void CreateGUI()
@@ -169,12 +199,10 @@ namespace PsdUiWorkbench.Presentation
             Q<Button>("refresh").clicked += RefreshComparison;
             Q<Button>("recommend").clicked += UseRecommendation;
             Q<Button>("suggest").clicked += SuggestMapping;
-            Q<Button>("repair").clicked += () => ReadCandidate(_prefabPath);
-            Q<Button>("openPairRepair").clicked += () =>
-            {
-                Q<Foldout>("association").value = true;
-                ReadCandidate(_prefabPath);
-            };
+            Q<Toggle>("makePrimary").RegisterValueChangedCallback(_ => UpdateActions());
+            Q<Button>("openAssociation").clicked += () => ShowAssociation(false);
+            Q<Button>("repair").clicked += OpenPairRepair;
+            Q<Button>("openPairRepair").clicked += OpenPairRepair;
             Q<Button>("register").clicked += () => RegisterMapping(message =>
                 EditorUtility.DisplayDialog("确认保存配对", message, "保存配对", "取消"));
             Q<Button>("discardPairs").clicked += () =>
@@ -242,12 +270,16 @@ namespace PsdUiWorkbench.Presentation
             {
                 if (_binding) return;
                 int index = Q<DropdownField>("version").choices.IndexOf(evt.newValue);
-                _exportTargetPath = null;
-                if (index >= 0 && index < _versionGuids.Count) _versionGuid = _versionGuids[index];
-                RefreshComparison();
+                if (index < 0 || index >= _versionGuids.Count) return;
+                SelectVersion(_versionGuids[index]);
             });
             _poll = rootVisualElement.schedule.Execute(CheckFreshness).Every(900);
             RefreshComparison();
+            if (_openAssociationOnCreate)
+            {
+                ShowAssociation(false);
+                _openAssociationOnCreate = false;
+            }
         }
 
 
@@ -308,6 +340,8 @@ namespace PsdUiWorkbench.Presentation
             _differences = Array.Empty<PsdSyncDifference>();
             _hierarchy = null;
             _lostAllPairs = false;
+            _missingPairs = Array.Empty<PsdSyncEntry>();
+            _repairLostPairsOnly = false;
             _prefabTopologyCount = 0;
             _canvasContentIssue = null;
             _sourceTree.Roots = _prefabTree.Roots = Array.Empty<CompareNode>();
@@ -329,7 +363,7 @@ namespace PsdUiWorkbench.Presentation
                 BindHeader();
                 var version = FindVersion(_config, _versionGuid);
                 _prefabPath = version == null ? "" : AssetDatabase.GUIDToAssetPath(version.PrefabGuid);
-                if (IsPrefab(_prefabPath))
+                if (version != null && IsAvailableVersion(version))
                 {
                     if (fromOwner) _currentPlan = _owner.PlanForVersion(_currentPlan, version);
                     _token = ReviewToken.Capture(this, _prefabPath);
@@ -340,6 +374,11 @@ namespace PsdUiWorkbench.Presentation
                     var hierarchy = PsdPrefabSyncSnapshotReader.ReadHierarchy(_current);
                     if (!_token.Matches(this, true, true)) throw new InvalidOperationException("比较期间文件或工作台发生变化，请重新读取。");
                     _lostAllPairs = PsdPrefabSyncSnapshotReader.HasLostAllPairs(_current);
+                    // 复用本次比较快照，只提示已登记的持久配对；未配对源节点不是身份失效。
+                    var registered = mappings.Where(entry => entry.FileId != 0)
+                        .Select(entry => (entry.LayerId, entry.FileId)).ToHashSet();
+                    _missingPairs = _current.Where(entry => entry.FileId != 0 && entry.Prefab == null &&
+                        registered.Contains((entry.LayerId, entry.FileId))).ToArray();
                     if (!_lostAllPairs) _differences = PsdPrefabSyncSnapshotReader.CompareWithStructure(version, _current, _structure, hierarchy, _effective);
                     _hierarchy = hierarchy;
                     if (!_lostAllPairs)
@@ -360,15 +399,16 @@ namespace PsdUiWorkbench.Presentation
                     SetMessage(_lostAllPairs ? "" : _differences.All(row => row.Status == PsdSyncStatus.Consistent) &&
                         _prefabTopologyCount == 0 && _canvasContentIssue == null
                         ? ""
-                        : "在差异行选择应用方向，先看对面预览，再在目标列确认。", false);
+                        : "先在节点行预览，再在目标列确认；预览不写入。", false);
                 }
                 else
                 {
-                    SetMessage(string.IsNullOrEmpty(_exportTargetPath)
-                        ? "尚无可读取的已登记 Prefab 版本。请展开关联区，先预览建议，再明确确认关联。关联不接受现状为基线。"
-                        : "导出目标已存在但尚未关联：" + _exportTargetPath +
-                          "\n请读取配对建议并确认，不会自动改绑或建立基线。", false);
-                    Q<Foldout>("association").value = true;
+                    SetMessage(version != null
+                        ? "当前审核记录的 Prefab 已缺失；未切换到其他版本。可从高级入口重新关联或明确选择其他可用记录。"
+                        : string.IsNullOrEmpty(_exportTargetPath)
+                            ? "尚无可读取的已登记主 Prefab。请从高级入口明确打开关联，先预览建议，再确认；不会自动建立基线。"
+                            : "发现尚未关联的 Prefab：" + _exportTargetPath +
+                              "\n请从高级入口打开关联并确认配对，不会自动改绑或建立基线。", false);
                 }
                 RenderIdentityWarning(version);
             }
@@ -387,13 +427,16 @@ namespace PsdUiWorkbench.Presentation
         private void RenderIdentityWarning(PsdPrefabSyncVersion version)
         {
             var warning = Q<VisualElement>("identityWarning");
-            warning.EnableInClassList("sync-hidden", !_lostAllPairs || version == null);
+            warning.EnableInClassList("sync-hidden", _missingPairs.Count == 0 || version == null);
             Q<Foldout>("identityDiagnostics").value = false;
             var history = Q<ScrollView>("identityHistory");
             history.Clear();
-            if (!_lostAllPairs || version == null) return;
+            Q<Label>("identityWarningText").text = _lostAllPairs
+                ? "旧审核记录与当前 Prefab 对不上，暂不能判断内容差异。"
+                : $"有 {_missingPairs.Count} 项原配对对象已找不到；可修复失效项，其他项目仍可审核。";
+            if (_missingPairs.Count == 0 || version == null) return;
             var paths = version.ObjectsAtExport.Where(item => item != null).ToLookup(item => item.FileId);
-            foreach (var pair in version.Entries.Where(entry => entry.FileId != 0))
+            foreach (var pair in _missingPairs)
             {
                 string path = paths[pair.FileId].FirstOrDefault()?.HierarchyPath;
                 var label = new Label($"图层 {pair.LayerId} · 旧 fileID {pair.FileId}" + (string.IsNullOrEmpty(path) ? "" : " · " + path));
@@ -413,19 +456,18 @@ namespace PsdUiWorkbench.Presentation
         {
             Q<ObjectField>("psdAsset").SetValueWithoutNotify(AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GUIDToAssetPath(_psdGuid)));
             string primaryPath = AssetDatabase.GUIDToAssetPath(_config?.PrimaryPrefabGuid ?? "");
-            Q<ObjectField>("primaryPrefab").SetValueWithoutNotify(AssetDatabase.LoadAssetAtPath<GameObject>(primaryPath));
             bool primaryMapped = FindVersion(_config, _config?.PrimaryPrefabGuid) != null;
             Q<Label>("primaryPath").text = IsPrefab(primaryPath)
-                ? primaryPath + (primaryMapped ? "" : "（尚未登记审核映射）")
+                ? "主 Prefab：" + primaryPath + (primaryMapped ? "" : "（尚未登记审核映射）")
                 : "主 Prefab 未登记或资源已缺失（不会自动改绑）";
             if (!IsPrefab(_recommendation) && IsPrefab(primaryPath)) _recommendation = primaryPath;
-            if (!IsPrefab(primaryPath) || !primaryMapped) Q<Foldout>("association").value = true;
             var versions = (_config?.Versions ?? new List<PsdPrefabSyncVersion>()).Where(v => v != null).ToList();
+            var available = versions.Where(IsAvailableVersion).ToList();
             _versionGuids.Clear();
-            _versionGuids.AddRange(versions.Select(v => v.PrefabGuid));
+            _versionGuids.AddRange(available.Select(v => v.PrefabGuid));
             if (!string.IsNullOrEmpty(_exportTargetPath))
             {
-                string targetGuid = AssetDatabase.AssetPathToGUID(_exportTargetPath);
+                string targetGuid = AssetDatabase.AssetPathToGUID(_exportTargetPath, AssetPathToGUIDOptions.OnlyExistingAssets);
                 _versionGuid = _versionGuids.FirstOrDefault(guid => SameGuid(guid, targetGuid));
                 if (_versionGuid != null) _exportTargetPath = null;
                 else
@@ -436,23 +478,68 @@ namespace PsdUiWorkbench.Presentation
                         candidate.SetValueWithoutNotify(AssetDatabase.LoadAssetAtPath<GameObject>(_exportTargetPath));
                 }
             }
-            else if (!_versionGuids.Any(guid => SameGuid(guid, _versionGuid)))
-                _versionGuid = _versionGuids.FirstOrDefault(guid => SameGuid(guid, _config?.PrimaryPrefabGuid)) ?? _versionGuids.FirstOrDefault();
-            else _versionGuid = _versionGuids.First(guid => SameGuid(guid, _versionGuid));
+            else if (string.IsNullOrEmpty(_versionGuid))
+                _versionGuid = _config?.PrimaryPrefabGuid;
+            // 主关联或当前记录缺失时保留其身份，绝不借可用列表顺序隐式回退。
+            string selectedPath = AssetDatabase.GUIDToAssetPath(_versionGuid ?? "");
+            bool selectedAvailable = available.Any(version => SameGuid(version.PrefabGuid, _versionGuid));
+            Q<ObjectField>("primaryPrefab").SetValueWithoutNotify(selectedAvailable
+                ? AssetDatabase.LoadAssetAtPath<GameObject>(selectedPath) : null);
+            Q<ObjectField>("primaryPrefab").tooltip = selectedAvailable ? selectedPath : "当前记录不可读取；未自动切换。";
+            string LabelFor(PsdPrefabSyncVersion version) =>
+                (SameGuid(version.PrefabGuid, _config?.PrimaryPrefabGuid) ? "主 · " : "版本 · ") +
+                AssetDatabase.GUIDToAssetPath(version.PrefabGuid);
             var field = Q<DropdownField>("version");
-            var labels = versions.Select(v =>
-            {
-                string path = AssetDatabase.GUIDToAssetPath(v.PrefabGuid);
-                return (SameGuid(v.PrefabGuid, _config?.PrimaryPrefabGuid) ? "主 · " : "版本 · ")
-                    + (string.IsNullOrEmpty(path) ? "缺失：" + v.PrefabGuid : path);
-            }).ToList();
+            var labels = available.Select(LabelFor).ToList();
             _binding = true;
             field.choices = labels;
-            field.SetValueWithoutNotify(_versionGuids.IndexOf(_versionGuid) >= 0 ? labels[_versionGuids.IndexOf(_versionGuid)] : "无已登记版本");
+            field.SetValueWithoutNotify(selectedAvailable ? labels[_versionGuids.FindIndex(guid => SameGuid(guid, _versionGuid))]
+                : "当前记录不可读取（未切换）");
+            field.EnableInClassList("sync-hidden", available.Count <= 1);
             _binding = false;
+            var history = Q<ScrollView>("versionHistory");
+            history.Clear();
+            foreach (var version in versions)
+            {
+                if (IsAvailableVersion(version))
+                {
+                    string guid = version.PrefabGuid;
+                    var button = new Button(() => SelectVersion(guid))
+                    {
+                        name = "reviewVersion_" + guid,
+                        text = LabelFor(version) + (SameGuid(guid, _versionGuid) ? "（当前）" : " · 切换审核")
+                    };
+                    button.SetEnabled(!SameGuid(guid, _versionGuid));
+                    history.Add(button);
+                }
+                else
+                {
+                    var missing = new Label((SameGuid(version.PrefabGuid, _config?.PrimaryPrefabGuid) ? "主 · " : "历史 · ") +
+                        "缺失（不可比较）：" + version.PrefabGuid) { name = "missingVersion_" + version.PrefabGuid };
+                    missing.AddToClassList("sync-note");
+                    history.Add(missing);
+                }
+            }
             Q<Toggle>("makePrimary").SetValueWithoutNotify(!IsPrefab(primaryPath));
             Q<Label>("associationHint").text = "已有有效的配对保留。对失效项可定位或点选目标；勾选后才保存，只重置改配项的字段基线。"
                 + (IsPrefab(_recommendation) ? "\n推荐候选：" + _recommendation : "\n未找到可确认的历史推荐，可手动选择已有 Prefab。");
+        }
+
+        private void SelectVersion(string guid)
+        {
+            if (_busy || !_versionGuids.Any(available => SameGuid(available, guid))) return;
+            _exportTargetPath = null;
+            _versionGuid = guid;
+            Q<Foldout>("association").AddToClassList("sync-hidden");
+            Q<Foldout>("association").value = false;
+            RefreshComparison();
+        }
+
+        private static bool IsAvailableVersion(PsdPrefabSyncVersion version)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(version.PrefabGuid ?? "");
+            return IsPrefab(path) && SameGuid(version.PrefabGuid,
+                AssetDatabase.AssetPathToGUID(path, AssetPathToGUIDOptions.OnlyExistingAssets));
         }
 
         private static PsdPrefabSyncVersion FindVersion(PsdPrefabSyncConfig config, string guid)
@@ -469,7 +556,7 @@ namespace PsdUiWorkbench.Presentation
         {
             if (!Connected()) return;
             if (!IsPrefab(path)) { SetMessage("没有可用候选，请手动选择项目中的 Prefab 资产。", true); return; }
-            Q<ObjectField>("candidate").value = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Q<ObjectField>("candidate").SetValueWithoutNotify(AssetDatabase.LoadAssetAtPath<GameObject>(path));
             SuggestMapping();
         }
 
@@ -499,6 +586,7 @@ namespace PsdUiWorkbench.Presentation
                 if (!IsPrefab(path)) throw new InvalidOperationException("请选择项目中的 .prefab 资产，不接受场景对象。");
                 _associationToken = ReviewToken.Capture(this, path);
                 var existing = FindVersion(_config, AssetDatabase.AssetPathToGUID(path));
+                bool repairThisVersion = _repairLostPairsOnly && existing != null && SameGuid(existing.PrefabGuid, _versionGuid);
                 plan = _owner.PlanForVersion(plan, existing);
                 var proposed = PsdPrefabSyncSnapshotReader.Suggest(document, plan, path, existing);
                 var hierarchy = PsdPrefabSyncSnapshotReader.ReadHierarchy(proposed);
@@ -521,6 +609,7 @@ namespace PsdUiWorkbench.Presentation
                 Collect(hierarchy, true, existing == null || existing.ContentFileId == 0);
                 var oldEntries = existing?.Entries ?? new List<PsdSyncEntry>();
                 _repairingVersion = existing != null;
+                if (_repairingVersion) Q<Toggle>("makePrimary").SetValueWithoutNotify(false);
                 _retainedPairs = oldEntries;
                 var savedByLayer = oldEntries.ToDictionary(item => item.LayerId);
                 var used = oldEntries.Where(item => item.FileId != 0 && liveFiles.Contains(item.FileId))
@@ -535,6 +624,7 @@ namespace PsdUiWorkbench.Presentation
                 {
                     savedByLayer.TryGetValue(planned.Id, out var saved);
                     long original = saved?.FileId ?? 0;
+                    if (repairThisVersion && original == 0) continue;
                     if (used.Contains(original)) continue;
                     var paths = oldPaths[original].Take(2).ToArray();
                     string oldPath = paths.Length == 1 ? paths[0] : null;
@@ -637,10 +727,15 @@ namespace PsdUiWorkbench.Presentation
             RenderDetails();
         }
 
+        private bool CanPromoteExistingCandidate() => !_repairLostPairsOnly && _repairingVersion &&
+            !IsPrefab(AssetDatabase.GUIDToAssetPath(_config?.PrimaryPrefabGuid ?? "")) &&
+            _retainedPairs.Any(row => row.FileId != 0 && _draftObjects.ContainsKey(row.FileId));
+
         private bool CanSaveDraft()
         {
             var selected = _suggestions.Where(row => row.Approved && row.Target != 0 && row.Target != row.Original).ToArray();
-            if (selected.Length == 0) return false;
+            if (selected.Length == 0)
+                return CanPromoteExistingCandidate() && Q<Toggle>("makePrimary").value;
             var layers = selected.Select(row => row.LayerId).ToHashSet();
             var used = _retainedPairs.Where(row => !layers.Contains(row.LayerId) && row.FileId != 0)
                 .Select(row => row.FileId).ToHashSet();
@@ -1020,9 +1115,7 @@ namespace PsdUiWorkbench.Presentation
 
         private PsdPrefabPlan BuildStructurePlan(PsdDocumentSnapshot document)
         {
-            var session = _owner.Session;
-            var plan = PsdPrefabPlanner.Build(document, session.CaptureVisibility(), session.CaptureExport(),
-                session.CaptureNames(), prefabReuse: session.CapturePrefabReuse());
+            var plan = _owner.BuildWorkbenchPrefabPlan(document);
             return _owner.PlanForVersion(plan, FindVersion(_config, _versionGuid));
         }
 
@@ -1427,7 +1520,7 @@ namespace PsdUiWorkbench.Presentation
                                 (!isGroup && row.Prefab.ParentId != group.LayerId))
                                 throw new InvalidOperationException("重读未能验证新分组及其原有成员。");
                             // 只推进本次明确写入且能证实等价的结构字段，不接收其他现状。
-                            var keys = isGroup ? new[] { PsdSyncField.Presence, PsdSyncField.Name, PsdSyncField.Visibility, PsdSyncField.Parent, PsdSyncField.Order }
+                            var keys = isGroup ? new[] { PsdSyncField.Presence, PsdSyncField.Name, PsdSyncField.Parent, PsdSyncField.Order }
                                 : new[] { PsdSyncField.Parent, PsdSyncField.Order };
                             foreach (var key in keys)
                             {
@@ -1488,10 +1581,14 @@ namespace PsdUiWorkbench.Presentation
                         contentId != 0 && (content == null || target == content || !target.IsChildOf(content)))
                         throw new InvalidOperationException($"图层 {entry.LayerId} 的目标不再属于此 Prefab 的审核范围。");
                 }
-                bool makePrimary = !_repairingVersion && (Q<Toggle>("makePrimary").value || string.IsNullOrEmpty(_config?.PrimaryPrefabGuid));
-                if (!confirm($"目标：{path}\n保存 {approved.Count} 项明确确认的改配。\n只更新配对并重置这些项的字段基线，不写 Prefab。"
-                    + (makePrimary ? "\n本次新关联将设为主 Prefab。" : "\n保留现有主关联。"))) return;
+                bool makePrimary = _repairingVersion
+                    ? CanPromoteExistingCandidate() && Q<Toggle>("makePrimary").value
+                    : Q<Toggle>("makePrimary").value || string.IsNullOrEmpty(_config?.PrimaryPrefabGuid);
+                if (!confirm($"目标：{path}\n保存 {approved.Count} 项明确确认的改配。\n只更新选中的配对及其字段基线，不写 Prefab。"
+                    + (makePrimary ? "\n明确设为主 Prefab，保留其他版本记录。" : "\n保留现有主关联。"))) return;
                 if (!_associationToken.Matches(this, true, true)) throw new InvalidOperationException("确认期间文件或工作台已变化，请重新读取建议。");
+                if (makePrimary && _repairingVersion && !CanPromoteExistingCandidate())
+                    throw new InvalidOperationException("主 Prefab 已恢复或候选不可用，未替换主关联。");
                 _busy = true;
                 var config = LoadOrCreate();
                 try
@@ -1513,7 +1610,8 @@ namespace PsdUiWorkbench.Presentation
                 NotifyAssociationChanged();
                 _busy = false;
                 RefreshComparison();
-                if (!_stale) SetMessage($"保存了 {approved.Count} 项配对；未勾选项不变，没有自动建立字段基线。", false);
+                if (!_stale) SetMessage((makePrimary ? "已设为主 Prefab；" : "") +
+                    $"保存了 {approved.Count} 项配对；未勾选项不变，没有自动建立字段基线。", false);
             }
             catch (Exception exception) { SetMessage("关联未完成：" + exception.Message, true); }
             finally { _busy = false; UpdateActions(); }
@@ -1825,8 +1923,6 @@ namespace PsdUiWorkbench.Presentation
             string ValueLabel(PsdSyncField field, string value, bool prefab)
             {
                 if (string.IsNullOrEmpty(value)) return "—";
-                if (field == PsdSyncField.Visibility)
-                    return value == "true" ? "显示" : value == "false" ? "隐藏" : value;
                 if (field != PsdSyncField.Parent || !int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int id))
                     return value;
                 if (id == 0) return "根节点";
@@ -1944,10 +2040,10 @@ namespace PsdUiWorkbench.Presentation
                 var fields = differences[layer.Id].Where(diff => diff.CanApply || CanConfirmEquivalent(diff)).ToArray();
                 if (fields.Length != 0 && !ButtonOwnsLayer(layer.Id))
                     node.ActionText = fields.Length == 1 && !NeedsAcknowledgement(fields[0])
-                        ? (_selected.Contains(Key(fields[0])) ? "取消预览" : "应用到现有 Prefab") : "应用到现有 Prefab…";
+                        ? (_selected.Contains(Key(fields[0])) ? "取消预览" : "预览到 Prefab") : "预览到 Prefab…";
                 if (!ButtonOwnsLayer(layer.Id) && _prefabGroups.TryGetValue(layer.Id, out var group))
                 {
-                    node.ActionText = ReferenceEquals(_prefabGroup, group) ? "取消预览" : "应用到现有 Prefab";
+                    node.ActionText = ReferenceEquals(_prefabGroup, group) ? "取消预览" : "预览到 Prefab";
                     node.ExtraChange = true;
                     node.Tooltip += "\n在对应成员的当前父级下补分组；先在右侧预览。";
                 }
@@ -2029,7 +2125,7 @@ namespace PsdUiWorkbench.Presentation
                     SetMark(node, node.Pending ? TreeTone.Pending : TreeTone.Change, "按钮结构变更");
                     if (buttonChoice.Reason != null) node.Tooltip += "\n" + buttonChoice.Reason;
                     if (buttonChoice.Choices.Count != 0)
-                        node.ActionText = node.Pending ? "取消预览" : "应用到 Workbench";
+                        node.ActionText = node.Pending ? "取消预览" : "预览到 Workbench";
                 }
                 else if (_buttonPending != null && _buttonDraft == null && _buttonPending.Choices.ContainsKey(item.FileId))
                 {
@@ -2051,13 +2147,13 @@ namespace PsdUiWorkbench.Presentation
                     {
                         SetMark(node, TreeTone.Prefab, $"移动 {draft.Members.Count} 项");
                         node.Tooltip += $"\n新增容器；移动 {draft.Members.Count} 个已配对节点，不改变绘制顺序。";
-                        node.ActionText = "应用到 Workbench";
+                        node.ActionText = "预览到 Workbench";
                     }
                     else
                     {
                         if (draft.Members.Count == 0)
                             SetMark(node, TreeTone.Unpaired, "不可采纳");
-                        else node.ActionText = "应用到 Workbench…";
+                        else node.ActionText = "预览到 Workbench…";
                         if (draft.Reason != null) node.Tooltip += "\n" + draft.Reason;
                     }
                 }
@@ -2410,7 +2506,7 @@ namespace PsdUiWorkbench.Presentation
                 proposed.AddToClassList("sync-note");
                 row.Add(proposed);
                 if (_reviewAgain.TryGetValue(key, out var prior)) row.Add(StructureNote("需重新审核：" + prior.Reason));
-                var choose = new Toggle(equivalent ? "采纳：只确认等价基线" : "采纳：提交到 Prefab") { name = "stageField_" + key };
+                var choose = new Toggle(equivalent ? "加入预览：仅保存审核记录" : "加入预览：提交到 Prefab") { name = "stageField_" + key };
                 choose.SetValueWithoutNotify(_selected.Contains(key));
                 choose.SetEnabled(!_stale && !_busy && supported && (!NeedsAcknowledgement(difference) || _acknowledged.Contains(key)));
                 choose.RegisterValueChangedCallback(evt =>
@@ -2596,11 +2692,14 @@ namespace PsdUiWorkbench.Presentation
             bool connected = Connected();
             Q<Button>("refresh").SetEnabled(!_busy && connected);
             var applyFields = Q<Button>("apply");
-            applyFields.text = _prefabGroup == null ? $"确认应用到 Prefab（{_selected.Count}）" : "确认添加分组到 Prefab";
+            bool writesPrefab = _prefabGroup != null || _differences.Any(difference => difference.CanApply && _selected.Contains(Key(difference)));
+            applyFields.text = _prefabGroup != null ? "提交分组到 Prefab" : writesPrefab
+                ? $"提交选中改动到 Prefab（{_selected.Count}）" : "仅保存审核记录";
             bool pendingWorkbench = _structureQueue.Count != 0 || _structureDraft != null || _buttonPending != null;
             applyFields.SetEnabled(!_busy && connected && !_stale && !_lostAllPairs && _token != null && !pendingWorkbench &&
                 (_selected.Count > 0 || _prefabGroup != null));
-            applyFields.tooltip = pendingWorkbench ? "先应用或取消左列 Workbench 预览。" : "";
+            applyFields.tooltip = pendingWorkbench ? "先保存或取消左列 Workbench 预览。" :
+                writesPrefab ? "只提交已预览的支持项，不重新生成 Prefab。" : "只更新审核基线，不修改 Prefab。";
             var bulkPreview = Q<Button>("selectSafe");
             bool canBulkPreview = _differences.Any(d => d.CanApply && d.Status == PsdSyncStatus.SourceOnly &&
                 !ButtonOwnsLayer(d.LayerId) && _visibleLayers.Contains(d.LayerId) && Passes(d) && !_selected.Contains(Key(d)));
@@ -2611,20 +2710,28 @@ namespace PsdUiWorkbench.Presentation
             Q<Button>("clearPrefabPreview").SetEnabled(!_busy);
             Q<Button>("suggest").SetEnabled(!_busy && connected && Q<ObjectField>("candidate").value != null);
             Q<Button>("recommend").SetEnabled(!_busy && connected && IsPrefab(_recommendation));
-            Q<Button>("repair").SetEnabled(!_busy && connected && !_stale && _hierarchy != null);
-            Q<Button>("openPairRepair").SetEnabled(!_busy && connected && !_stale && _lostAllPairs);
+            Q<Button>("repair").EnableInClassList("sync-hidden", _missingPairs.Count == 0);
+            Q<Button>("repair").SetEnabled(!_busy && connected && !_stale && _missingPairs.Count > 0);
+            Q<Button>("openPairRepair").SetEnabled(!_busy && connected && !_stale && _missingPairs.Count > 0);
+            Q<Button>("openAssociation").SetEnabled(!_busy && connected);
             Q<Button>("register").SetEnabled(!_busy && connected && _associationToken != null && CanSaveDraft() &&
                 _associationToken.Matches(this, true, false));
             Q<Button>("discardPairs").SetEnabled(!_busy && _associationToken != null);
             Q<ObjectField>("candidate").SetEnabled(!_busy && connected);
-            Q<Toggle>("makePrimary").SetEnabled(!_busy && connected && !_repairingVersion);
+            bool canPromote = CanPromoteExistingCandidate();
+            var makePrimary = Q<Toggle>("makePrimary");
+            makePrimary.SetEnabled(!_busy && connected && (!_repairingVersion || canPromote));
+            Q<Button>("register").text = canPromote && makePrimary.value ? "确认设为主 Prefab" : "保存已勾选配对（不建立基线）";
             Q<DropdownField>("version").SetEnabled(!_busy && _versionGuids.Count > 0);
             Q<DropdownField>("filter").SetEnabled(!_busy && !_lostAllPairs);
             Q<DropdownField>("treeProjection").SetEnabled(!_busy && !_lostAllPairs);
             bool canStage = CanStageStructure() && connected;
             int structureCount = _structureQueue.Count + (_detailOperation == null ? 0 : 1) + (_buttonDraft == null ? 0 : 1);
             var applyStructure = Q<Button>("applyStructure");
-            applyStructure.text = $"确认应用到 Workbench（{structureCount}）";
+            applyStructure.text = _buttonPending != null ? "保存对应关系" : $"保存结构到 Workbench（{structureCount}）";
+            applyStructure.tooltip = _buttonPending != null
+                ? "只保存本版本的节点对应关系，不改 Prefab 或 PSD。"
+                : "只保存 Workbench 结构，不改 Prefab 或 PSD。";
             bool canRemapButton = !_busy && connected && !_stale && _token != null;
             applyStructure.SetEnabled(_buttonPending != null ? canRemapButton && _buttonDraft != null :
                 canStage && (_structureDraft != null ? _detailOperation != null : _batchPreview != null));
@@ -2635,7 +2742,7 @@ namespace PsdUiWorkbench.Presentation
                 _prefabTopologyCount + _buttonOptions.Count + (_canvasContentIssue == null ? 0 : 1);
             Q<Label>("status").text = !connected ? "工作台未连接，写入已禁用" : _stale ? "快照已过期，提交已禁用" :
                 _lostAllPairs ? "待修复配对，尚未判定差异" : _hierarchy == null ? "尚未比较" :
-                differenceCount == 0 ? "无待审核差异" : $"{_current.Count} 层 · {differenceCount} 项差异";
+                differenceCount == 0 ? "当前可审核项目无差异" : $"{_current.Count} 层 · {differenceCount} 项差异";
         }
 
         private void SetMessage(string text, bool error)
@@ -2653,7 +2760,6 @@ namespace PsdUiWorkbench.Presentation
             {
                 case PsdSyncField.Presence: return "存在性";
                 case PsdSyncField.Name: return "名称";
-                case PsdSyncField.Visibility: return "自身显隐";
                 case PsdSyncField.Position: return "位置";
                 case PsdSyncField.Parent: return "父级";
                 case PsdSyncField.Order: return "顺序";

@@ -24,7 +24,7 @@ namespace PsdUiWorkbench.Core
             var style = source.Spans[0].Style;
             if (source.Spans.Any(span => !SameStyle(style, span.Style)))
             {
-                reason = "同层存在字体之外的样式差异，当前单 TMP 导出不支持。";
+                reason = "同层存在样式差异（字号、字距、颜色、字重或描边），当前单 TMP 导出不支持。";
                 return false;
             }
             // 优先保留正文占比最大的可用字体，同数量时按名称排序，不依赖资源搜索顺序。
@@ -40,7 +40,7 @@ namespace PsdUiWorkbench.Core
             }
             bool substituted = source.Spans.Any(span => span.Style.FontKey != font);
             var normalized = new PsdTextStyle(font, style.FontSize, style.FauxBold, style.Tracking,
-                style.Color, style.StrokePixels, style.StrokeColor, style.UseKerning, style.StrokePosition);
+                style.Color, style.StrokePixels, style.StrokeColor, source.Spans.Any(span => span.Style.UseKerning), style.StrokePosition);
             plan = new PsdTextLayoutPlan(source, rootBounds,
                 new[] { new PsdTextRunPlan(source.Text, normalized, false) }, substituted);
             reason = "";
@@ -49,7 +49,7 @@ namespace PsdUiWorkbench.Core
 
         private static bool SameStyle(PsdTextStyle a, PsdTextStyle b) =>
             a.FontSize == b.FontSize && a.FauxBold == b.FauxBold && a.Tracking == b.Tracking &&
-            a.UseKerning == b.UseKerning && a.Color.Equals(b.Color) &&
+            a.Color.Equals(b.Color) &&
             a.StrokePixels == b.StrokePixels && a.StrokePosition == b.StrokePosition && a.StrokeColor.Equals(b.StrokeColor);
     }
 }

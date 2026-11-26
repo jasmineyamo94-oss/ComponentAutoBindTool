@@ -66,6 +66,42 @@ namespace PsdUiWorkbench.Infrastructure
                 .Select(choice => choice.SourceId));
         }
 
+        // 只读证据入口：成员关系、物理身份和签名缺一不可，不根据名称或像素猜测归属。
+        internal static Sprite FindRegisteredSprite(PsdImageExportOptions options, string documentGuid, int layerId)
+        {
+            if (options == null || string.IsNullOrEmpty(documentGuid)) return null;
+            try
+            {
+                options = options.Snapshot();
+                string indexPath = PsdImageCommonCatalog.IndexPath(options);
+                string indexSignature = PsdImageStorage.Signature(indexPath);
+                var index = PsdImageStorage.LoadIndex(indexPath);
+                var matches = index.Assets.Where(entry => entry.Sources.Any(source =>
+                    source.Document == documentGuid && source.Layer == layerId)).ToArray();
+                if (matches.Length != 1 || matches[0].Sources.Count(source =>
+                    source.Document == documentGuid && source.Layer == layerId) != 1) return null;
+                var entry = matches[0];
+                if (string.IsNullOrEmpty(entry.Guid) || entry.FileId == 0 ||
+                    index.Assets.Count(value => value.Guid == entry.Guid && value.FileId == entry.FileId) != 1 ||
+                    index.Assets.Count(value => string.Equals(value.Path, entry.Path, StringComparison.OrdinalIgnoreCase)) != 1 ||
+                    AssetDatabase.GUIDToAssetPath(entry.Guid) != entry.Path) return null;
+                var library = new PsdImageLibrary(options, documentGuid, options.ImageRoot, index, null);
+                if (!library.IsInScope(entry.Path)) return null;
+                var candidate = library.ReadCandidate(entry.Path, null);
+                if (!VerifiedEntry(entry, candidate) || indexSignature != PsdImageStorage.Signature(indexPath)) return null;
+                return candidate.Sprite;
+            }
+            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException ||
+                exception is ArgumentException || exception is InvalidOperationException || exception is UnityException)
+            { return null; }
+        }
+
+        private static bool VerifiedEntry(PsdImageManagedEntry entry, Candidate candidate) =>
+            entry != null && candidate != null && entry.Path == candidate.Path && entry.Guid == candidate.Guid &&
+            entry.FileId == candidate.FileId && entry.Signature == candidate.Signature &&
+            entry.ImportSignature == candidate.ImportSignature && entry.Fingerprint == candidate.Fingerprint &&
+            entry.IsSliced == candidate.Sliced;
+
         internal void ValidateNames(IReadOnlyList<PsdImageRequest> requests)
         {
             var names = new Dictionary<string, PsdImageRequest>(StringComparer.OrdinalIgnoreCase);
@@ -322,7 +358,7 @@ namespace PsdUiWorkbench.Infrastructure
             return moved;
         }
 
-        internal PsdImageAsset Resolve(IReadOnlyList<PsdImageRequest> requests, PsdImageJournal journal)
+        internal PsdImageAsset Resolve(IReadOnlyList<PsdImageRequest> requests, PsdImageJournal journal, bool prefabMigration = false)
         {
             var request = requests[0];
             _ownTransactionId = journal.Data.Id;
@@ -338,9 +374,13 @@ namespace PsdUiWorkbench.Infrastructure
             bool common = _options.Deduplicate && requests.Count > 1;
             if (candidate != null)
             {
+                if (prefabMigration && (!VerifiedEntry(entry, candidate) ||
+                    _index.Assets.Count(value => value.Guid == candidate.Guid && value.FileId == candidate.FileId) != 1 ||
+                    _index.Assets.Count(value => string.Equals(value.Path, candidate.Path, StringComparison.OrdinalIgnoreCase)) != 1))
+                    throw new InvalidOperationException("迁移复用图片的索引证据不唯一或已失效：" + candidate.Path);
                 Reused++;
                 bool owned = entry != null && IsOwned(entry, candidate);
-                if (owned && PsdImageCommonCatalog.IsWritableAsset(candidate.Path) && !entry.Common && _options.PromoteManagedResources &&
+                if (!prefabMigration && owned && PsdImageCommonCatalog.IsWritableAsset(candidate.Path) && !entry.Common && _options.PromoteManagedResources &&
                     (common || (foreignConfirmed && entry.CanonicalSourceDocument != _document)) &&
                     !PsdImageCommonCatalog.IsPublicPath(_options, candidate.Path) &&
                     !PsdImageCommonCatalog.IsReadOnlyPath(_options, _options.CommonRoot + "/" + entry.Name + ".png"))
@@ -352,7 +392,7 @@ namespace PsdUiWorkbench.Infrastructure
                     entry.Common = true;
                     Promoted++;
                 }
-                else if (owned && requests.Count == 1 && request.Choice == null)
+                else if (!prefabMigration && owned && requests.Count == 1 && request.Choice == null)
                 {
                     string target = DocumentMoveTarget(entry, candidate.Path);
                     if (target != null && PsdImageCommonCatalog.IsWritableAsset(candidate.Path))
@@ -379,6 +419,10 @@ namespace PsdUiWorkbench.Infrastructure
                     candidate = ReadCandidate(target, entry == null ? (bool?)null : entry.IsSliced);
                     if (candidate == null || !MatchesManaged(candidate, entry, request))
                         throw new InvalidOperationException("目标图片已存在且不兼容，禁止覆盖：" + target);
+                    if (prefabMigration && (!VerifiedEntry(entry, candidate) ||
+                        _index.Assets.Count(value => value.Guid == candidate.Guid && value.FileId == candidate.FileId) != 1 ||
+                        _index.Assets.Count(value => string.Equals(value.Path, candidate.Path, StringComparison.OrdinalIgnoreCase)) != 1))
+                        throw new InvalidOperationException("迁移复用图片的索引证据不唯一或已失效：" + target);
                     entry.Owned = IsOwned(entry, candidate);
                     RefreshEntry(entry, candidate);
                     Reused++;

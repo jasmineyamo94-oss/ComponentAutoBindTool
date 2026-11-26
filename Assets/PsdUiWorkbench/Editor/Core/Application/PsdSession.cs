@@ -39,6 +39,8 @@ namespace PsdUiWorkbench.Core
         public bool DocumentVisible { get; private set; } = true;
         public IReadOnlyList<PsdNode> VisibleDrawNodes => _visibleDrawNodes;
         public long ContextVersion { get; private set; }
+        // 预览显隐不改变资产生成输入；保留 ContextVersion 给预览、AI 命名等现有消费者。
+        internal long PrefabInputVersion { get; private set; }
         public long NamePinsVersion { get; private set; }
         // 只计入节点激活状态变化，不包括整份文档的显隐和导出范围。
         public long NodeActivationVersion { get; private set; }
@@ -115,9 +117,11 @@ namespace PsdUiWorkbench.Core
             if (export != null) _excluded.UnionWith(export.ExcludedLayerIds);
             RebuildExportability();
             RebuildVisibility();
-            bool rootOrExportChanged = oldDocumentVisible != DocumentVisible || !oldExcluded.SetEquals(_excluded);
-            if (rootOrExportChanged || !oldHidden.SetEquals(_hidden))
-                NotifyContextChanged(nodeActivationOnly: !rootOrExportChanged);
+            bool exportChanged = !oldExcluded.SetEquals(_excluded);
+            bool documentVisibilityChanged = oldDocumentVisible != DocumentVisible;
+            if (exportChanged || documentVisibilityChanged || !oldHidden.SetEquals(_hidden))
+                NotifyContextChanged(nodeActivationOnly: !exportChanged && !documentVisibilityChanged,
+                    previewOnly: !exportChanged);
         }
         public PsdNodeNameState CaptureNames() => _names;
         public string GetDocumentRootName() => _names.RootName;
@@ -252,10 +256,11 @@ namespace PsdUiWorkbench.Core
             _annotations = state;
             NotifyContextChanged();
         }
-        private void NotifyContextChanged(bool nodeActivationOnly = false)
+        private void NotifyContextChanged(bool nodeActivationOnly = false, bool previewOnly = false)
         {
             if (_refreshing) return;
             if (nodeActivationOnly) NodeActivationVersion++;
+            if (!previewOnly) PrefabInputVersion++;
             ContextVersion++;
             ContextChanged?.Invoke();
         }
@@ -337,7 +342,7 @@ namespace PsdUiWorkbench.Core
         {
             _visibilityRepository?.Save(Document.AssetGuid, new PsdVisibilityState(DocumentVisible, _hidden));
             RebuildVisibility();
-            NotifyContextChanged(nodeActivationOnly);
+            NotifyContextChanged(nodeActivationOnly, previewOnly: true);
         }
         private void RebuildVisibility()
         {

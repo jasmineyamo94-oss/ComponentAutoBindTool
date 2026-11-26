@@ -2,8 +2,8 @@
     <ui:Style src="PsdImageExportWindow.uss" />
     <ui:Style src="PsdImageExportOptionsWindow.uss" />
     <ui:VisualElement name="exportOptionsRoot" class="image-export-root">
-        <ui:Label text="导出设置" class="export-options-title" />
-        <ui:Label text="应用仅更新当前审核窗口的草稿；点击审核窗口的“保存设置”或“保存并导出”才会持久化。取消不会修改草稿。" class="image-export-note" />
+        <ui:Label name="optionsTitle" text="导出设置" class="export-options-title" />
+        <ui:Label name="optionsNote" text="应用仅更新当前审核窗口的草稿；点击审核窗口的“保存设置”或“保存并导出”才会持久化。取消不会修改草稿。" class="image-export-note" />
         <ui:ScrollView name="optionsScroll" class="image-export-scroll">
             <ui:VisualElement class="image-export-section">
                 <ui:DropdownField name="sourceMode" label="图片来源" />

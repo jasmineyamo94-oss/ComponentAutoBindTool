@@ -12,6 +12,8 @@ namespace PsdUiWorkbench.Presentation
         private readonly VisualElement _canvas = new VisualElement();
         private readonly VisualElement _outline = new VisualElement();
         private PsdDocumentSnapshot _document;
+        private string _viewAssetGuid;
+        private bool _needsFit = true;
         private readonly Dictionary<int, Image> _images = new Dictionary<int, Image>();
         private float _zoom = 1;
         private Vector2 _pan;
@@ -23,36 +25,50 @@ namespace PsdUiWorkbench.Presentation
             AddToClassList("preview");
             focusable = true;
             _canvas.AddToClassList("canvas");
+            _canvas.pickingMode = PickingMode.Ignore;
             _outline.AddToClassList("selection-outline");
             _outline.pickingMode = PickingMode.Ignore;
             Add(_canvas);
+            RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                if (_needsFit) Fit();
+            });
             RegisterCallback<WheelEvent>(evt =>
             {
-                Vector2 point = evt.localMousePosition;
+                if (!CanNavigate()) return;
+                Vector2 point = this.WorldToLocal(evt.mousePosition);
                 float next = Mathf.Clamp(_zoom * Mathf.Exp(-evt.delta.y * 0.08f), 0.02f, 8f);
                 _pan = point - (point - _pan) * (next / _zoom);
                 _zoom = next; TransformCanvas(); evt.StopPropagation();
             });
             RegisterCallback<PointerDownEvent>(evt =>
             {
+                if (!CanNavigate()) return;
                 Focus();
+                Vector2 point = this.WorldToLocal((Vector2)evt.position);
                 if (evt.button == 2 || evt.button == 1)
                 {
-                    _panning = true; _lastPointer = evt.localPosition; this.CapturePointer(evt.pointerId);
+                    _panning = true; _lastPointer = point; this.CapturePointer(evt.pointerId);
                 }
                 else if (evt.button == 0 && _document != null)
                 {
-                    var p = ((Vector2)evt.localPosition - _pan) / _zoom;
+                    var p = (point - _pan) / _zoom;
                     Picked?.Invoke(p.x, p.y);
                 }
             });
             RegisterCallback<PointerMoveEvent>(evt =>
             {
-                if (!_panning) return;
-                _pan += (Vector2)evt.localPosition - _lastPointer;
-                _lastPointer = evt.localPosition; TransformCanvas();
+                if (!_panning || !this.HasPointerCapture(evt.pointerId) || !CanNavigate()) return;
+                Vector2 point = this.WorldToLocal((Vector2)evt.position);
+                _pan += point - _lastPointer;
+                _lastPointer = point; TransformCanvas();
             });
-            RegisterCallback<PointerUpEvent>(evt => { _panning = false; this.ReleasePointer(evt.pointerId); });
+            RegisterCallback<PointerUpEvent>(evt =>
+            {
+                if (!this.HasPointerCapture(evt.pointerId)) return;
+                _panning = false;
+                this.ReleasePointer(evt.pointerId);
+            });
             RegisterCallback<PointerCaptureOutEvent>(_ => _panning = false);
             generateVisualContent += DrawCheckerboard;
         }
@@ -73,6 +89,11 @@ namespace PsdUiWorkbench.Presentation
         {
             _document = document; _canvas.Clear(); _images.Clear();
             if (document == null) return;
+            if (!string.Equals(_viewAssetGuid, document.AssetGuid, StringComparison.Ordinal))
+            {
+                _viewAssetGuid = document.AssetGuid;
+                _needsFit = true;
+            }
             _canvas.style.width = document.Width; _canvas.style.height = document.Height;
             foreach (var node in document.DrawNodes)
             {
@@ -81,21 +102,25 @@ namespace PsdUiWorkbench.Presentation
                 _images.Add(node.Id, image);
             }
             _canvas.Add(_outline); _outline.style.display = DisplayStyle.None; TransformCanvas();
+            if (_needsFit) Fit();
         }
-        public void Fit()
+        internal void RequestFit() => _needsFit = true;
+
+        public void Fit() => TryFit();
+
+        internal bool TryFit()
         {
-            if (_document == null || contentRect.width <= 0 || contentRect.height <= 0) return;
-            _zoom = Mathf.Max(.02f, Mathf.Min((contentRect.width - 32) / _document.Width, (contentRect.height - 32) / _document.Height));
-            _pan = new Vector2((contentRect.width - _document.Width * _zoom) / 2, (contentRect.height - _document.Height * _zoom) / 2);
-            TransformCanvas();
+            if (_document == null) return false;
+            return SetFrame(new PixelRect(0, 0, _document.Width, _document.Height), 16);
         }
-        public bool Frame(PixelRect bounds)
+        public bool Frame(PixelRect bounds) => SetFrame(bounds, 24);
+
+        private bool SetFrame(PixelRect bounds, float margin)
         {
             var viewport = contentRect;
             if (_document == null || !bounds.IsValid || !IsFinite(bounds.X) || !IsFinite(bounds.Y) ||
                 !IsFinite(bounds.Width) || !IsFinite(bounds.Height) || !IsFinite(viewport.width) ||
                 !IsFinite(viewport.height) || viewport.width <= 0 || viewport.height <= 0) return false;
-            const float margin = 24;
             float next = Mathf.Min(Mathf.Max(1, viewport.width - margin * 2) / bounds.Width,
                 Mathf.Max(1, viewport.height - margin * 2) / bounds.Height);
             if (!IsFinite(next)) return false;
@@ -105,8 +130,17 @@ namespace PsdUiWorkbench.Presentation
             if (!IsFinite(pan.x) || !IsFinite(pan.y)) return false;
             _zoom = zoom;
             _pan = pan;
+            _needsFit = false;
             TransformCanvas();
             return true;
+        }
+
+        private bool CanNavigate()
+        {
+            if (_document == null) return false;
+            if (_needsFit) return TryFit();
+            return IsFinite(contentRect.width) && IsFinite(contentRect.height) &&
+                contentRect.width > 0 && contentRect.height > 0;
         }
 
         private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);

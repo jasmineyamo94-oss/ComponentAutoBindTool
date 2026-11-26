@@ -25,6 +25,14 @@ MonoBehaviour:
     ReuseSourceId: 0
     ReuseSourceFingerprint: 
     ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 935
     ResourceName: ui_icon_weapon
     Mode: 0
@@ -36,6 +44,14 @@ MonoBehaviour:
     ReuseSourceId: 0
     ReuseSourceFingerprint: 
     ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 978
     ResourceName: ui_icon_backpack
     Mode: 0
@@ -47,6 +63,14 @@ MonoBehaviour:
     ReuseSourceId: 0
     ReuseSourceFingerprint: 
     ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 986
     ResourceName: ui_bg_charge_bar
     Mode: 0
@@ -54,10 +78,18 @@ MonoBehaviour:
     Bottom: 0
     Right: 0
     Top: 0
-    HasVisualReuse: 0
+    HasVisualReuse: 1
     ReuseSourceId: 0
-    ReuseSourceFingerprint: 
-    ReuseTargetFingerprint: 
+    ReuseSourceFingerprint: 3f703e8ead3db7e501bf946752b7c603bf87e8dd5ce889feb308eb8f61ec4061
+    ReuseTargetFingerprint: 3f703e8ead3db7e501bf946752b7c603bf87e8dd5ce889feb308eb8f61ec4061
+    ReuseKind: 2
+    ReuseSourceAssetGuid: 69040c2c637366a40bc8e45fb9aff1ff
+    ReuseSourceSignature: 7286244eaae3391ebf130a1bdbcb99e2da2d9600fbd2d4f7745a330a21f7ef90:644f1cc656cbbb14bc7d9e10ae03488765feffbbe32af1cdff2464c7284499b7|5644e80bb39d204bbdb4c2f1c44c084fbf1a189e7abf61bc3b567446e51a1c45
+    ReuseSourceAssetFileId: 21300000
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 987
     ResourceName: ui_deco_charge_bar_fill
     Mode: 0
@@ -65,10 +97,18 @@ MonoBehaviour:
     Bottom: 0
     Right: 0
     Top: 0
-    HasVisualReuse: 0
+    HasVisualReuse: 1
     ReuseSourceId: 0
-    ReuseSourceFingerprint: 
-    ReuseTargetFingerprint: 
+    ReuseSourceFingerprint: 03aac80516a8e77ffaa7d33a51acacece89c9f53bfbf5b677a0cd9bbdd21f77b
+    ReuseTargetFingerprint: 03aac80516a8e77ffaa7d33a51acacece89c9f53bfbf5b677a0cd9bbdd21f77b
+    ReuseKind: 2
+    ReuseSourceAssetGuid: 89ff0b06cfadb4e478e3171ac5c6a6af
+    ReuseSourceSignature: 522fce2adac567047ac8336ca958702c2c195bad82233ab302ce68c48c7e60ce:0f1b6a5496d5448d4cf4dda49eb4cbd36523bc04e2df8ae772b738b65bd750ac|dc5aa7df12499e23183ceb8f07523fa348f72720b973718554091ded0bb2bc80
+    ReuseSourceAssetFileId: 21300000
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 998
     ResourceName: ui_icon_skill
     Mode: 0
@@ -80,6 +120,14 @@ MonoBehaviour:
     ReuseSourceId: 0
     ReuseSourceFingerprint: 
     ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 1002
     ResourceName: ui_icon_energy
     Mode: 0
@@ -91,6 +139,14 @@ MonoBehaviour:
     ReuseSourceId: 0
     ReuseSourceFingerprint: 
     ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 1013
     ResourceName: ui_bg_skill
     Mode: 0
@@ -102,6 +158,14 @@ MonoBehaviour:
     ReuseSourceId: 0
     ReuseSourceFingerprint: 
     ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 1014
     ResourceName: ui_icon_energy
     Mode: 0
@@ -113,6 +177,14 @@ MonoBehaviour:
     ReuseSourceId: 1002
     ReuseSourceFingerprint: f60021f7e18f7bad93a4259e097d13e48d81e6f050bbefc8b7114e6163905435
     ReuseTargetFingerprint: 94e124bc7797803329683b3b4511e51bc410fc9dc863d0ec3a62a9b3b33cb6b0
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 1023
     ResourceName: ui_frame_card
     Mode: 0
@@ -124,6 +196,14 @@ MonoBehaviour:
     ReuseSourceId: 0
     ReuseSourceFingerprint: 
     ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 1024
     ResourceName: ui_icon_id_card
     Mode: 0
@@ -135,6 +215,14 @@ MonoBehaviour:
     ReuseSourceId: 0
     ReuseSourceFingerprint: 
     ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 1026
     ResourceName: ui_icon_swap
     Mode: 0
@@ -146,6 +234,14 @@ MonoBehaviour:
     ReuseSourceId: 0
     ReuseSourceFingerprint: 
     ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 1037
     ResourceName: ui_deco_pause
     Mode: 0
@@ -157,6 +253,14 @@ MonoBehaviour:
     ReuseSourceId: 0
     ReuseSourceFingerprint: 
     ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 1046
     ResourceName: ui_deco_speed
     Mode: 0
@@ -168,6 +272,14 @@ MonoBehaviour:
     ReuseSourceId: 0
     ReuseSourceFingerprint: 
     ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 1055
     ResourceName: ui_deco_stats
     Mode: 0
@@ -179,6 +291,14 @@ MonoBehaviour:
     ReuseSourceId: 0
     ReuseSourceFingerprint: 
     ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 1064
     ResourceName: ui_bg_timer
     Mode: 0
@@ -190,6 +310,14 @@ MonoBehaviour:
     ReuseSourceId: 0
     ReuseSourceFingerprint: 
     ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 1078
     ResourceName: ui_bg_gold_amount
     Mode: 0
@@ -201,6 +329,14 @@ MonoBehaviour:
     ReuseSourceId: 0
     ReuseSourceFingerprint: 
     ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 1080
     ResourceName: ui_icon_gold
     Mode: 0
@@ -212,6 +348,14 @@ MonoBehaviour:
     ReuseSourceId: 0
     ReuseSourceFingerprint: 
     ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 1096
     ResourceName: ui_deco_danger_orb
     Mode: 0
@@ -223,6 +367,14 @@ MonoBehaviour:
     ReuseSourceId: 0
     ReuseSourceFingerprint: 
     ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 1303
     ResourceName: ui_deco_emergency_phone
     Mode: 0
@@ -230,10 +382,18 @@ MonoBehaviour:
     Bottom: 0
     Right: 0
     Top: 0
-    HasVisualReuse: 0
+    HasVisualReuse: 1
     ReuseSourceId: 0
-    ReuseSourceFingerprint: 
-    ReuseTargetFingerprint: 
+    ReuseSourceFingerprint: 50a18b0a031ee298be16f7629f90ae5eb70c33573215c54b54b9646b86af8ccf
+    ReuseTargetFingerprint: 50a18b0a031ee298be16f7629f90ae5eb70c33573215c54b54b9646b86af8ccf
+    ReuseKind: 2
+    ReuseSourceAssetGuid: 618612b8eb0f2aa4e8141c93b45438e3
+    ReuseSourceSignature: 87f5b732c416a0e12230c97b6406ef7f2c78ff058f9a0b2f348625b1d834c16c:8286d4dc723c208fc936ae9cd4a1a0fad2208b76a4a6bf5681318658da2fcd5a|5165e62f96332f692b2d4dc3db979d1cd03f26e7f3870550df0dcd2e66440747
+    ReuseSourceAssetFileId: 21300000
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 1402
     ResourceName: ui_bg_count_badge
     Mode: 0
@@ -245,6 +405,14 @@ MonoBehaviour:
     ReuseSourceId: 1078
     ReuseSourceFingerprint: 5ae06cc58bab247a41fc32d67dbd9fec12725a2010589fa5723fb191fbe389cf
     ReuseTargetFingerprint: 5ae06cc58bab247a41fc32d67dbd9fec12725a2010589fa5723fb191fbe389cf
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 1404
     ResourceName: ui_bg_cost_badge
     Mode: 0
@@ -256,6 +424,14 @@ MonoBehaviour:
     ReuseSourceId: 1078
     ReuseSourceFingerprint: 5ae06cc58bab247a41fc32d67dbd9fec12725a2010589fa5723fb191fbe389cf
     ReuseTargetFingerprint: 5ae06cc58bab247a41fc32d67dbd9fec12725a2010589fa5723fb191fbe389cf
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
   - Id: 1406
     ResourceName: ui_deco_orb_glow
     Mode: 0
@@ -267,3 +443,11 @@ MonoBehaviour:
     ReuseSourceId: 0
     ReuseSourceFingerprint: 
     ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0

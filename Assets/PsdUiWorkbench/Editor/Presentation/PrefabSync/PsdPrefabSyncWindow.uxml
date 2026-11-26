@@ -3,20 +3,22 @@
     <ui:Style src="PsdPrefabSyncWindow.uss" />
     <ui:VisualElement class="sync-root">
         <ui:VisualElement class="sync-header">
-            <ui:Label text="PSD / Prefab 差异审核" class="sync-title" />
+            <ui:Label text="审核主 Prefab" class="sync-title" />
             <ui:VisualElement class="sync-line">
-                <uie:ObjectField name="psdAsset" label="当前 PSD" class="sync-grow" />
-                <uie:ObjectField name="primaryPrefab" label="主 Prefab" class="sync-grow" />
-            </ui:VisualElement>
-            <ui:Label name="primaryPath" class="sync-path" />
-            <ui:VisualElement class="sync-line">
-                <ui:DropdownField name="version" label="审核版本" class="sync-grow" />
-                <ui:Button name="refresh" text="重新读取 / 比较" />
+                <uie:ObjectField name="primaryPrefab" label="当前资产" class="sync-grow" />
+                <ui:DropdownField name="version" label="切换版本" class="sync-grow sync-hidden" />
+                <ui:Button name="refresh" text="重新读取" />
                 <ui:DropdownField name="treeProjection" label="视图" />
             </ui:VisualElement>
+            <ui:Foldout name="advanced" text="高级：关联与历史记录" value="false">
+                <uie:ObjectField name="psdAsset" label="源 PSD" />
+                <ui:Label name="primaryPath" class="sync-path" />
+                <ui:ScrollView name="versionHistory" class="sync-mapping" />
+                <ui:Button name="openAssociation" text="手动关联 / 重新关联 Prefab…" />
+            </ui:Foldout>
             <ui:VisualElement name="identityWarning" class="sync-hidden">
                 <ui:VisualElement class="sync-line">
-                    <ui:Label text="旧审核记录与当前 Prefab 对不上，暂不能判断内容差异。" class="sync-note sync-grow" />
+                    <ui:Label name="identityWarningText" text="旧审核记录与当前 Prefab 对不上，暂不能判断内容差异。" class="sync-note sync-grow" />
                     <ui:Button name="openPairRepair" text="修复配对" />
                 </ui:VisualElement>
                 <ui:Foldout name="identityDiagnostics" text="对象编号诊断" value="false">
@@ -25,7 +27,7 @@
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="reviewBody" class="sync-body">
-            <ui:Foldout name="association" text="关联已有 Prefab / 修复失效配对" class="sync-association" value="false">
+            <ui:Foldout name="association" text="关联已有 Prefab / 修复失效配对" class="sync-association sync-hidden" value="false">
                 <ui:Label name="associationHint" class="sync-note" />
                 <ui:VisualElement class="sync-line">
                     <uie:ObjectField name="candidate" label="候选 Prefab" class="sync-grow" />
@@ -60,7 +62,7 @@
                     <ui:ScrollView name="queuedStructures" class="sync-preview-summary sync-hidden" />
                     <ui:VisualElement name="workbenchDraft" class="sync-line sync-target-actions sync-hidden">
                         <ui:Button name="clearStructureQueue" text="取消预览" />
-                        <ui:Button name="applyStructure" text="确认应用到 Workbench" />
+                        <ui:Button name="applyStructure" text="保存结构到 Workbench" />
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement name="prefabPane" class="sync-pane sync-pane-prefab">
@@ -70,7 +72,7 @@
                     <ui:ScrollView name="queuedFields" class="sync-preview-summary sync-hidden" />
                     <ui:VisualElement name="prefabDraft" class="sync-line sync-target-actions sync-hidden">
                         <ui:Button name="clearPrefabPreview" text="取消预览" />
-                        <ui:Button name="apply" text="确认应用到 Prefab" />
+                        <ui:Button name="apply" text="提交选中改动到 Prefab" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>

@@ -7,7 +7,7 @@ namespace PsdUiWorkbench.Infrastructure
 {
     public sealed class PsdTextMetadataAsset : ScriptableObject
     {
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 6;
         [Serializable] private sealed class Span
         {
             public int Start, Length;
@@ -21,7 +21,7 @@ namespace PsdUiWorkbench.Infrastructure
         {
             public int Id;
             public string Text;
-            public float X, Y, ReferenceWidth;
+            public float X, Y, ReferenceWidth, BaselineStep;
             public PsdTextAlignment Alignment;
             public Span[] Spans;
         }
@@ -38,7 +38,7 @@ namespace PsdUiWorkbench.Infrastructure
         public int Version => _version;
         public PsdTextMetadataResult Read()
         {
-            if (_version != 4 && _version != CurrentVersion) return new PsdTextMetadataResult(PsdMetadataStatus.Unsupported, "文本缓存版本不兼容，请重新导入 PSD。");
+            if (_version < 4 || _version > CurrentVersion) return new PsdTextMetadataResult(PsdMetadataStatus.Unsupported, "文本缓存版本不兼容，请重新导入 PSD。");
             if (!Enum.IsDefined(typeof(PsdMetadataStatus), _status)) return new PsdTextMetadataResult(PsdMetadataStatus.Invalid, "文本缓存状态无效。");
             if (_status == PsdMetadataStatus.Invalid || _status == PsdMetadataStatus.Unsupported) return new PsdTextMetadataResult(_status, _diagnostic);
             try
@@ -48,7 +48,8 @@ namespace PsdUiWorkbench.Infrastructure
                 var sources = _entries.ToDictionary(e => e.Id, e => new PsdTextSource(e.Id, e.Text, e.X, e.Y, e.Alignment,
                     e.Spans.Select(s => new PsdTextSourceSpan(s.Start, s.Length, new PsdTextStyle(s.Font, s.Size, s.Bold, s.Tracking, FromColor(s.Fill), s.Stroke, FromColor(s.Outline), s.UseKerning,
                         _version == 4 ? PsdTextStrokePosition.Outside : s.StrokePosition))),
-                    e.ReferenceWidth > 0 ? (float?)e.ReferenceWidth : null));
+                    e.ReferenceWidth > 0 ? (float?)e.ReferenceWidth : null,
+                    _version >= 6 && e.BaselineStep != 0 ? (float?)e.BaselineStep : null));
                 var rejectedLayers = _rejectedLayers.ToDictionary(e => e.Id, e => e.Reason);
                 // 部分成功必须能准确指出拒绝层，否则不能安全过滤原始 Image。
                 if (rejectedLayers.Keys.Any(sources.ContainsKey) ||
@@ -56,6 +57,8 @@ namespace PsdUiWorkbench.Infrastructure
                 string diagnostic = _diagnostic;
                 if (_version == 4 && _status == PsdMetadataStatus.Partial)
                     diagnostic = (string.IsNullOrEmpty(diagnostic) ? "" : diagnostic + "\n") + "文本缓存来自 v4，已保留旧拒绝记录；如需识别新增支持的居中描边，请手动重新导入 PSD。";
+                else if (_version == 5 && _status == PsdMetadataStatus.Partial)
+                    diagnostic = (string.IsNullOrEmpty(diagnostic) ? "" : diagnostic + "\n") + "文本缓存来自 v5，已保留旧拒绝记录；如需导出多行点文本，请重新导入该 PSD。";
                 return new PsdTextMetadataResult(_status, diagnostic, sources, rejectedLayers);
             }
             catch (ArgumentException) { return new PsdTextMetadataResult(PsdMetadataStatus.Invalid, "文本缓存条目无效，请重新导入 PSD。"); }
@@ -68,6 +71,7 @@ namespace PsdUiWorkbench.Infrastructure
             {
                 Id = e.LayerId, Text = e.Text, X = e.BaselineX, Y = e.BaselineY, Alignment = e.Alignment,
                 ReferenceWidth = e.ReferenceWidth ?? 0,
+                BaselineStep = e.BaselineStep ?? 0,
                 Spans = e.Spans.Select(s => new Span { Start = s.Start, Length = s.Length, Font = s.Style.FontKey, Size = s.Style.FontSize,
                     Bold = s.Style.FauxBold, UseKerning = s.Style.UseKerning, Tracking = s.Style.Tracking, Fill = ToColor(s.Style.Color), Stroke = s.Style.StrokePixels,
                     Outline = ToColor(s.Style.StrokeColor), StrokePosition = s.Style.StrokePosition }).ToArray()

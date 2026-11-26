@@ -108,18 +108,28 @@ namespace PsdUiWorkbench.Infrastructure
                 var matches = FindFonts(wanted);
                 var available = new HashSet<string>(matches.Keys);
                 var normalized = new Dictionary<int, PsdTextLayoutPlan>();
+                var punctuationNotices = new List<string>();
                 foreach (var node in plan.Nodes.Where(n => texts.ContainsKey(n.Id)))
                 {
-                    if (!PsdTextLayoutPlanner.TryBuild(texts[node.Id], node.Bounds, available, out var textPlan, out string reason))
+                    var textSource = texts[node.Id];
+                    if (!PsdTextLayoutPlanner.TryBuild(textSource, node.Bounds, available, out var textPlan, out string reason))
                     {
                         rejected[node.Id] = reason;
                         continue;
                     }
                     var run = textPlan.Runs[0];
-                    if (!HasCharacters(matches[run.Style.FontKey], run.Text))
+                    if (!TryPrepareGlyphs(matches[run.Style.FontKey], run.Text, out string renderedText, out reason))
                     {
-                        rejected[node.Id] = "选定源字体无法覆盖完整文本：" + run.Style.FontKey;
+                        rejected[node.Id] = reason;
                         continue;
+                    }
+                    if (renderedText != run.Text)
+                    {
+                        // 单字符等长替换，源图层的样式索引、换行和缓存均保持原样。
+                        var renderedSource = new PsdTextSource(textSource.LayerId, renderedText, textSource.BaselineX,
+                            textSource.BaselineY, textSource.Alignment, textSource.Spans, baselineStep: textSource.BaselineStep);
+                        textPlan = PsdTextLayoutPlanner.Build(renderedSource, node.Bounds, available);
+                        punctuationNotices.Add($"标点替换「{node.Name}」（ID {node.Id}）：？（U+FF1F）→ ?（U+003F），源 PSD 不变。");
                     }
                     normalized.Add(node.Id, textPlan);
                 }
@@ -130,7 +140,7 @@ namespace PsdUiWorkbench.Infrastructure
                         if (string.IsNullOrEmpty(AssetDatabase.CreateFolder(parent, Path.GetFileName(fontFolder)))) throw new IOException("无法创建导出字库目录。");
                         folderCreated = true;
                     }
-                    string required = string.Concat(group.Select(p => p.Runs[0].Text));
+                    string required = string.Concat(group.Select(p => PsdTmpTextBuilder.GlyphText(p.Runs[0].Text)));
                     string fontPath = assets == null
                         ? AssetDatabase.GenerateUniqueAssetPath(fontFolder + "/Font " + (fonts.Count + 1) + ".asset")
                         : assets.FontPath(Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(matches[group.Key])) + " SDF");
@@ -138,11 +148,8 @@ namespace PsdUiWorkbench.Infrastructure
                     fonts.Add(group.Key, CreateFont(matches[group.Key], required, fontPath,
                         PsdTmpGlyphLocalBold.IsEnabled(renderingMode, group.Key), renderingMode == PsdTmpRenderingMode.OuterOutline, assets));
                 }
-                var result = assets == null
-                    ? PsdTmpPrefabExporter.Export(plan, texts, fonts, null, output, source.Resolve, renderingMode,
-                        rejected, imageOptions, isCurrent, cancel)
-                    : PsdTmpPrefabExporter.ExportWithGeneratedTextAssets(plan, texts, fonts, null, output, source.Resolve,
-                        renderingMode, rejected, imageOptions, isCurrent, cancel, assets, requireExactPath);
+                var result = PsdTmpPrefabExporter.ExportPrepared(plan, normalized, fonts, output, source.Resolve,
+                    renderingMode, rejected, imageOptions, isCurrent, cancel, assets, requireExactPath);
                 complete = true;
                 return new PsdTextPrefabExportResult
                 {
@@ -154,9 +161,10 @@ namespace PsdUiWorkbench.Infrastructure
                     Diagnostic = Join(renderingMode == PsdTmpRenderingMode.OuterOutline
                             ? "按 PSD 图层效果选择 TMP 材质；每层一个 TMP。" : "", result.Diagnostic,
                         metadata.Version < PsdTextMetadataAsset.CurrentVersion && cache.Status == PsdMetadataStatus.Partial
-                            ? "旧文本缓存保留了原拒绝记录；如需识别居中描边，请重新导入这份 PSD。" : "",
+                            ? "当前 PSD 使用旧文本缓存；如需识别多行文本等新能力，请单独重新导入该 PSD。" : "",
                         string.Join("\n", normalized.Values.Where(p => p.FontSubstituted)
                             .Select(p => $"字体替代（ID {p.LayerId}）：整层使用 {p.Runs[0].Style.FontKey}。")),
+                        string.Join("\n", punctuationNotices),
                         string.Join("\n", result.SkippedTextLayers.OrderBy(p => p.Key)
                             .Select(p => $"跳过文本层「{plan.Nodes.First(node => node.Id == p.Key).Name}」（ID {p.Key}）：{p.Value}")),
                         plan.ExcludedNodeCount == 0 ? "" : $"按用户设置排除 {plan.ExcludedNodeCount} 个 PSD 节点。",
@@ -185,15 +193,39 @@ namespace PsdUiWorkbench.Infrastructure
         }
 
         private static string Join(params string[] messages) => string.Join("\n", messages.Where(m => !string.IsNullOrEmpty(m)));
-        private static bool HasCharacters(Font font, string text)
+        private static bool TryPrepareGlyphs(Font font, string text, out string rendered, out string reason)
         {
-            if (FontEngine.LoadFontFace(font, 96) != FontEngineError.Success) return false;
+            rendered = text;
+            if (FontEngine.LoadFontFace(font, 96) != FontEngineError.Success)
+            {
+                reason = "无法加载选定源字体：" + font.name;
+                return false;
+            }
+            static bool HasGlyph(uint codepoint) => FontEngine.TryGetGlyphIndex(codepoint, out uint index) && index != 0;
+            StringBuilder replacement = null;
+            var missing = new SortedSet<uint>();
             for (int i = 0; i < text.Length; i++)
             {
-                int codepoint = char.ConvertToUtf32(text, i);
-                if (!FontEngine.TryGetGlyphIndex((uint)codepoint, out uint glyphIndex) || glyphIndex == 0) return false;
+                uint codepoint = (uint)char.ConvertToUtf32(text, i);
+                if (codepoint != '\n' && !HasGlyph(codepoint))
+                {
+                    if (codepoint == 0xFF1F && HasGlyph('?'))
+                    {
+                        replacement ??= new StringBuilder(text);
+                        replacement[i] = '?';
+                    }
+                    else missing.Add(codepoint);
+                }
                 if (char.IsHighSurrogate(text[i])) i++;
             }
+            if (missing.Count != 0)
+            {
+                reason = "选定源字体缺字（" + font.name + "）：" +
+                    string.Join("、", missing.Select(codepoint => "U+" + codepoint.ToString("X4")));
+                return false;
+            }
+            rendered = replacement?.ToString() ?? text;
+            reason = "";
             return true;
         }
         private static void EnsureFolder(string path)

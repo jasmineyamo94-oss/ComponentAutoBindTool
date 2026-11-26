@@ -29,6 +29,15 @@ namespace PsdUiWorkbench.AiNaming
             return window;
         }
 
+        // 工作台与独立窗口使用同一个表单和原有保存操作。宿主负责释放订阅。
+        public static VisualElement CreateSettingsView(PsdAiNamingController controller,
+            Action<PsdAiNamingSettings> settingsChanged, out IDisposable lifetime)
+        {
+            var view = new PsdAiNamingSettingsView(controller ?? throw new ArgumentNullException(nameof(controller)), settingsChanged);
+            lifetime = view;
+            return view;
+        }
+
         public void CreateGUI()
         {
             _view?.Dispose();

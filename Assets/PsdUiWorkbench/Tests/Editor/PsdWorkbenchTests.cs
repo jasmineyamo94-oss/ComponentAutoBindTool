@@ -348,11 +348,20 @@ namespace PsdUiWorkbench.Tests
                 Assert.That(owner.rootVisualElement.Q<Label>("exportResult").text, Is.EqualTo("无改动，未写入"));
                 Assert.That(Hash(configPath), Is.EqualTo(auditedBefore));
                 Assert.That(Directory.GetFiles(folder, "*", SearchOption.AllDirectories).ToDictionary(item => item, Hash), Is.EquivalentTo(tracked));
-                typeof(PsdWorkbenchWindow).GetMethod("OpenPrefabSyncReview", flags).Invoke(owner, null);
+                var entryButton = owner.rootVisualElement.Q<Button>("exportPrefab");
+                Assert.That(entryButton.text, Is.EqualTo("审核主 Prefab"));
+                using (var submit = NavigationSubmitEvent.GetPooled())
+                {
+                    submit.target = entryButton;
+                    entryButton.SendEvent(submit);
+                }
                 yield return null;
                 var reviewer = (EditorWindow)windowField.GetValue(owner);
                 Assert.That(reviewer != null, Is.True);
                 Assert.That(reviewer.rootVisualElement.Q<Button>("apply").enabledSelf, Is.False);
+                Assert.That(reviewer.rootVisualElement.Q<Label>("status").text, Is.EqualTo("当前可审核项目无差异"));
+                Assert.That(Hash(configPath), Is.EqualTo(auditedBefore));
+                Assert.That(Directory.GetFiles(folder, "*", SearchOption.AllDirectories).ToDictionary(item => item, Hash), Is.EquivalentTo(tracked));
                 reviewer.Close();
 
                 var plannedLayer = plan.Nodes.First(node => !node.ParentId.HasValue && node.IsImage &&
@@ -400,6 +409,7 @@ namespace PsdUiWorkbench.Tests
                 ClickReviewRow(fieldAction);
                 yield return null;
                 Assert.That(reviewer.rootVisualElement.Q<Button>("apply").enabledSelf, Is.True);
+                Assert.That(reviewer.rootVisualElement.Q<Button>("apply").text, Does.StartWith("提交选中改动到 Prefab"));
                 Assert.That(Hash(output), Is.EqualTo(beforeField), "暂存源值不能先写 Prefab");
                 Assert.That(reviewer.rootVisualElement.Q<TreeView>("prefabTree").Query<Label>("sync-node-name").ToList()
                     .Any(label => label.text == name.Proposed), Is.True, "字段应立即投影到右树。");
@@ -409,7 +419,7 @@ namespace PsdUiWorkbench.Tests
                 Button ContentAction(string label) => rightTree.Query<Button>("structureRowAction").ToList()
                     .SingleOrDefault(button => !button.ClassListContains("sync-hidden") && button.text == label &&
                         button.tooltip.Contains("/StructureProbe"));
-                var receive = ContentAction("应用到 Workbench");
+                var receive = ContentAction("预览到 Workbench");
                 Assert.That(receive, Is.Not.Null, reviewUi.Q<Label>("message").text + "\n" +
                     string.Join("\n", rightTree.Query<Button>("structureRowAction").ToList()
                         .Where(button => !button.ClassListContains("sync-hidden")).Select(button => button.text + "：" + button.tooltip)));
@@ -420,7 +430,7 @@ namespace PsdUiWorkbench.Tests
                 yield return null;
                 var applyStructure = reviewUi.Q<Button>("applyStructure");
                 Assert.That(applyStructure.enabledSelf, Is.True, reviewUi.Q<Label>("message").text);
-                Assert.That(applyStructure.text, Does.Contain("（1）"));
+                Assert.That(applyStructure.text, Is.EqualTo("保存结构到 Workbench（1）"));
                 Assert.That(reviewUi.Q<Button>("apply").enabledSelf, Is.False, "混合草稿不能先提交字段。");
                 Assert.That(reviewUi.Q<Label>("sourceTreeTitle").text, Does.Contain("未保存"));
                 Assert.That(reviewUi.Q<TreeView>("previewTree"), Is.Null);
@@ -447,9 +457,9 @@ namespace PsdUiWorkbench.Tests
                 ClickReviewRow(remove);
                 yield return null;
                 Assert.That(applyStructure.enabledSelf, Is.False);
-                Assert.That(ContentAction("应用到 Workbench"), Is.Not.Null, "取消后应恢复原差异");
+                Assert.That(ContentAction("预览到 Workbench"), Is.Not.Null, "取消后应恢复原差异");
                 Assert.That(reviewUi.Q<Button>("apply").enabledSelf, Is.True, "移除结构不应清除字段草稿。");
-                ClickReviewRow(ContentAction("应用到 Workbench"));
+                ClickReviewRow(ContentAction("预览到 Workbench"));
                 yield return null;
                 var applyMethod = typeof(PsdPrefabSyncWindow).GetMethod("ApplyStructure", flags);
                 applyMethod.Invoke(reviewer, new object[] { (System.Func<string, bool>)(_ => false) });
@@ -599,6 +609,729 @@ namespace PsdUiWorkbench.Tests
                 Object.DestroyImmediate(root);
                 SessionState.SetString(sessionKey, previousAsset);
                 if (!string.IsNullOrEmpty(guid)) AssetDatabase.DeleteAsset(PsdPrefabSyncRepository.GetConfigPath(guid));
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ToolbarNeverSilentlySubstitutesCreateReviewOrAssociation()
+        {
+            const string parent = "Assets/PsdUiWorkbench/Tests";
+            string leaf = "Temporary_PrefabEntry_" + System.Guid.NewGuid().ToString("N");
+            string folder = parent + "/" + leaf, source = folder + "/Copy.psd";
+            string fixture = AssetDatabase.GUIDToAssetPath("38f39a6a2f2a2244fb71cc86e8d820b4");
+            var settings = PsdImageExportSettings.instance;
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var prefabRoot = typeof(PsdImageExportSettings).GetField("_prefabRoot", flags);
+            string oldRoot = settings.PrefabRoot;
+            string sessionKey = "PsdUiWorkbench:" + Application.dataPath + ":asset";
+            string previousAsset = SessionState.GetString(sessionKey, "");
+            string guid = null;
+            PsdWorkbenchWindow owner = null;
+            GameObject specimen = null;
+            try
+            {
+                AssetDatabase.CreateFolder(parent, leaf);
+                Assert.That(AssetDatabase.CopyAsset(fixture, source), Is.True);
+                guid = AssetDatabase.AssetPathToGUID(source);
+                string config = PsdPrefabSyncRepository.GetConfigPath(guid);
+                prefabRoot.SetValue(settings, folder); // 只为测试重定向路径，不保存全局设置。
+                owner = ScriptableObject.CreateInstance<PsdWorkbenchWindow>();
+                owner.ShowUtility();
+                yield return null;
+                owner.OpenAsset(source);
+                yield return WaitUntilIdle(owner, 30);
+                var ui = owner.rootVisualElement;
+                var button = ui.Q<Button>("exportPrefab");
+                var target = ui.Q<Label>("prefabTarget");
+                var status = typeof(PsdWorkbenchWindow).GetMethod("RefreshPrefabSyncStatus", flags);
+                var review = typeof(PsdWorkbenchWindow).GetField("_prefabSyncWindow", flags);
+                void Click()
+                {
+                    using var submit = NavigationSubmitEvent.GetPooled();
+                    submit.target = button;
+                    button.SendEvent(submit);
+                }
+                Assert.That(button.text, Is.EqualTo("新建 Prefab…"));
+                Assert.That(ui.Q<Button>("frameSelection"), Is.Null);
+                Assert.That(ui.Q<Button>("fit"), Is.Null);
+                string stem = owner.Session.GetDocumentRootName();
+                AssetDatabase.CreateFolder(folder, stem);
+                string exact = folder + "/" + stem + "/" + stem + ".prefab";
+                specimen = new GameObject(stem);
+                Assert.That(PrefabUtility.SaveAsPrefabAsset(specimen, exact), Is.Not.Null);
+                string prefabHash = Hash(exact);
+                string psdHash = Hash(source);
+                Assert.That(button.text, Is.EqualTo("新建 Prefab…"), "点击前模拟同名目标刚出现。");
+                Click();
+                Assert.That(button.text, Is.EqualTo("关联已有 Prefab…"));
+                Assert.That(ui.Q<Label>("status").text, Does.Contain("目标已变化"));
+                Assert.That(review.GetValue(owner), Is.Null, "不能把旧的「新建」点击改成打开关联。");
+                Assert.That(target.text, Is.EqualTo(stem + ".prefab"));
+                Click();
+                yield return null;
+                var selection = (PsdPrefabSyncWindow)review.GetValue(owner);
+                Assert.That(selection != null, Is.True);
+                var association = selection.rootVisualElement.Q<Foldout>("association");
+                Assert.That(association.value, Is.True);
+                Assert.That(AssetDatabase.GetAssetPath(association.Q<UnityEditor.UIElements.ObjectField>("candidate").value), Is.EqualTo(exact));
+                Assert.That(File.Exists(config), Is.False, "打开关联不登记基线。");
+                Assert.That(Hash(exact), Is.EqualTo(prefabHash));
+                selection.Close();
+
+                PsdPrefabSyncRepository.Register(guid, AssetDatabase.AssetPathToGUID(exact), new PsdSyncEntry[0]);
+                string configHash = Hash(config);
+                status.Invoke(owner, null);
+                Assert.That(button.text, Is.EqualTo("审核主 Prefab"));
+                Assert.That(target.tooltip, Is.EqualTo(exact));
+                Click();
+                yield return null;
+                selection = (PsdPrefabSyncWindow)review.GetValue(owner);
+                Assert.That(selection != null, Is.True);
+                Assert.That(Hash(exact), Is.EqualTo(prefabHash));
+                Assert.That(Hash(config), Is.EqualTo(configHash));
+                Assert.That(Hash(source), Is.EqualTo(psdHash));
+                selection.Close();
+
+                // 副本走真实创建事务。只保留一个非文本图层，避免生成字库落到工程默认目录。
+                var kept = owner.Session.Document.DrawNodes.First(node => node.SourceKind == PsdLayerKind.NonText);
+                owner.SetNodesExportable(owner.Session.Document.DrawNodes.Where(node => node.Id != kept.Id)
+                    .Select(node => node.Id).ToArray(), false);
+                var context = (PsdPrefabExportContext)typeof(PsdWorkbenchWindow).GetMethod("CreateExportContext", flags)
+                    .Invoke(owner, new object[] { PsdTmpRenderingMode.OuterOutline, null, null, true });
+                string copy = context.ExportPrefab(exact);
+                Assert.That(copy, Is.Not.EqualTo(exact));
+                Assert.That(AssetDatabase.LoadAssetAtPath<GameObject>(copy), Is.Not.Null);
+                Assert.That(Hash(exact), Is.EqualTo(prefabHash));
+                Assert.That(Hash(config), Is.EqualTo(configHash), "另存为副本不应重新登记主关联或审核基线。");
+
+                Assert.That(AssetDatabase.DeleteAsset(exact), Is.True);
+                status.Invoke(owner, null);
+                Assert.That(button.text, Is.EqualTo("重新生成主 Prefab…"));
+                Assert.That(target.tooltip, Is.EqualTo(exact));
+                var oldConfig = PsdPrefabSyncRepository.Load(guid);
+                string oldGuid = oldConfig.PrimaryPrefabGuid;
+                Object.DestroyImmediate(oldConfig);
+                var rebuild = typeof(PsdWorkbenchWindow).GetMethod("RebuildPrimary", flags);
+                void Rebuild(System.Func<string, bool> confirm) => rebuild.Invoke(owner, new object[]
+                    { false, oldGuid, exact, (System.Func<bool>)(() => true), confirm });
+                bool offered = false;
+                Rebuild(message => { offered = message.Contains(exact) && message.Contains("旧 GUID"); return false; });
+                Assert.That(offered, Is.True);
+                Assert.That(File.Exists(exact), Is.False);
+                Assert.That(Hash(config), Is.EqualTo(configHash));
+
+                string interveningHash = null;
+                var stopped = Assert.Throws<TargetInvocationException>(() => Rebuild(_ =>
+                {
+                    string incoming = folder + "/Incoming.prefab";
+                    Assert.That(PrefabUtility.SaveAsPrefabAsset(specimen, incoming), Is.Not.Null);
+                    Assert.That(AssetDatabase.MoveAsset(incoming, exact), Is.Empty);
+                    interveningHash = Hash(exact);
+                    return true;
+                }));
+                Assert.That(stopped.InnerException.Message, Does.Contain("被占用"));
+                Assert.That(Hash(exact), Is.EqualTo(interveningHash));
+                Assert.That(Hash(config), Is.EqualTo(configHash));
+                Assert.That(button.text, Is.EqualTo("重新关联 Prefab…"));
+                Click();
+                yield return null;
+                selection = (PsdPrefabSyncWindow)review.GetValue(owner);
+                Assert.That(selection != null && selection.rootVisualElement.Q<Foldout>("association").value, Is.True);
+                Assert.That(AssetDatabase.GetAssetPath(selection.rootVisualElement
+                    .Q<UnityEditor.UIElements.ObjectField>("candidate").value), Is.EqualTo(exact));
+                selection.Close();
+                Assert.That(AssetDatabase.DeleteAsset(exact), Is.True);
+                status.Invoke(owner, null);
+                Rebuild(_ => true);
+                Assert.That(button.text, Is.EqualTo("审核主 Prefab"));
+                Assert.That(File.Exists(exact), Is.True);
+                var after = PsdPrefabSyncRepository.Load(guid);
+                try
+                {
+                    Assert.That(after.PrimaryPrefabGuid, Is.EqualTo(AssetDatabase.AssetPathToGUID(exact)));
+                    Assert.That(after.PrimaryPrefabGuid, Is.Not.EqualTo(oldGuid));
+                    Assert.That(after.Versions.Count, Is.EqualTo(2), "旧主只保留在历史，另存的副本不被登记。");
+                    Assert.That(after.Versions.Single(version => version.PrefabGuid == oldGuid).Entries, Is.Empty);
+                    Assert.That(after.Versions.Single(version => version.PrefabGuid == after.PrimaryPrefabGuid)
+                        .Entries.Single(row => row.LayerId == kept.Id).FileId, Is.Not.Zero);
+                    Assert.That(Hash(source), Is.EqualTo(psdHash));
+                }
+                finally { Object.DestroyImmediate(after); }
+            }
+            finally
+            {
+                if (owner != null) owner.Close();
+                if (specimen != null) Object.DestroyImmediate(specimen);
+                prefabRoot.SetValue(settings, oldRoot);
+                SessionState.SetString(sessionKey, previousAsset);
+                if (guid != null)
+                {
+                    AssetDatabase.DeleteAsset(PsdPrefabSyncRepository.GetConfigPath(guid));
+                    AssetDatabase.DeleteAsset(PsdVisibilityRepository.GetConfigPath(guid));
+                }
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WorkbenchSettingsSwitchesPagesWithoutSavingAndKeepsTheResetOutOfTheToolbar()
+        {
+            string key = "PsdUiWorkbench:" + Application.dataPath + ":asset";
+            string previousAsset = SessionState.GetString(key, "");
+            string settingsPath = PsdImageExportSettings.SettingsPath;
+            byte[] before = File.Exists(settingsPath) ? File.ReadAllBytes(settingsPath) : null;
+            var globals = PsdImageExportSettings.instance.CaptureGlobal();
+            PsdWorkbenchWindow window = null;
+            try
+            {
+                SessionState.SetString(key, "");
+                window = ScriptableObject.CreateInstance<PsdWorkbenchWindow>();
+                window.ShowUtility();
+                window.position = new Rect(20, 50, 750, 500);
+                yield return null;
+                var ui = window.rootVisualElement;
+                var toolbar = ui.Q(className: "toolbar");
+                var settings = ui.Q<Button>("workbenchSettings");
+                var panel = ui.Q("settingsPanel");
+                var body = ui.Q("workbenchBody");
+                var layers = ui.Q<PsdLayerTree>("layers");
+                var preview = ui.Q<PsdPreview>();
+                void Click(Button button)
+                {
+                    using var submit = NavigationSubmitEvent.GetPooled();
+                    submit.target = button;
+                    button.SendEvent(submit);
+                }
+                Assert.That(toolbar.Q("resetVisibility"), Is.Null);
+                Assert.That(toolbar.Q("attachWindowScripts"), Is.Null);
+                Assert.That(panel.resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+                Assert.That(body.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+                Click(settings);
+                yield return null;
+                Assert.That(body.resolvedStyle.display, Is.EqualTo(DisplayStyle.None),
+                    "设置打开时必须停用整棵工作台视图，TreeView 的原生子控件不能继续绘制。");
+                Assert.That(panel.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+                var category = panel.Q<DropdownField>("settingsCategory");
+                var advanced = panel.Q<Foldout>("advancedDisplaySettings");
+                Assert.That(category.value, Is.EqualTo("显示"));
+                Assert.That(advanced.value, Is.False);
+                Assert.That(advanced.Q<Button>("resetVisibility").enabledSelf, Is.False, "未选 PSD 时不能重置显隐。");
+                category.index = 1;
+                yield return null;
+                var export = panel.Q("exportSettings");
+                Assert.That(export.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(export.layout.width, Is.GreaterThan(0));
+                Assert.That(settings.worldBound.xMax, Is.LessThanOrEqualTo(ui.worldBound.xMax + 1));
+                var field = export.Q<TextField>("prefabRoot");
+                string scratch = "Assets/NeverWrite_" + System.Guid.NewGuid().ToString("N");
+                field.value = scratch;
+                category.index = 2;
+                yield return null;
+                var ai = panel.Q("aiNamingSettingsHost");
+                var credential = ai.Q<TextField>("key");
+                Assert.That(ai.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(credential.isPasswordField, Is.True);
+                credential.value = "临时占位，不测试写入凭据";
+                category.index = 1;
+                Assert.That(field.value, Is.EqualTo(scratch), "切页保留导出设置草稿。");
+                category.index = 2;
+                Assert.That(ai.Q<TextField>("key").value, Is.Empty, "离开 AI 页会丢弃尚未保存的 Key。");
+                Click(panel.Q<Button>("closeSettings"));
+                yield return null;
+                Assert.That(panel.resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+                Assert.That(body.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(ui.Q<PsdLayerTree>("layers"), Is.SameAs(layers));
+                Assert.That(ui.Q<PsdPreview>(), Is.SameAs(preview));
+                Assert.That(panel.Q<TextField>("prefabRoot"), Is.Null);
+                Assert.That(File.Exists(settingsPath), Is.EqualTo(before != null));
+                if (before != null) Assert.That(File.ReadAllBytes(settingsPath), Is.EqualTo(before));
+                Assert.That(Directory.Exists(scratch), Is.False);
+                Assert.That(PsdImageExportSettings.Same(globals, PsdImageExportSettings.instance.CaptureGlobal()), Is.True);
+            }
+            finally
+            {
+                if (window != null) window.Close();
+                SessionState.SetString(key, previousAsset);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PrefabDifferenceBadgeAppearsAndClearsAfterTheDifferenceIsReverted()
+        {
+            const string parent = "Assets/PsdUiWorkbench/Tests";
+            string leaf = "Temporary_DifferenceBadge_" + System.Guid.NewGuid().ToString("N");
+            string folder = parent + "/" + leaf, source = folder + "/Badge.psd";
+            string key = "PsdUiWorkbench:" + Application.dataPath + ":asset";
+            string previousAsset = SessionState.GetString(key, ""), guid = null;
+            var globals = PsdImageExportSettings.instance;
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var rootField = typeof(PsdImageExportSettings).GetField("_prefabRoot", flags);
+            string oldRoot = globals.PrefabRoot;
+            PsdWorkbenchWindow window = null;
+            try
+            {
+                AssetDatabase.CreateFolder(parent, leaf);
+                Assert.That(AssetDatabase.CopyAsset(AssetDatabase.GUIDToAssetPath("e50fcc91117196040b1e1ed08ca0eaf5"), source), Is.True);
+                guid = AssetDatabase.AssetPathToGUID(source);
+                SessionState.SetString(key, "");
+                rootField.SetValue(globals, folder);
+                window = ScriptableObject.CreateInstance<PsdWorkbenchWindow>();
+                window.ShowUtility();
+                yield return null;
+                window.OpenAsset(source);
+                yield return WaitUntilIdle(window, 45);
+                var kept = window.Session.Document.DrawNodes.Single(node => node.Id == 3827); // 根图层，避免把父组边界差异带入夹具。
+                window.SelectLayer(kept.Id);
+                yield return null;
+                var preview = window.rootVisualElement.Q<PsdPreview>();
+                Assert.That(preview.Frame(kept.Bounds), Is.True);
+                yield return null;
+                var canvas = preview.Children().First();
+                Vector2 DocumentOrigin() => preview.WorldToLocal(canvas.LocalToWorld(Vector2.zero));
+                Vector2 origin = DocumentOrigin();
+                Vector3 zoom = canvas.style.scale.value.value;
+                void SwitchSettings(string id)
+                {
+                    var control = window.rootVisualElement.Q<Button>(id);
+                    using var submit = NavigationSubmitEvent.GetPooled();
+                    submit.target = control;
+                    control.SendEvent(submit);
+                }
+                SwitchSettings("workbenchSettings");
+                yield return null;
+                Assert.That(window.rootVisualElement.Q("workbenchBody").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+                SwitchSettings("closeSettings");
+                yield return null;
+                Assert.That(window.SelectedLayerId, Is.EqualTo(kept.Id));
+                Assert.That(DocumentOrigin(), Is.EqualTo(origin));
+                Assert.That(canvas.style.scale.value.value, Is.EqualTo(zoom));
+                window.SetNodesExportable(window.Session.Document.DrawNodes.Where(node => node.Id != kept.Id).Select(node => node.Id).ToArray(), false);
+                string stem = window.Session.GetDocumentRootName();
+                string path = folder + "/" + stem + "/" + stem + ".prefab";
+                var context = (PsdPrefabExportContext)typeof(PsdWorkbenchWindow).GetMethod("CreateExportContext", flags)
+                    .Invoke(window, new object[] { PsdTmpRenderingMode.OuterOutline, null, null, false });
+                context.ExportPrefab(path);
+                var refresh = typeof(PsdWorkbenchWindow).GetMethod("RefreshPrefabSyncStatus", flags);
+                var ui = window.rootVisualElement;
+                var badge = ui.Q<Label>("prefabDiffBadge");
+                var button = ui.Q<Button>("exportPrefab");
+                string config = PsdPrefabSyncRepository.GetConfigPath(guid);
+                byte[] baseline = File.ReadAllBytes(config);
+                Assert.That(badge.ClassListContains("export-result-hidden"), Is.True, ui.Q<Label>("prefabSyncStatus").text);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                var image = prefab.GetComponentInChildren<UnityEngine.UI.Image>(true);
+                bool initial = image.gameObject.activeSelf;
+                Assert.That(initial, Is.True);
+                string initialName = image.name;
+                void EditPrefab(bool active, string name)
+                {
+                    var selected = PrefabUtility.LoadPrefabContents(path);
+                    try
+                    {
+                        var editable = selected.GetComponentInChildren<UnityEngine.UI.Image>(true);
+                        editable.gameObject.SetActive(active);
+                        editable.name = name;
+                        Assert.That(PrefabUtility.SaveAsPrefabAsset(selected, path), Is.Not.Null);
+                    }
+                    finally { PrefabUtility.UnloadPrefabContents(selected); }
+                    refresh.Invoke(window, null);
+                }
+                EditPrefab(!initial, initialName);
+                byte[] prefabWithDisabledImage = File.ReadAllBytes(path);
+                byte[] sourceBefore = File.ReadAllBytes(source);
+                window.SetNodeVisible(kept.Id, false);
+                window.SetDocumentVisible(false);
+                refresh.Invoke(window, null);
+                Assert.That(badge.ClassListContains("export-result-hidden"), Is.True, ui.Q<Label>("prefabSyncStatus").text);
+                Assert.That(button.ClassListContains("diff-pending"), Is.False);
+                typeof(PsdWorkbenchWindow).GetMethod("OpenPrefabSyncReviewFor", flags)
+                    .Invoke(window, new object[] { path, false });
+                yield return null;
+                var review = (PsdPrefabSyncWindow)typeof(PsdWorkbenchWindow).GetField("_prefabSyncWindow", flags).GetValue(window);
+                Assert.That(review.rootVisualElement.Q<Label>("status").text, Is.EqualTo("当前可审核项目无差异"));
+                window.ResetVisibility();
+                yield return null;
+                typeof(PsdPrefabSyncWindow).GetMethod("CheckFreshness", flags).Invoke(review, null);
+                Assert.That(review.rootVisualElement.Q<Label>("status").text, Is.EqualTo("当前可审核项目无差异"));
+                Assert.That(File.ReadAllBytes(path), Is.EqualTo(prefabWithDisabledImage));
+                Assert.That(File.ReadAllBytes(source), Is.EqualTo(sourceBefore));
+                review.Close();
+                EditPrefab(!initial, "PrefabReviewBadge");
+                Assert.That(badge.text, Does.StartWith("有差异 · "));
+                Assert.That(button.ClassListContains("diff-pending"), Is.True);
+                Assert.That(window.SetNodeNames(new System.Collections.Generic.Dictionary<int, string> { [kept.Id] = "SourceReviewBadge" }), Is.True);
+                EditPrefab(initial, "PrefabReviewBadge");
+                Assert.That(badge.text, Does.StartWith("冲突 · "), ui.Q<Label>("prefabSyncStatus").text);
+                Assert.That(button.ClassListContains("diff-conflict"), Is.True);
+                Assert.That(button.ClassListContains("diff-pending"), Is.False);
+                EditPrefab(initial, "SourceReviewBadge");
+                Assert.That(badge.ClassListContains("export-result-hidden"), Is.True, ui.Q<Label>("prefabSyncStatus").text);
+                Assert.That(button.ClassListContains("diff-conflict"), Is.False);
+                Assert.That(File.ReadAllBytes(config), Is.EqualTo(baseline), "刷新提示不推进审核基线。");
+
+                window.SetNodeVisible(kept.Id, false);
+                var reset = typeof(PsdWorkbenchWindow).GetMethod("ConfirmResetVisibility", flags);
+                void Reset(bool confirm) => reset.Invoke(window, new object[] { (System.Func<string, bool>)(_ => confirm) });
+                Reset(false);
+                Assert.That(window.Session.IsNodeEnabled(kept.Id), Is.False);
+                Reset(true);
+                Assert.That(window.Session.IsNodeEnabled(kept.Id), Is.True);
+                Assert.That(window.Session.CaptureExport().ExcludedLayerIds, Is.Not.Empty);
+                Assert.That(File.ReadAllBytes(config), Is.EqualTo(baseline));
+                Assert.That(AssetDatabase.DeleteAsset(path), Is.True);
+                refresh.Invoke(window, null);
+                Assert.That(badge.ClassListContains("export-result-hidden"), Is.True);
+                Assert.That(ui.Q<Label>("prefabSyncStatus").text, Does.Contain("主 Prefab 缺失"));
+            }
+            finally
+            {
+                if (window != null) window.Close();
+                rootField.SetValue(globals, oldRoot);
+                SessionState.SetString(key, previousAsset);
+                if (guid != null)
+                {
+                    AssetDatabase.DeleteAsset(PsdPrefabSyncRepository.GetConfigPath(guid));
+                    AssetDatabase.DeleteAsset(PsdVisibilityRepository.GetConfigPath(guid));
+                    AssetDatabase.DeleteAsset(PsdNodeNameRepository.GetConfigPath(guid));
+                }
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator RebuildingPrimaryReusesVerifiedCanvasButKeepsTheSavedWorkbenchStructure()
+        {
+            const string parent = "Assets/PsdUiWorkbench/Tests";
+            string leaf = "Temporary_CanvasRebuild_" + System.Guid.NewGuid().ToString("N");
+            string folder = parent + "/" + leaf, copy = folder + "/CanvasRepair.psd";
+            string fixture = AssetDatabase.GUIDToAssetPath("e50fcc91117196040b1e1ed08ca0eaf5");
+            string sessionKey = "PsdUiWorkbench:" + Application.dataPath + ":asset";
+            string previousAsset = SessionState.GetString(sessionKey, "");
+            var settings = PsdImageExportSettings.instance;
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var prefabRoot = typeof(PsdImageExportSettings).GetField("_prefabRoot", flags);
+            string oldRoot = settings.PrefabRoot, guid = null;
+            PsdWorkbenchWindow owner = null;
+            try
+            {
+                AssetDatabase.CreateFolder(parent, leaf);
+                Assert.That(AssetDatabase.CopyAsset(fixture, copy), Is.True);
+                guid = AssetDatabase.AssetPathToGUID(copy);
+                string sourceBefore = Hash(copy), sourceMeta = Hash(copy + ".meta");
+                prefabRoot.SetValue(settings, folder);
+                owner = ScriptableObject.CreateInstance<PsdWorkbenchWindow>();
+                owner.ShowUtility();
+                yield return null;
+                owner.OpenAsset(copy);
+                yield return WaitUntilIdle(owner, 45);
+                var kept = owner.Session.Document.DrawNodes.Single(node => node.Id == 3823);
+                owner.SetNodesExportable(owner.Session.Document.DrawNodes.Where(node => node.Id != kept.Id)
+                    .Select(node => node.Id).ToArray(), false);
+                string stem = owner.Session.GetDocumentRootName();
+                string path = folder + "/" + stem + "/" + stem + ".prefab";
+                var create = (PsdPrefabExportContext)typeof(PsdWorkbenchWindow).GetMethod("CreateExportContext", flags)
+                    .Invoke(owner, new object[] { PsdTmpRenderingMode.OuterOutline, null, null, false });
+                owner.SetNodeVisible(kept.Id, false);
+                owner.SetDocumentVisible(false);
+                create.ExportPrefab(path);
+                var created = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert.That(created.transform.Find("Content").gameObject.activeSelf, Is.True);
+                Assert.That(created.GetComponentInChildren<UnityEngine.UI.Image>(true).gameObject.activeSelf, Is.True);
+                var config = PsdPrefabSyncRepository.Load(guid);
+                var previous = config.Versions.Single();
+                string retiredGuid = config.PrimaryPrefabGuid;
+                Assert.That(previous.ContentFileId, Is.Not.Zero);
+                Object.DestroyImmediate(config);
+                string structurePath = PsdWorkbenchStructureRepository.GetConfigPath(guid);
+                string key;
+                using (var repository = new PsdWorkbenchStructureRepository())
+                {
+                    var before = repository.Load(guid);
+                    var adopted = PsdWorkbenchStructurePlanner.Adopt(owner.Session.RawDocument, before,
+                        retiredGuid, previous.ContentFileId, "Content", null, null, new[] { kept.Id }, null, 0);
+                    repository.Save(guid, before, adopted.State);
+                    key = adopted.State.Groups.Single().Key;
+                }
+                string structureBefore = Hash(structurePath);
+                Assert.That(AssetDatabase.DeleteAsset(path), Is.True);
+                typeof(PsdWorkbenchWindow).GetMethod("ReloadReviewedStructure", flags).Invoke(owner, null);
+                yield return WaitUntilIdle(owner, 45);
+                Assert.That(owner.rootVisualElement.Q<Button>("exportPrefab").text, Is.EqualTo("重新生成主 Prefab…"));
+                Assert.That(owner.Status, Does.Not.Contain("Parameter name: path"));
+
+                void Rebuild(string missing) => typeof(PsdWorkbenchWindow).GetMethod("RebuildPrimary", flags)
+                    .Invoke(owner, new object[] { false, missing, path, (System.Func<bool>)(() => true), (System.Func<string, bool>)(_ => true) });
+                Rebuild(retiredGuid);
+                var first = PsdPrefabSyncRepository.Load(guid);
+                string firstGuid = first.PrimaryPrefabGuid;
+                try { Assert.That(first.Versions.Single(version => version.PrefabGuid == firstGuid).CanvasAliasGroupKey, Is.EqualTo(key)); }
+                finally { Object.DestroyImmediate(first); }
+                var generated = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert.That(generated.name, Is.EqualTo(stem));
+                Assert.That(generated.transform.Find("Content"), Is.Not.Null);
+                Assert.That(generated.transform.Find("Content/Content"), Is.Null);
+                Assert.That(generated.GetComponentsInChildren<UnityEngine.UI.Image>(true).Single().transform.parent.name, Is.EqualTo("Content"));
+                Assert.That(generated.transform.Find("Content").gameObject.activeSelf, Is.True);
+                Assert.That(generated.GetComponentInChildren<UnityEngine.UI.Image>(true).gameObject.activeSelf, Is.True);
+                Assert.That(Hash(structurePath), Is.EqualTo(structureBefore));
+
+                // 再次丢失走已登记的别名收据，不需要迁移原 Workbench 分组的 GUID。
+                Assert.That(AssetDatabase.DeleteAsset(path), Is.True);
+                var options = new PsdImageExportOptions
+                {
+                    PrefabRoot = folder, ImageRoot = folder + "/Images", CommonRoot = folder + "/Images/Common",
+                    NodeSettings = new PsdImageExportState(new[]
+                    {
+                        new System.Collections.Generic.KeyValuePair<int, PsdImageNodeSettings>(
+                            kept.Id, new PsdImageNodeSettings("ui_icon_emergency"))
+                    })
+                };
+                PsdPrefabExportContext PngContext()
+                {
+                    var rebuild = PsdPrefabSyncRepository.PrimaryRebuild.Capture(guid, firstGuid);
+                    return (PsdPrefabExportContext)typeof(PsdWorkbenchWindow).GetMethod("BuildExportContext", flags)
+                        .Invoke(owner, new object[] { PsdTmpRenderingMode.OuterOutline, options, null, false, rebuild });
+                }
+                var inFlight = PngContext();
+                bool changedDuringExport = false;
+                try
+                {
+                    PsdImageExportFaults.Inject = (step, _) =>
+                    {
+                        if (step != "索引提交前") return;
+                        var updated = PsdPrefabSyncRepository.Load(guid);
+                        try
+                        {
+                            updated.OriginalStem = "ExternalEdit";
+                            PsdPrefabSyncRepository.Save(updated);
+                            changedDuringExport = true;
+                        }
+                        finally { Object.DestroyImmediate(updated); }
+                    };
+                    Assert.Throws<System.OperationCanceledException>(() => inFlight.ExportPrefab(path));
+                }
+                finally { PsdImageExportFaults.Inject = null; }
+                Assert.That(changedDuringExport, Is.True);
+                Assert.That(File.Exists(path), Is.False);
+                Assert.That(File.Exists(PsdImageCommonCatalog.IndexPath(options)), Is.False);
+                Assert.That(Directory.Exists(options.ImageRoot) &&
+                    Directory.EnumerateFiles(options.ImageRoot, "*.png", SearchOption.AllDirectories).Any(), Is.False);
+                PngContext().ExportPrefab(path);
+                generated = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert.That(generated.transform.Find("Content/Content"), Is.Null);
+                Assert.That(generated.transform.Find("Content").gameObject.activeSelf, Is.True);
+                Assert.That(generated.GetComponentInChildren<UnityEngine.UI.Image>(true).gameObject.activeSelf, Is.True);
+                Assert.That(AssetDatabase.GetAssetPath(generated.GetComponentInChildren<UnityEngine.UI.Image>(true).sprite),
+                    Does.StartWith(options.ImageRoot + "/").And.EndWith(".png"));
+                Assert.That(Directory.EnumerateFileSystemEntries(Path.GetDirectoryName(path), "*Rebuild*"), Is.Empty);
+                Assert.That(Hash(structurePath), Is.EqualTo(structureBefore));
+                Assert.That(Hash(copy), Is.EqualTo(sourceBefore));
+                Assert.That(Hash(copy + ".meta"), Is.EqualTo(sourceMeta));
+            }
+            finally
+            {
+                if (owner != null) owner.Close();
+                prefabRoot.SetValue(settings, oldRoot);
+                SessionState.SetString(sessionKey, previousAsset);
+                if (guid != null)
+                {
+                    AssetDatabase.DeleteAsset(PsdPrefabSyncRepository.GetConfigPath(guid));
+                    AssetDatabase.DeleteAsset(PsdVisibilityRepository.GetConfigPath(guid));
+                    AssetDatabase.DeleteAsset(PsdWorkbenchStructureRepository.GetConfigPath(guid));
+                }
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ReviewHeaderShowsOnlyAvailableChoicesAndNeverFallsBackFromMissingPrimary()
+        {
+            const string parent = "Assets/PsdUiWorkbench/Tests";
+            string leaf = "Temporary_ReviewHeader_" + System.Guid.NewGuid().ToString("N");
+            string folder = parent + "/" + leaf, source = folder + "/Source.txt";
+            string primary = folder + "/Primary.prefab", secondary = folder + "/Secondary.prefab";
+            const string missingGuid = "22222222222222222222222222222222";
+            string sourceGuid = null;
+            PsdWorkbenchWindow owner = null;
+            PsdPrefabSyncWindow review = null;
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                AssetDatabase.CreateFolder(parent, leaf);
+                File.WriteAllText(source, "主 Prefab 审核标题测试源");
+                AssetDatabase.ImportAsset(source, ImportAssetOptions.ForceSynchronousImport);
+                sourceGuid = AssetDatabase.AssetPathToGUID(source);
+                var root = new GameObject("Primary", typeof(RectTransform));
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
+                Assert.That(PrefabUtility.SaveAsPrefabAsset(root, primary), Is.Not.Null);
+                string primaryGuid = AssetDatabase.AssetPathToGUID(primary);
+                PsdPrefabSyncRepository.Register(sourceGuid, primaryGuid, new PsdSyncEntry[0]);
+                PsdPrefabSyncRepository.Register(sourceGuid, missingGuid, new PsdSyncEntry[0]);
+                var document = new PsdDocumentSnapshot(sourceGuid, 100, 100, new[] { Node(1, name: "NeverPaired") });
+                var plan = PsdPrefabPlanner.Build(document, new PsdVisibilityState(), new PsdExportState());
+                owner = ScriptableObject.CreateInstance<PsdWorkbenchWindow>();
+                PsdPrefabSyncWindow Open() => PsdPrefabSyncWindow.Open(owner, sourceGuid, () => document, () => plan, null, () => true, null);
+                void Click(Button button)
+                {
+                    Assert.That(button, Is.Not.Null);
+                    using var submit = NavigationSubmitEvent.GetPooled();
+                    submit.target = button;
+                    button.SendEvent(submit);
+                }
+                review = Open();
+                yield return null;
+                var ui = review.rootVisualElement;
+                var version = ui.Q<DropdownField>("version");
+                var advanced = ui.Q<Foldout>("advanced");
+                var association = ui.Q<Foldout>("association");
+                Assert.That(version.ClassListContains("sync-hidden"), Is.True,
+                    "一个可用版本加缺失历史仍是单版本界面。");
+                Assert.That(version.choices.Count, Is.EqualTo(1));
+                Assert.That(AssetDatabase.GetAssetPath(ui.Q<UnityEditor.UIElements.ObjectField>("primaryPrefab").value), Is.EqualTo(primary));
+                Assert.That(advanced.value, Is.False);
+                Assert.That(advanced.Contains(ui.Q("psdAsset")) && advanced.Contains(ui.Q("primaryPath")), Is.True,
+                    "重复的源身份与主路径只保留在高级信息中。");
+                Assert.That(association.ClassListContains("sync-hidden"), Is.True);
+                Assert.That(ui.Q("detailsPanel").ClassListContains("sync-hidden"), Is.True);
+                Assert.That(ui.Q("structurePanel").ClassListContains("sync-hidden"), Is.True);
+                Assert.That(ui.Q("identityWarning").ClassListContains("sync-hidden"), Is.True,
+                    "从未配对的源节点不应被误认作历史对象丢失。");
+                ui.Q<DropdownField>("filter").index = 4; // 含无差异的壳根节点，不依赖默认差异过滤。
+                yield return null;
+                Assert.That(ui.Q<TreeView>("sourceTree").viewController.GetItemsCount(), Is.GreaterThan(0));
+                Assert.That(ui.Q<TreeView>("prefabTree").viewController.GetItemsCount(), Is.GreaterThan(0));
+                advanced.value = true;
+                Assert.That(ui.Q<Label>("missingVersion_" + missingGuid).text, Does.Contain("缺失（不可比较）"));
+                Assert.That(ui.Q<Button>("reviewVersion_" + missingGuid), Is.Null);
+                string configPath = PsdPrefabSyncRepository.GetConfigPath(sourceGuid);
+                string configBefore = Hash(configPath), primaryBefore = Hash(primary);
+                Click(ui.Q<Button>("openAssociation"));
+                Assert.That(association.ClassListContains("sync-hidden"), Is.False);
+                Assert.That(association.value, Is.True);
+                Assert.That(Hash(configPath), Is.EqualTo(configBefore));
+                Assert.That(Hash(primary), Is.EqualTo(primaryBefore));
+
+                Assert.That(PrefabUtility.SaveAsPrefabAsset(root, secondary), Is.Not.Null);
+                string secondaryGuid = AssetDatabase.AssetPathToGUID(secondary);
+                PsdPrefabSyncRepository.Register(sourceGuid, secondaryGuid, new PsdSyncEntry[0]);
+                Click(ui.Q<Button>("refresh"));
+                Assert.That(version.ClassListContains("sync-hidden"), Is.False);
+                Assert.That(version.choices.Count, Is.EqualTo(2));
+                Assert.That(version.choices.Any(choice => choice.Contains(missingGuid)), Is.False);
+                version.index = 1;
+                Assert.That(AssetDatabase.GetAssetPath(ui.Q<UnityEditor.UIElements.ObjectField>("primaryPrefab").value), Is.EqualTo(secondary));
+                Assert.That(association.ClassListContains("sync-hidden"), Is.True);
+                version.index = 0;
+                Assert.That(AssetDatabase.GetAssetPath(ui.Q<UnityEditor.UIElements.ObjectField>("primaryPrefab").value), Is.EqualTo(primary));
+                configBefore = Hash(configPath);
+                string secondaryBefore = Hash(secondary), sourceBefore = Hash(source);
+                Assert.That(AssetDatabase.DeleteAsset(primary), Is.True);
+                Click(ui.Q<Button>("refresh"));
+                Assert.That(version.ClassListContains("sync-hidden"), Is.True);
+                Assert.That(version.choices.Count, Is.EqualTo(1));
+                Assert.That(ui.Q<UnityEditor.UIElements.ObjectField>("primaryPrefab").value, Is.Null,
+                    "当前主资产删除后不能静默改看副版本。");
+                Assert.That(ui.Q<TreeView>("prefabTree").viewController.GetItemsCount(), Is.Zero);
+                Assert.That(ui.Q<Button>("apply").enabledSelf, Is.False);
+                Assert.That(association.ClassListContains("sync-hidden"), Is.True, "缺失状态也必须显式进入关联。");
+                review.Close();
+                review = Open();
+                yield return null;
+                ui = review.rootVisualElement;
+                Assert.That(ui.Q<UnityEditor.UIElements.ObjectField>("primaryPrefab").value, Is.Null,
+                    "重新打开窗口仍保留缺失主记录，不能回退。");
+                ui.Q<Foldout>("advanced").value = true;
+                Click(ui.Q<Button>("reviewVersion_" + secondaryGuid));
+                Assert.That(AssetDatabase.GetAssetPath(ui.Q<UnityEditor.UIElements.ObjectField>("primaryPrefab").value), Is.EqualTo(secondary),
+                    "副版本只能由明确选择进入。");
+                Assert.That(Hash(configPath), Is.EqualTo(configBefore), "切换审核不重写主关联。");
+                Assert.That(Hash(secondary), Is.EqualTo(secondaryBefore));
+                Assert.That(Hash(source), Is.EqualTo(sourceBefore));
+            }
+            finally
+            {
+                if (review != null) review.Close();
+                if (owner != null) Object.DestroyImmediate(owner);
+                UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+                if (sourceGuid != null) AssetDatabase.DeleteAsset(PsdPrefabSyncRepository.GetConfigPath(sourceGuid));
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator EquivalentFieldConfirmationWritesOnlyReviewRecord()
+        {
+            const string parent = "Assets/PsdUiWorkbench/Tests";
+            string leaf = "Temporary_EquivalentReview_" + System.Guid.NewGuid().ToString("N");
+            string folder = parent + "/" + leaf, source = folder + "/Source.txt", output = folder + "/Existing.prefab";
+            string guid = null;
+            PsdWorkbenchWindow owner = null;
+            PsdPrefabSyncWindow review = null;
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                AssetDatabase.CreateFolder(parent, leaf);
+                File.WriteAllText(source, "配对测试源");
+                AssetDatabase.ImportAsset(source, ImportAssetOptions.ForceSynchronousImport);
+                guid = AssetDatabase.AssetPathToGUID(source);
+                var document = new PsdDocumentSnapshot(guid, 100, 100, new[] { Node(1, name: "Matched") });
+                var plan = PsdPrefabPlanner.Build(document, new PsdVisibilityState(), new PsdExportState());
+                var shell = new GameObject("Existing", typeof(RectTransform));
+                var paired = new GameObject("Matched", typeof(RectTransform));
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(shell, scene);
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(paired, scene);
+                paired.transform.SetParent(shell.transform, false);
+                var prefab = PrefabUtility.SaveAsPrefabAsset(shell, output);
+                Assert.That(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(prefab.transform.GetChild(0).gameObject,
+                    out string prefabGuid, out long fileId), Is.True);
+                PsdPrefabSyncRepository.Register(guid, prefabGuid, new[]
+                {
+                    new PsdSyncEntry { LayerId = 1, FileId = fileId, BaselineFields = 0 }
+                });
+                string config = PsdPrefabSyncRepository.GetConfigPath(guid);
+                string before = Hash(config), prefabBefore = Hash(output), metaBefore = Hash(output + ".meta"), sourceBefore = Hash(source);
+                owner = ScriptableObject.CreateInstance<PsdWorkbenchWindow>();
+                review = PsdPrefabSyncWindow.Open(owner, guid, () => document, () => plan, null, () => true, null);
+                yield return null;
+                var ui = review.rootVisualElement;
+                void Click(Button button)
+                {
+                    Assert.That(button, Is.Not.Null);
+                    using var submit = NavigationSubmitEvent.GetPooled();
+                    submit.target = button;
+                    button.SendEvent(submit);
+                }
+                var row = ui.Q<TreeView>("sourceTree").Query<Button>("fieldRowAction").ToList()
+                    .Single(button => !button.ClassListContains("sync-hidden"));
+                Click(row);
+                var details = ui.Q<ScrollView>("details");
+                details.Q<Label>("field_1:1").parent.Q<Toggle>("fieldAcknowledgement").value = true;
+                details.Q<Toggle>("stageField_1:1").value = true;
+                yield return null;
+                var save = ui.Q<Button>("apply");
+                Assert.That(save.enabledSelf, Is.True);
+                Assert.That(save.text, Is.EqualTo("仅保存审核记录"));
+                Assert.That(Hash(config), Is.EqualTo(before));
+                Click(save);
+                yield return null;
+                Assert.That(Hash(config), Is.Not.EqualTo(before));
+                Assert.That(Hash(output), Is.EqualTo(prefabBefore));
+                Assert.That(Hash(output + ".meta"), Is.EqualTo(metaBefore));
+                Assert.That(Hash(source), Is.EqualTo(sourceBefore));
+                var persisted = PsdPrefabSyncRepository.Load(guid);
+                try
+                {
+                    Assert.That(persisted.Versions.Single().Entries.Single().BaselineFields, Is.EqualTo(1 << (int)PsdSyncField.Name));
+                }
+                finally { Object.DestroyImmediate(persisted); }
+            }
+            finally
+            {
+                if (review != null) review.Close();
+                if (owner != null) Object.DestroyImmediate(owner);
+                UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+                if (guid != null) AssetDatabase.DeleteAsset(PsdPrefabSyncRepository.GetConfigPath(guid));
                 AssetDatabase.DeleteAsset(folder);
             }
         }
@@ -890,6 +1623,7 @@ namespace PsdUiWorkbench.Tests
                 content.offsetMin = content.offsetMax = Vector2.zero;
                 Add(content, "Unrelated", Vector2.zero);
                 var first = Add(content, "First", new Vector2(-12, 3));
+                first.gameObject.SetActive(false);
                 Add(content, "Second", new Vector2(6, -3));
                 var after = Add(content, "Control", Vector2.zero);
                 var image = first.gameObject.AddComponent<UnityEngine.UI.Image>();
@@ -936,7 +1670,7 @@ namespace PsdUiWorkbench.Tests
                     button.SendEvent(evt);
                 }
                 var priorButton = GroupButton();
-                Assert.That(priorButton.text, Is.EqualTo("应用到现有 Prefab"));
+                Assert.That(priorButton.text, Is.EqualTo("预览到 Prefab"));
                 Click(priorButton);
                 yield return null;
                 Assert.That(ui.Q<Label>("prefabTreeTitle").text, Does.Contain("未保存"));
@@ -962,6 +1696,9 @@ namespace PsdUiWorkbench.Tests
                 Assert.That(groupTransform.GetChild(1).name, Is.EqualTo("Second"));
                 Assert.That(Id(groupTransform.GetChild(0).gameObject), Is.EqualTo(firstId));
                 Assert.That(Id(groupTransform.GetChild(1).gameObject), Is.EqualTo(secondId));
+                Assert.That(groupTransform.gameObject.activeSelf, Is.True);
+                Assert.That(groupTransform.GetChild(0).gameObject.activeSelf, Is.False);
+                Assert.That(groupTransform.GetChild(1).gameObject.activeSelf, Is.True);
                 Assert.That(Corners(groupTransform.GetChild(0)), Is.EqualTo(originalCorners));
                 Assert.That(Id(prefab.transform.Find("Content/Control").GetComponent<UnityEngine.UI.Button>().targetGraphic), Is.EqualTo(imageId));
                 Assert.That(groupTransform.parent.Cast<Transform>().Select(node => node.name), Is.EqualTo(new[] { "Unrelated", "组 127", "Control" }));
@@ -1027,7 +1764,7 @@ namespace PsdUiWorkbench.Tests
                 var document = new PsdDocumentSnapshot(sourceGuid, 100, 100, new[]
                 {
                     Node(11, order: 0, name: "Kept"), Node(12, order: 1, name: "RepairTarget"),
-                    Node(13, order: 2, name: "Duplicate")
+                    Node(13, order: 2, name: "Duplicate"), Node(14, order: 3, name: "NeverPaired")
                 });
                 var plan = PsdPrefabPlanner.Build(document, new PsdVisibilityState(), new PsdExportState());
                 var baseline = PsdPrefabSyncSnapshotReader.Read(document, plan, output,
@@ -1044,13 +1781,40 @@ namespace PsdUiWorkbench.Tests
                 review = PsdPrefabSyncWindow.Open(owner, sourceGuid, () => document, () => plan, null, () => true, null);
                 yield return null;
                 var ui = review.rootVisualElement;
-                ui.Q<DropdownField>("version").index = 1;
+                Assert.That(ui.Q<DropdownField>("version").ClassListContains("sync-hidden"), Is.True,
+                    "缺失主记录不进入可比较版本下拉，不能自动回退到唯一可用版本。");
+                Assert.That(ui.Q<UnityEditor.UIElements.ObjectField>("primaryPrefab").value, Is.Null);
+                Assert.That(ui.Q<Button>("apply").enabledSelf, Is.False);
+                void Click(Button button)
+                {
+                    Assert.That(button, Is.Not.Null);
+                    using var submit = NavigationSubmitEvent.GetPooled();
+                    submit.target = button;
+                    button.SendEvent(submit);
+                }
+                ui.Q<Foldout>("advanced").value = true;
+                Click(ui.Q<Button>("reviewVersion_" + prefabGuid));
+                Assert.That(ui.Q("identityWarning").ClassListContains("sync-hidden"), Is.False,
+                    "部分原配对失效也应有明确修复入口。");
+                Assert.That(ui.Q<ScrollView>("identityHistory").contentContainer.childCount, Is.EqualTo(2));
+                Assert.That(ui.Q<Foldout>("association").ClassListContains("sync-hidden"), Is.True);
+                Assert.That(ui.Q("detailsPanel").ClassListContains("sync-hidden"), Is.True);
+                Assert.That(ui.Q<Foldout>("structurePanel").ClassListContains("sync-hidden"), Is.True);
                 System.Reflection.MethodInfo Method(string name) => typeof(PsdPrefabSyncWindow).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic);
-                Method("ReadCandidate").Invoke(review, new object[] { output });
-                var validRow = ui.Q("pair_11");
-                var repair = ui.Q("pair_12");
-                var ambiguous = ui.Q("pair_13");
+                Method("OpenPairRepair").Invoke(review, null);
+                Assert.That(ui.Q<Foldout>("association").ClassListContains("sync-hidden"), Is.False);
+                Assert.That(ui.Q<Foldout>("association").value, Is.True);
+                yield return null;
+                var mapping = ui.Q<ScrollView>("mapping").contentContainer;
+                VisualElement Pair(int id) => mapping.Children().SingleOrDefault(element => element.name == "pair_" + id);
+                Assert.That(Pair(14), Is.Null, "修复只处理历史持久配对，不夹带从未配对的源节点。");
+                var validRow = Pair(11);
+                var repair = Pair(12);
+                var ambiguous = Pair(13);
                 Assert.That(validRow, Is.Null, "有效记录不进入修复草稿。");
+                string MappingRows() => ui.Q<Label>("message").text + "\n行：" + string.Join(", ", mapping.Children().Select(element => element.name));
+                Assert.That(repair, Is.Not.Null, MappingRows());
+                Assert.That(ambiguous, Is.Not.Null, MappingRows());
                 Assert.That(repair.Query<Label>().ToList().Any(label => label.text == "原记录：Fixture/Content/RepairTarget"), Is.True);
                 var target = repair.Q<PopupField<PsdPrefabSyncSnapshotReader.HierarchyNode>>("pairTarget");
                 var other = ambiguous.Q<PopupField<PsdPrefabSyncSnapshotReader.HierarchyNode>>("pairTarget");
@@ -1075,9 +1839,9 @@ namespace PsdUiWorkbench.Tests
                     right.GetRootElementForIndex(index)?.Q<Label>("sync-node-name")?.text == "RepairTarget");
                 right.SetSelectionById(right.GetIdForIndex(row));
                 Assert.That(ambiguous.parent, Is.Null, "右树选择后刷新草稿。");
-                ambiguous = ui.Q("pair_13");
+                ambiguous = Pair(13);
                 Assert.That(ambiguous.Q<PopupField<PsdPrefabSyncSnapshotReader.HierarchyNode>>("pairTarget").value?.FileId, Is.EqualTo(expected));
-                accept = ui.Q("pair_12").Q<Toggle>("approvePair");
+                accept = Pair(12).Q<Toggle>("approvePair");
                 var otherAccept = ambiguous.Q<Toggle>("approvePair");
                 Assert.That(otherAccept.value, Is.False, "点选不是确认。");
                 accept.value = otherAccept.value = true;
@@ -1106,6 +1870,25 @@ namespace PsdUiWorkbench.Tests
                     Assert.That(version.ObjectsAtExport.Select(item => item.FileId), Is.EqualTo(new[] { lostA, lostB }));
                     Assert.That(Hash(output), Is.EqualTo(prefabBefore));
                     Assert.That(Hash(output + ".meta"), Is.EqualTo(metaBefore));
+                }
+                finally { Object.DestroyImmediate(loaded); }
+
+                Method("OpenAssociation").Invoke(review, new object[] { output });
+                Method("SuggestMapping").Invoke(review, null);
+                var makePrimary = ui.Q<Toggle>("makePrimary");
+                Assert.That(makePrimary.enabledSelf, Is.True);
+                Assert.That(makePrimary.value, Is.False, "打开已有记录不等于同意替换主关联。");
+                makePrimary.value = true;
+                Assert.That(register.enabledSelf, Is.True, ui.Q<Label>("message").text);
+                Save(message => message.Contains("明确设为主 Prefab"));
+                loaded = PsdPrefabSyncRepository.Load(sourceGuid);
+                try
+                {
+                    Assert.That(loaded.PrimaryPrefabGuid, Is.EqualTo(prefabGuid));
+                    Assert.That(loaded.Versions.Count, Is.EqualTo(2), "保留原缺失主记录作为历史。");
+                    Assert.That(loaded.Versions.Single(item => item.PrefabGuid == prefabGuid).Entries
+                        .Single(item => item.LayerId == 11).BaselineFields, Is.EqualTo(baseline.BaselineFields));
+                    Assert.That(Hash(output), Is.EqualTo(prefabBefore));
                 }
                 finally { Object.DestroyImmediate(loaded); }
             }
@@ -1197,9 +1980,10 @@ namespace PsdUiWorkbench.Tests
                 }
                 var confirm = ui.Q<Button>("applyStructure");
                 Assert.That(confirm.enabledSelf, Is.False);
-                Click(RowAction("应用到 Workbench"));
+                Click(RowAction("预览到 Workbench"));
                 yield return null;
                 Assert.That(confirm.enabledSelf, Is.True, ui.Q<Label>("message").text);
+                Assert.That(confirm.text, Is.EqualTo("保存对应关系"));
                 var left = ui.Q<TreeView>("sourceTree");
                 Assert.That(left.Query<Button>("nodeDifference").ToList().Any(item =>
                     item.text?.Contains("对应 RuntimeButton") == true && !item.ClassListContains("sync-hidden")), Is.True);
@@ -1210,11 +1994,11 @@ namespace PsdUiWorkbench.Tests
                 yield return null;
                 Assert.That(confirm.enabledSelf, Is.False);
                 Assert.That(Hash(configPath), Is.EqualTo(initialConfig), "取消不能写配置。");
-                Click(RowAction("应用到 Workbench"));
+                Click(RowAction("预览到 Workbench"));
                 yield return null;
                 Click(confirm);
                 yield return null;
-                Assert.That(RowAction("应用到 Workbench"), Is.Null, ui.Q<Label>("message").text);
+                Assert.That(RowAction("预览到 Workbench"), Is.Null, ui.Q<Label>("message").text);
                 var saved = PsdPrefabSyncRepository.Load(sourceGuid);
                 try
                 {

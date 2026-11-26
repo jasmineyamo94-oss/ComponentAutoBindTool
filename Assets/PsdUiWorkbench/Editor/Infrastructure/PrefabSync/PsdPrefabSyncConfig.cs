@@ -11,6 +11,8 @@ namespace PsdUiWorkbench.Infrastructure
         public string PrefabGuid;
         // 未登记为 0；只存持久身份，几何变化不使配对失效。
         public long ContentFileId;
+        // 重建时经旧主关联身份核实并投影到新 Content 的 Workbench 分组；空值沿用旧识别。
+        public string CanvasAliasGroupKey;
         // 可选：只有正式新建并重读核实的产物才记录导出证据。
         public string ExportInputStamp;
         public string ExportArtifactHash;

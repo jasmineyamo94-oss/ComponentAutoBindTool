@@ -64,15 +64,19 @@ namespace PsdUiWorkbench.Core
         public float BaselineY { get; }
         public PsdTextAlignment Alignment { get; }
         public float? ReferenceWidth { get; }
+        public float? BaselineStep { get; }
         public IReadOnlyList<PsdTextSourceSpan> Spans { get; }
-        public PsdTextSource(int layerId, string text, float baselineX, float baselineY, PsdTextAlignment alignment, IEnumerable<PsdTextSourceSpan> spans, float? referenceWidth = null)
+        public PsdTextSource(int layerId, string text, float baselineX, float baselineY, PsdTextAlignment alignment,
+            IEnumerable<PsdTextSourceSpan> spans, float? referenceWidth = null, float? baselineStep = null)
         {
-            if (string.IsNullOrEmpty(text) || text.IndexOfAny(new[] {'\r', '\n'}) >= 0)
-                throw new ArgumentException("当前布局模块仅支持非空的单行点文本。");
+            if (string.IsNullOrWhiteSpace(text) || text.Contains('\r'))
+                throw new ArgumentException("点文本必须包含内容，换行须规范为 LF。");
             if (!float.IsFinite(baselineX) || !float.IsFinite(baselineY) || !Enum.IsDefined(typeof(PsdTextAlignment), alignment))
                 throw new ArgumentException("文字基线或对齐方式无效。");
             if (referenceWidth.HasValue && (!float.IsFinite(referenceWidth.Value) || referenceWidth.Value <= 0))
                 throw new ArgumentException("源排版框宽度无效。");
+            if (baselineStep.HasValue && (!float.IsFinite(baselineStep.Value) || baselineStep.Value <= 0))
+                throw new ArgumentException("源文本基线间距无效。");
             var list = (spans ?? throw new ArgumentNullException(nameof(spans))).ToArray();
             int end = 0;
             foreach (var span in list)
@@ -85,6 +89,7 @@ namespace PsdUiWorkbench.Core
             if (end != text.Length) throw new ArgumentException("文字段没有完整覆盖文本。");
             LayerId = layerId; Text = text; BaselineX = baselineX; BaselineY = baselineY; Alignment = alignment;
             ReferenceWidth = referenceWidth;
+            BaselineStep = baselineStep;
             Spans = Array.AsReadOnly(list);
         }
     }
@@ -107,13 +112,16 @@ namespace PsdUiWorkbench.Core
         public float BaselineY { get; }
         public PsdTextAlignment Alignment { get; }
         public float? ReferenceWidth { get; }
+        public float? BaselineStep { get; }
         public bool FontSubstituted { get; }
         public IReadOnlyList<PsdTextRunPlan> Runs { get; }
         internal PsdTextLayoutPlan(PsdTextSource source, PixelRect root, PsdTextRunPlan[] runs, bool fontSubstituted = false)
         {
             LayerId = source.LayerId; Alignment = source.Alignment;
             FontSubstituted = fontSubstituted;
-            ReferenceWidth = fontSubstituted ? null : source.ReferenceWidth;
+            // 多行的包围宽度不是单行 advance；不能用它校正整段字距。
+            ReferenceWidth = fontSubstituted || source.Text.Contains('\n') ? null : source.ReferenceWidth;
+            BaselineStep = source.BaselineStep;
             BaselineX = source.BaselineX - root.X - root.Width / 2;
             BaselineY = root.Y + root.Height / 2 - source.BaselineY;
             Runs = Array.AsReadOnly(runs);

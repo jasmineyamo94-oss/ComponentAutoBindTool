@@ -93,13 +93,30 @@ namespace PsdUiWorkbench.Infrastructure
             string raw = Text(Dict(engine["Editor"])["Text"]);
             string text = raw.EndsWith("\r", StringComparison.Ordinal) ? raw.Substring(0, raw.Length - 1) : raw;
             if (Text(descriptor["Txt "]).TrimEnd('\0') != text) throw new InvalidDataException("文本内容与 EngineData 不一致。");
+            // PSD 的 CR 与 TMP 的 LF 都占一个 UTF-16 单元，样式段索引不需要重算。
+            text = text.Replace('\r', '\n');
+            bool multiline = text.Contains('\n');
             var paragraphs = Dict(engine["ParagraphRun"]); var runs = List(paragraphs["RunArray"]);
-            if (runs.Count != 1) throw new InvalidDataException("目前仅支持单行文本。");
-            var paragraph = Dict(Dict(runs[0])["ParagraphSheet"]); var properties = Dict(paragraph["Properties"]);
-            int alignment = (int)N(properties, "Justification");
-            if (alignment != 0 && alignment != 2) throw new InvalidDataException("目前仅支持左对齐或居中。");
-            foreach (string key in new[] { "FirstLineIndent", "StartIndent", "EndIndent" })
-                if (Math.Abs(N(properties, key)) > 0.00001) throw new InvalidDataException("尚不支持段落缩进。");
+            if (runs.Count == 0) throw new InvalidDataException("缺少点文本段落设置。");
+            var paragraph = Dict(Dict(runs[0])["ParagraphSheet"]);
+            var properties = Dict(paragraph["Properties"]);
+            double justification = N(properties, "Justification");
+            if (justification != 0 && justification != 2) throw new InvalidDataException("目前仅支持左对齐或居中。");
+            int alignment = (int)justification;
+            double autoLeading = N(properties, "AutoLeading", 1.2);
+            double paragraphSpacing = N(properties, "SpaceBefore") + N(properties, "SpaceAfter");
+            foreach (var run in runs)
+            {
+                var sheet = Dict(Dict(run)["ParagraphSheet"]);
+                var settings = Dict(sheet["Properties"]);
+                foreach (string key in new[] { "FirstLineIndent", "StartIndent", "EndIndent" })
+                    if (Math.Abs(N(settings, key)) > 0.00001) throw new InvalidDataException("尚不支持段落缩进。");
+                if (N(settings, "Justification") != alignment || N(sheet, "DefaultStyleSheet") != N(paragraph, "DefaultStyleSheet") ||
+                    multiline && (N(settings, "LeadingType") != 0 || N(settings, "AutoLeading", 1.2) != autoLeading ||
+                        N(settings, "SpaceBefore") != N(properties, "SpaceBefore") ||
+                        N(settings, "SpaceAfter") != N(properties, "SpaceAfter")))
+                    throw new InvalidDataException("多行点文本暂不支持不同段落对齐、样式或行距。");
+            }
             var defaults = new Dictionary<string, object>();
             if (resources.TryGetValue("StyleSheetSet", out var sheets))
             {
@@ -113,6 +130,7 @@ namespace PsdUiWorkbench.Infrastructure
             var lengths = List(styleRun["RunLengthArray"]); var styles = List(styleRun["RunArray"]); var fonts = List(resources["FontSet"]);
             if (lengths.Count != styles.Count || lengths.Sum(n => (long)Index(n)) != raw.Length) throw new InvalidDataException("UTF-16 样式段长度不一致。");
             var stroke = ReadStroke(blocks); var spans = new List<PsdTextSourceSpan>(); int start = 0;
+            double? baselineStep = null;
             for (int i = 0; i < lengths.Count; i++)
             {
                 int length = Index(lengths[i]); var style = new Dictionary<string, object>(defaults);
@@ -133,13 +151,23 @@ namespace PsdUiWorkbench.Infrastructure
                     var color = new PsdTextColor((float)Num(rgba[1]), (float)Num(rgba[2]), (float)Num(rgba[3]), (float)Num(rgba[0]));
                     var sourceStyle = new PsdTextStyle(Text(Dict(fonts[fontIndex])["Name"]).TrimEnd('\0'),
                         (float)(N(style, "FontSize") * transform[3]), B(style, "FauxBold"), (float)N(style, "Tracking"), color, stroke.Item1, stroke.Item2, B(style, "AutoKerning"), stroke.Item3);
+                    if (multiline)
+                    {
+                        double leading = B(style, "AutoLeading", true) ? N(style, "FontSize") * autoLeading : N(style, "Leading");
+                        double step = (leading + paragraphSpacing) * transform[3];
+                        if (leading <= 0 || step <= 0 || !float.IsFinite((float)step) ||
+                            baselineStep.HasValue && Math.Abs(baselineStep.Value - step) > 0.00001)
+                            throw new InvalidDataException("多行点文本暂不支持无效或不一致的行距。");
+                        baselineStep = step;
+                    }
                     spans.Add(new PsdTextSourceSpan(start, used, sourceStyle));
                 }
                 start = checked(start + length);
             }
             var bounds = Dict(descriptor["bounds"]);
             float referenceWidth = (float)((Unit(bounds, "Rght", "#Pnt") - Unit(bounds, "Left", "#Pnt")) * transform[0]);
-            return new PsdTextSource(id, text, (float)transform[4], (float)transform[5], alignment == 2 ? PsdTextAlignment.Center : PsdTextAlignment.Left, spans, referenceWidth);
+            return new PsdTextSource(id, text, (float)transform[4], (float)transform[5],
+                alignment == 2 ? PsdTextAlignment.Center : PsdTextAlignment.Left, spans, referenceWidth, (float?)baselineStep);
         }
         private static Tuple<float, PsdTextColor, PsdTextStrokePosition> ReadStroke(IReadOnlyDictionary<string, byte[]> blocks)
         {

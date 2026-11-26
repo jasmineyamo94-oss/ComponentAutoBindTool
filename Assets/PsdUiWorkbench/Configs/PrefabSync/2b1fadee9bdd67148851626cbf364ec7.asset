@@ -1,0 +1,1225 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a3833bc3c91aa8448d85c6b464d89d9, type: 3}
+  m_Name: 2b1fadee9bdd67148851626cbf364ec7
+  m_EditorClassIdentifier: PsdUiWorkbench.Infrastructure::PsdUiWorkbench.Infrastructure.PsdPrefabSyncConfig
+  PsdGuid: 2b1fadee9bdd67148851626cbf364ec7
+  PrimaryPrefabGuid: 3eb40f3573fd634479827acc98fa73de
+  OriginalStem: 
+  ManagedStem: 
+  Versions:
+  - PrefabGuid: 70a0bf71e07271042885cd3f2461a5a2
+    ContentFileId: 2014093007441886816
+    CanvasAliasGroupKey: 
+    ExportInputStamp: 87066B9E4C459FC9C91646D2A0BAED4148F2E8F6B52A55BB087FF33F6A1240BD
+    ExportArtifactHash: 0FC2B61D17521DB8BFDF94164FD46A0128B0C8592353D53F7FF6C1AA35D617D8
+    ExportDependencyHash: 9f19429f5a0e0a6b0748a7704d25af18
+    Entries:
+    - LayerId: 1426
+      FileId: 1619281437999494351
+      PresentColumns: 7
+      PsdData:
+        Name: Emergency Evac
+        Visible: 1
+        HasPosition: 1
+        X: -10.5
+        Y: 394.5
+        ParentId: 1607
+        Order: 1
+      WorkbenchData:
+        Name: TMTxt_EmergencyEvacTitle
+        Visible: 1
+        HasPosition: 1
+        X: -10.5
+        Y: 394.5
+        ParentId: 1607
+        Order: 1
+      PrefabData:
+        Name: TMTxt_EmergencyEvacTitle
+        Visible: 1
+        HasPosition: 1
+        X: -10.5
+        Y: 394.5
+        ParentId: 1607
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1551
+      FileId: 2418830600914557745
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 1228"
+        Visible: 1
+        HasPosition: 1
+        X: -1.5
+        Y: 37
+        ParentId: 0
+        Order: 0
+      WorkbenchData:
+        Name: DialogFrame
+        Visible: 1
+        HasPosition: 1
+        X: -1.5
+        Y: 37
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: DialogFrame
+        Visible: 1
+        HasPosition: 1
+        X: -1.5
+        Y: 37
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1573
+      FileId: 5005177059335188793
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 761"
+        Visible: 1
+        HasPosition: 1
+        X: -230
+        Y: -355
+        ParentId: 1607
+        Order: 3
+      WorkbenchData:
+        Name: Btn_ChallengeButton
+        Visible: 1
+        HasPosition: 1
+        X: -230
+        Y: -355
+        ParentId: 1607
+        Order: 3
+      PrefabData:
+        Name: Btn_ChallengeButton
+        Visible: 1
+        HasPosition: 1
+        X: -230
+        Y: -355
+        ParentId: 1607
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1574
+      FileId: 460587736218671264
+      PresentColumns: 7
+      PsdData:
+        Name: Challenge
+        Visible: 1
+        HasPosition: 1
+        X: -229
+        Y: -356.5
+        ParentId: 1607
+        Order: 4
+      WorkbenchData:
+        Name: TMTxt_Challenge
+        Visible: 1
+        HasPosition: 1
+        X: -229
+        Y: -356.5
+        ParentId: 1607
+        Order: 4
+      PrefabData:
+        Name: TMTxt_Challenge
+        Visible: 1
+        HasPosition: 1
+        X: -229
+        Y: -356.5
+        ParentId: 1607
+        Order: 4
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1579
+      FileId: 3920235145072906261
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 516"
+        Visible: 1
+        HasPosition: 1
+        X: 177
+        Y: -354.5
+        ParentId: 1607
+        Order: 5
+      WorkbenchData:
+        Name: Btn_EvacuateButton
+        Visible: 1
+        HasPosition: 1
+        X: 177
+        Y: -354.5
+        ParentId: 1607
+        Order: 5
+      PrefabData:
+        Name: Btn_EvacuateButton
+        Visible: 1
+        HasPosition: 1
+        X: 177
+        Y: -354.5
+        ParentId: 1607
+        Order: 5
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1580
+      FileId: 9181722838029961687
+      PresentColumns: 7
+      PsdData:
+        Name: Evacuate
+        Visible: 1
+        HasPosition: 1
+        X: 179.5
+        Y: -354.5
+        ParentId: 1607
+        Order: 6
+      WorkbenchData:
+        Name: TMTxt_Evacuate
+        Visible: 1
+        HasPosition: 1
+        X: 179.5
+        Y: -354.5
+        ParentId: 1607
+        Order: 6
+      PrefabData:
+        Name: TMTxt_Evacuate
+        Visible: 1
+        HasPosition: 1
+        X: 179.5
+        Y: -354.5
+        ParentId: 1607
+        Order: 6
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1585
+      FileId: 3281461669575331974
+      PresentColumns: 7
+      PsdData:
+        Name: Battery fully charged Emergency Em Battery fully charged Emerge
+        Visible: 1
+        HasPosition: 1
+        X: -27
+        Y: -176
+        ParentId: 1607
+        Order: 2
+      WorkbenchData:
+        Name: TMTxt_EvacuateNotice
+        Visible: 1
+        HasPosition: 1
+        X: -27
+        Y: -176
+        ParentId: 1607
+        Order: 2
+      PrefabData:
+        Name: TMTxt_EvacuateNotice
+        Visible: 1
+        HasPosition: 1
+        X: -27
+        Y: -176
+        ParentId: 1607
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1601
+      FileId: 399247777552941998
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 1230"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 48.5
+        ParentId: 1607
+        Order: 0
+      WorkbenchData:
+        Name: PhoneIllustration
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 48.5
+        ParentId: 1607
+        Order: 0
+      PrefabData:
+        Name: PhoneIllustration
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 48.5
+        ParentId: 1607
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1607
+      FileId: 2362493234724115449
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7D27\u6025\u64A4\u79BB"
+        Visible: 1
+        HasPosition: 1
+        X: 27
+        Y: 99
+        ParentId: 0
+        Order: 1
+      WorkbenchData:
+        Name: EmergencyEvacPanel
+        Visible: 1
+        HasPosition: 1
+        X: 27
+        Y: 99
+        ParentId: 0
+        Order: 1
+      PrefabData:
+        Name: EmergencyEvacPanel
+        Visible: 1
+        HasPosition: 1
+        X: 27
+        Y: 99
+        ParentId: 0
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1611
+      FileId: 6013772497879638950
+      PresentColumns: 7
+      PsdData:
+        Name: Prompt
+        Visible: 1
+        HasPosition: 1
+        X: 15.5
+        Y: 394.5
+        ParentId: 1620
+        Order: 0
+      WorkbenchData:
+        Name: TMTxt_PromptTitle
+        Visible: 1
+        HasPosition: 1
+        X: 15.5
+        Y: 394.5
+        ParentId: 1620
+        Order: 0
+      PrefabData:
+        Name: TMTxt_PromptTitle
+        Visible: 1
+        HasPosition: 1
+        X: 15.5
+        Y: 394.5
+        ParentId: 1620
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1612
+      FileId: 9101571920093728741
+      PresentColumns: 7
+      PsdData:
+        Name: "Are you sure you want to  quit the game\uFF1F"
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: 81.5
+        ParentId: 1620
+        Order: 1
+      WorkbenchData:
+        Name: TMTxt_QuitConfirmMessage
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: 81.5
+        ParentId: 1620
+        Order: 1
+      PrefabData:
+        Name: TMTxt_QuitConfirmMessage
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: 81.5
+        ParentId: 1620
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1613
+      FileId: 4502407220303887161
+      PresentColumns: 7
+      PsdData:
+        Name: "Don\u2019t show again today"
+        Visible: 1
+        HasPosition: 1
+        X: 42.5
+        Y: -167
+        ParentId: 1620
+        Order: 2
+      WorkbenchData:
+        Name: TMTxt_DoNotShowAgainToday
+        Visible: 1
+        HasPosition: 1
+        X: 42.5
+        Y: -167
+        ParentId: 1620
+        Order: 2
+      PrefabData:
+        Name: TMTxt_DoNotShowAgainToday
+        Visible: 1
+        HasPosition: 1
+        X: 42.5
+        Y: -167
+        ParentId: 1620
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1614
+      FileId: 5163982171384223402
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 761"
+        Visible: 1
+        HasPosition: 1
+        X: -203.5
+        Y: -355
+        ParentId: 1620
+        Order: 3
+      WorkbenchData:
+        Name: Btn_CancelButton
+        Visible: 1
+        HasPosition: 1
+        X: -203.5
+        Y: -355
+        ParentId: 1620
+        Order: 3
+      PrefabData:
+        Name: Btn_CancelButton
+        Visible: 1
+        HasPosition: 1
+        X: -203.5
+        Y: -355
+        ParentId: 1620
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1615
+      FileId: 1483649090773692941
+      PresentColumns: 7
+      PsdData:
+        Name: Cancel
+        Visible: 1
+        HasPosition: 1
+        X: -203
+        Y: -353.5
+        ParentId: 1620
+        Order: 4
+      WorkbenchData:
+        Name: TMTxt_Cancel
+        Visible: 1
+        HasPosition: 1
+        X: -203
+        Y: -353.5
+        ParentId: 1620
+        Order: 4
+      PrefabData:
+        Name: TMTxt_Cancel
+        Visible: 1
+        HasPosition: 1
+        X: -203
+        Y: -353.5
+        ParentId: 1620
+        Order: 4
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1616
+      FileId: 1784828946445231803
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 516"
+        Visible: 1
+        HasPosition: 1
+        X: 203.5
+        Y: -354.5
+        ParentId: 1620
+        Order: 5
+      WorkbenchData:
+        Name: Btn_ConfirmButton
+        Visible: 1
+        HasPosition: 1
+        X: 203.5
+        Y: -354.5
+        ParentId: 1620
+        Order: 5
+      PrefabData:
+        Name: Btn_ConfirmButton
+        Visible: 1
+        HasPosition: 1
+        X: 203.5
+        Y: -354.5
+        ParentId: 1620
+        Order: 5
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1617
+      FileId: 1985321385219210278
+      PresentColumns: 7
+      PsdData:
+        Name: Confirm
+        Visible: 1
+        HasPosition: 1
+        X: 204
+        Y: -356.5
+        ParentId: 1620
+        Order: 6
+      WorkbenchData:
+        Name: TMTxt_Confirm
+        Visible: 1
+        HasPosition: 1
+        X: 204
+        Y: -356.5
+        ParentId: 1620
+        Order: 6
+      PrefabData:
+        Name: TMTxt_Confirm
+        Visible: 1
+        HasPosition: 1
+        X: 204
+        Y: -356.5
+        ParentId: 1620
+        Order: 6
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1618
+      FileId: 3663064142688807862
+      PresentColumns: 7
+      PsdData:
+        Name: "\u81EA\u7136\u9971\u548C\u5EA6 1"
+        Visible: 1
+        HasPosition: 1
+        X: -223.5
+        Y: -168.5
+        ParentId: 1620
+        Order: 7
+      WorkbenchData:
+        Name: CheckBox
+        Visible: 1
+        HasPosition: 1
+        X: -223.5
+        Y: -168.5
+        ParentId: 1620
+        Order: 7
+      PrefabData:
+        Name: CheckBox
+        Visible: 1
+        HasPosition: 1
+        X: -223.5
+        Y: -168.5
+        ParentId: 1620
+        Order: 7
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1619
+      FileId: 5072849259753062360
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 1231"
+        Visible: 1
+        HasPosition: 1
+        X: -218
+        Y: -158.5
+        ParentId: 1620
+        Order: 8
+      WorkbenchData:
+        Name: Img_CheckMark
+        Visible: 1
+        HasPosition: 1
+        X: -218
+        Y: -158.5
+        ParentId: 1620
+        Order: 8
+      PrefabData:
+        Name: Img_CheckMark
+        Visible: 1
+        HasPosition: 1
+        X: -218
+        Y: -158.5
+        ParentId: 1620
+        Order: 8
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1620
+      FileId: 5399908170262636689
+      PresentColumns: 7
+      PsdData:
+        Name: "\u63D0\u793A\u754C\u9762"
+        Visible: 0
+        HasPosition: 1
+        X: 0.5
+        Y: 99
+        ParentId: 0
+        Order: 2
+      WorkbenchData:
+        Name: QuitPromptPanel
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 99
+        ParentId: 0
+        Order: 2
+      PrefabData:
+        Name: QuitPromptPanel
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 99
+        ParentId: 0
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    ObjectsAtExport:
+    - FileId: 9108589808860038669
+      HierarchyPath: EmergencyEvacuationView
+    - FileId: 2014093007441886816
+      HierarchyPath: EmergencyEvacuationView/Content
+    - FileId: 2418830600914557745
+      HierarchyPath: EmergencyEvacuationView/Content/DialogFrame
+    - FileId: 2362493234724115449
+      HierarchyPath: EmergencyEvacuationView/Content/EmergencyEvacPanel
+    - FileId: 399247777552941998
+      HierarchyPath: EmergencyEvacuationView/Content/EmergencyEvacPanel/PhoneIllustration
+    - FileId: 1619281437999494351
+      HierarchyPath: EmergencyEvacuationView/Content/EmergencyEvacPanel/TMTxt_EmergencyEvacTitle
+    - FileId: 3281461669575331974
+      HierarchyPath: EmergencyEvacuationView/Content/EmergencyEvacPanel/TMTxt_EvacuateNotice
+    - FileId: 5005177059335188793
+      HierarchyPath: EmergencyEvacuationView/Content/EmergencyEvacPanel/Btn_ChallengeButton
+    - FileId: 460587736218671264
+      HierarchyPath: EmergencyEvacuationView/Content/EmergencyEvacPanel/TMTxt_Challenge
+    - FileId: 3920235145072906261
+      HierarchyPath: EmergencyEvacuationView/Content/EmergencyEvacPanel/Btn_EvacuateButton
+    - FileId: 9181722838029961687
+      HierarchyPath: EmergencyEvacuationView/Content/EmergencyEvacPanel/TMTxt_Evacuate
+    - FileId: 5399908170262636689
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel
+    - FileId: 6013772497879638950
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/TMTxt_PromptTitle
+    - FileId: 9101571920093728741
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/TMTxt_QuitConfirmMessage
+    - FileId: 4502407220303887161
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/TMTxt_DoNotShowAgainToday
+    - FileId: 5163982171384223402
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/Btn_CancelButton
+    - FileId: 1483649090773692941
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/TMTxt_Cancel
+    - FileId: 1784828946445231803
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/Btn_ConfirmButton
+    - FileId: 1985321385219210278
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/TMTxt_Confirm
+    - FileId: 3663064142688807862
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/CheckBox
+    - FileId: 5072849259753062360
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/Img_CheckMark
+    WorkbenchGroups: []
+    ImageParentGroups: []
+  - PrefabGuid: 3eb40f3573fd634479827acc98fa73de
+    ContentFileId: 5350097186799735703
+    CanvasAliasGroupKey: 
+    ExportInputStamp: 875E0899C5749A64DB3453CE2ECB06812CE9E9F74528C75906F145F1D06837D1
+    ExportArtifactHash: 088A6C346836CF8EB10D5ED8227643807C0D7978943410C86CE7C04BB8B05A94
+    ExportDependencyHash: 2cc786c2c0ad70d14fb6badb79152cf9
+    Entries:
+    - LayerId: 1426
+      FileId: 6129952963358455525
+      PresentColumns: 7
+      PsdData:
+        Name: Emergency Evac
+        Visible: 1
+        HasPosition: 1
+        X: -10.5
+        Y: 394.5
+        ParentId: 1607
+        Order: 1
+      WorkbenchData:
+        Name: TMTxt_EmergencyEvacTitle
+        Visible: 1
+        HasPosition: 1
+        X: -10.5
+        Y: 394.5
+        ParentId: 1607
+        Order: 1
+      PrefabData:
+        Name: TMTxt_EmergencyEvacTitle
+        Visible: 1
+        HasPosition: 1
+        X: -10.5
+        Y: 394.5
+        ParentId: 1607
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1551
+      FileId: 4998402555655555315
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 1228"
+        Visible: 1
+        HasPosition: 1
+        X: -1.5
+        Y: 37
+        ParentId: 0
+        Order: 0
+      WorkbenchData:
+        Name: DialogFrame
+        Visible: 1
+        HasPosition: 1
+        X: -1.5
+        Y: 37
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: DialogFrame
+        Visible: 1
+        HasPosition: 1
+        X: -1.5
+        Y: 37
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1573
+      FileId: 754328519807476260
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 761"
+        Visible: 1
+        HasPosition: 1
+        X: -230
+        Y: -355
+        ParentId: 1607
+        Order: 3
+      WorkbenchData:
+        Name: Btn_ChallengeButton
+        Visible: 1
+        HasPosition: 1
+        X: -230
+        Y: -355
+        ParentId: 1607
+        Order: 3
+      PrefabData:
+        Name: Btn_ChallengeButton
+        Visible: 1
+        HasPosition: 1
+        X: -230
+        Y: -355
+        ParentId: 1607
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1574
+      FileId: 6292926927321550555
+      PresentColumns: 7
+      PsdData:
+        Name: Challenge
+        Visible: 1
+        HasPosition: 1
+        X: -229
+        Y: -356.5
+        ParentId: 1607
+        Order: 4
+      WorkbenchData:
+        Name: TMTxt_Challenge
+        Visible: 1
+        HasPosition: 1
+        X: -229
+        Y: -356.5
+        ParentId: 1607
+        Order: 4
+      PrefabData:
+        Name: TMTxt_Challenge
+        Visible: 1
+        HasPosition: 1
+        X: -229
+        Y: -356.5
+        ParentId: 1607
+        Order: 4
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1579
+      FileId: 4794344600219334928
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 516"
+        Visible: 1
+        HasPosition: 1
+        X: 177
+        Y: -354.5
+        ParentId: 1607
+        Order: 5
+      WorkbenchData:
+        Name: Btn_EvacuateButton
+        Visible: 1
+        HasPosition: 1
+        X: 177
+        Y: -354.5
+        ParentId: 1607
+        Order: 5
+      PrefabData:
+        Name: Btn_EvacuateButton
+        Visible: 1
+        HasPosition: 1
+        X: 177
+        Y: -354.5
+        ParentId: 1607
+        Order: 5
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1580
+      FileId: 1709223601500113191
+      PresentColumns: 7
+      PsdData:
+        Name: Evacuate
+        Visible: 1
+        HasPosition: 1
+        X: 179.5
+        Y: -354.5
+        ParentId: 1607
+        Order: 6
+      WorkbenchData:
+        Name: TMTxt_Evacuate
+        Visible: 1
+        HasPosition: 1
+        X: 179.5
+        Y: -354.5
+        ParentId: 1607
+        Order: 6
+      PrefabData:
+        Name: TMTxt_Evacuate
+        Visible: 1
+        HasPosition: 1
+        X: 179.5
+        Y: -354.5
+        ParentId: 1607
+        Order: 6
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1585
+      FileId: 6874641849934298470
+      PresentColumns: 7
+      PsdData:
+        Name: Battery fully charged Emergency Em Battery fully charged Emerge
+        Visible: 1
+        HasPosition: 1
+        X: -27
+        Y: -176
+        ParentId: 1607
+        Order: 2
+      WorkbenchData:
+        Name: TMTxt_EvacuateNotice
+        Visible: 1
+        HasPosition: 1
+        X: -27
+        Y: -176
+        ParentId: 1607
+        Order: 2
+      PrefabData:
+        Name: TMTxt_EvacuateNotice
+        Visible: 1
+        HasPosition: 1
+        X: -27
+        Y: -176
+        ParentId: 1607
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1601
+      FileId: 8560488970110342479
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 1230"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 48.5
+        ParentId: 1607
+        Order: 0
+      WorkbenchData:
+        Name: PhoneIllustration
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 48.5
+        ParentId: 1607
+        Order: 0
+      PrefabData:
+        Name: PhoneIllustration
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 48.5
+        ParentId: 1607
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1607
+      FileId: 2693617653311697528
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7D27\u6025\u64A4\u79BB"
+        Visible: 1
+        HasPosition: 1
+        X: 27
+        Y: 99
+        ParentId: 0
+        Order: 1
+      WorkbenchData:
+        Name: EmergencyEvacPanel
+        Visible: 1
+        HasPosition: 1
+        X: 27
+        Y: 99
+        ParentId: 0
+        Order: 1
+      PrefabData:
+        Name: EmergencyEvacPanel
+        Visible: 1
+        HasPosition: 1
+        X: 27
+        Y: 99
+        ParentId: 0
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1611
+      FileId: 4656674927835468195
+      PresentColumns: 7
+      PsdData:
+        Name: Prompt
+        Visible: 1
+        HasPosition: 1
+        X: 15.5
+        Y: 394.5
+        ParentId: 1620
+        Order: 0
+      WorkbenchData:
+        Name: TMTxt_PromptTitle
+        Visible: 1
+        HasPosition: 1
+        X: 15.5
+        Y: 394.5
+        ParentId: 1620
+        Order: 0
+      PrefabData:
+        Name: TMTxt_PromptTitle
+        Visible: 1
+        HasPosition: 1
+        X: 15.5
+        Y: 394.5
+        ParentId: 1620
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1612
+      FileId: 993774034389027633
+      PresentColumns: 7
+      PsdData:
+        Name: "Are you sure you want to  quit the game\uFF1F"
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: 81.5
+        ParentId: 1620
+        Order: 1
+      WorkbenchData:
+        Name: TMTxt_QuitConfirmMessage
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: 81.5
+        ParentId: 1620
+        Order: 1
+      PrefabData:
+        Name: TMTxt_QuitConfirmMessage
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: 81.5
+        ParentId: 1620
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1613
+      FileId: 9206091362813441452
+      PresentColumns: 7
+      PsdData:
+        Name: "Don\u2019t show again today"
+        Visible: 1
+        HasPosition: 1
+        X: 42.5
+        Y: -167
+        ParentId: 1620
+        Order: 2
+      WorkbenchData:
+        Name: TMTxt_DoNotShowAgainToday
+        Visible: 1
+        HasPosition: 1
+        X: 42.5
+        Y: -167
+        ParentId: 1620
+        Order: 2
+      PrefabData:
+        Name: TMTxt_DoNotShowAgainToday
+        Visible: 1
+        HasPosition: 1
+        X: 42.5
+        Y: -167
+        ParentId: 1620
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1614
+      FileId: 6109199730836782454
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 761"
+        Visible: 1
+        HasPosition: 1
+        X: -203.5
+        Y: -355
+        ParentId: 1620
+        Order: 3
+      WorkbenchData:
+        Name: Btn_CancelButton
+        Visible: 1
+        HasPosition: 1
+        X: -203.5
+        Y: -355
+        ParentId: 1620
+        Order: 3
+      PrefabData:
+        Name: Btn_CancelButton
+        Visible: 1
+        HasPosition: 1
+        X: -203.5
+        Y: -355
+        ParentId: 1620
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1615
+      FileId: 5656672266315438706
+      PresentColumns: 7
+      PsdData:
+        Name: Cancel
+        Visible: 1
+        HasPosition: 1
+        X: -203
+        Y: -353.5
+        ParentId: 1620
+        Order: 4
+      WorkbenchData:
+        Name: TMTxt_Cancel
+        Visible: 1
+        HasPosition: 1
+        X: -203
+        Y: -353.5
+        ParentId: 1620
+        Order: 4
+      PrefabData:
+        Name: TMTxt_Cancel
+        Visible: 1
+        HasPosition: 1
+        X: -203
+        Y: -353.5
+        ParentId: 1620
+        Order: 4
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1616
+      FileId: 8385107952184422262
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 516"
+        Visible: 1
+        HasPosition: 1
+        X: 203.5
+        Y: -354.5
+        ParentId: 1620
+        Order: 5
+      WorkbenchData:
+        Name: Btn_ConfirmButton
+        Visible: 1
+        HasPosition: 1
+        X: 203.5
+        Y: -354.5
+        ParentId: 1620
+        Order: 5
+      PrefabData:
+        Name: Btn_ConfirmButton
+        Visible: 1
+        HasPosition: 1
+        X: 203.5
+        Y: -354.5
+        ParentId: 1620
+        Order: 5
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1617
+      FileId: 2853526494570188640
+      PresentColumns: 7
+      PsdData:
+        Name: Confirm
+        Visible: 1
+        HasPosition: 1
+        X: 204
+        Y: -356.5
+        ParentId: 1620
+        Order: 6
+      WorkbenchData:
+        Name: TMTxt_Confirm
+        Visible: 1
+        HasPosition: 1
+        X: 204
+        Y: -356.5
+        ParentId: 1620
+        Order: 6
+      PrefabData:
+        Name: TMTxt_Confirm
+        Visible: 1
+        HasPosition: 1
+        X: 204
+        Y: -356.5
+        ParentId: 1620
+        Order: 6
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1618
+      FileId: 5989632167812614178
+      PresentColumns: 7
+      PsdData:
+        Name: "\u81EA\u7136\u9971\u548C\u5EA6 1"
+        Visible: 1
+        HasPosition: 1
+        X: -223.5
+        Y: -168.5
+        ParentId: 1620
+        Order: 7
+      WorkbenchData:
+        Name: CheckBox
+        Visible: 1
+        HasPosition: 1
+        X: -223.5
+        Y: -168.5
+        ParentId: 1620
+        Order: 7
+      PrefabData:
+        Name: CheckBox
+        Visible: 1
+        HasPosition: 1
+        X: -223.5
+        Y: -168.5
+        ParentId: 1620
+        Order: 7
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1619
+      FileId: 7238549912241752721
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 1231"
+        Visible: 1
+        HasPosition: 1
+        X: -218
+        Y: -158.5
+        ParentId: 1620
+        Order: 8
+      WorkbenchData:
+        Name: Img_CheckMark
+        Visible: 1
+        HasPosition: 1
+        X: -218
+        Y: -158.5
+        ParentId: 1620
+        Order: 8
+      PrefabData:
+        Name: Img_CheckMark
+        Visible: 1
+        HasPosition: 1
+        X: -218
+        Y: -158.5
+        ParentId: 1620
+        Order: 8
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1620
+      FileId: 6331877855282931434
+      PresentColumns: 7
+      PsdData:
+        Name: "\u63D0\u793A\u754C\u9762"
+        Visible: 0
+        HasPosition: 1
+        X: 0.5
+        Y: 99
+        ParentId: 0
+        Order: 2
+      WorkbenchData:
+        Name: QuitPromptPanel
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 99
+        ParentId: 0
+        Order: 2
+      PrefabData:
+        Name: QuitPromptPanel
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 99
+        ParentId: 0
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    ObjectsAtExport:
+    - FileId: 1887985860460665029
+      HierarchyPath: EmergencyEvacuationView
+    - FileId: 5350097186799735703
+      HierarchyPath: EmergencyEvacuationView/Content
+    - FileId: 4998402555655555315
+      HierarchyPath: EmergencyEvacuationView/Content/DialogFrame
+    - FileId: 2693617653311697528
+      HierarchyPath: EmergencyEvacuationView/Content/EmergencyEvacPanel
+    - FileId: 8560488970110342479
+      HierarchyPath: EmergencyEvacuationView/Content/EmergencyEvacPanel/PhoneIllustration
+    - FileId: 6129952963358455525
+      HierarchyPath: EmergencyEvacuationView/Content/EmergencyEvacPanel/TMTxt_EmergencyEvacTitle
+    - FileId: 6874641849934298470
+      HierarchyPath: EmergencyEvacuationView/Content/EmergencyEvacPanel/TMTxt_EvacuateNotice
+    - FileId: 754328519807476260
+      HierarchyPath: EmergencyEvacuationView/Content/EmergencyEvacPanel/Btn_ChallengeButton
+    - FileId: 6292926927321550555
+      HierarchyPath: EmergencyEvacuationView/Content/EmergencyEvacPanel/TMTxt_Challenge
+    - FileId: 4794344600219334928
+      HierarchyPath: EmergencyEvacuationView/Content/EmergencyEvacPanel/Btn_EvacuateButton
+    - FileId: 1709223601500113191
+      HierarchyPath: EmergencyEvacuationView/Content/EmergencyEvacPanel/TMTxt_Evacuate
+    - FileId: 6331877855282931434
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel
+    - FileId: 4656674927835468195
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/TMTxt_PromptTitle
+    - FileId: 993774034389027633
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/TMTxt_QuitConfirmMessage
+    - FileId: 9206091362813441452
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/TMTxt_DoNotShowAgainToday
+    - FileId: 6109199730836782454
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/Btn_CancelButton
+    - FileId: 5656672266315438706
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/TMTxt_Cancel
+    - FileId: 8385107952184422262
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/Btn_ConfirmButton
+    - FileId: 2853526494570188640
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/TMTxt_Confirm
+    - FileId: 5989632167812614178
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/CheckBox
+    - FileId: 7238549912241752721
+      HierarchyPath: EmergencyEvacuationView/Content/QuitPromptPanel/Img_CheckMark
+    WorkbenchGroups: []
+    ImageParentGroups: []

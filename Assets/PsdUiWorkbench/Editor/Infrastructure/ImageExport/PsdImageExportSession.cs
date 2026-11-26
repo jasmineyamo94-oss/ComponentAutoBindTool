@@ -57,13 +57,33 @@ namespace PsdUiWorkbench.Infrastructure
         public static PsdImageExportSession Prepare(PsdPrefabPlan plan, Func<string, Sprite> resolveSprite,
             PsdImageExportOptions options, IEnumerable<int> imageIds = null, Func<bool> isCurrent = null,
             Func<string, float, bool> cancel = null)
+            => PrepareInternal(plan, resolveSprite, options, imageIds, isCurrent, cancel, false);
+
+        internal static PsdImageExportSession PrepareForPrefabMigration(PsdPrefabPlan plan, Func<string, Sprite> resolveSprite,
+            PsdImageExportOptions options, IEnumerable<int> imageIds, Func<bool> isCurrent = null,
+            Func<string, float, bool> cancel = null)
+            => PrepareInternal(plan, resolveSprite, options, imageIds, isCurrent, cancel, true);
+
+        private static PsdImageExportSession PrepareInternal(PsdPrefabPlan plan, Func<string, Sprite> resolveSprite,
+            PsdImageExportOptions options, IEnumerable<int> imageIds, Func<bool> isCurrent,
+            Func<string, float, bool> cancel, bool prefabMigration)
         {
             if (plan == null) throw new ArgumentNullException(nameof(plan));
             if (options == null) throw new ArgumentNullException(nameof(options));
+            if (prefabMigration)
+            {
+                if (!options.UsePng) throw new InvalidOperationException("Prefab 迁移必须显式使用 PNG 模式。");
+                if (imageIds == null) throw new ArgumentNullException(nameof(imageIds));
+                var scope = imageIds.ToArray();
+                var available = new HashSet<int>(plan.Nodes.Where(node => node.IsImage).Select(node => node.Id));
+                if (scope.Length == 0 || scope.Distinct().Count() != scope.Length || scope.Any(id => !available.Contains(id)))
+                    throw new InvalidOperationException("Prefab 迁移必须指定非空、无重复且全部有效的图片范围。");
+                imageIds = scope;
+            }
             var session = new PsdImageExportSession { _isCurrent = isCurrent, _cancel = cancel };
             try
             {
-                session.PrepareCore(plan, resolveSprite, options.Snapshot(), imageIds);
+                session.PrepareCore(plan, resolveSprite, options.Snapshot(), imageIds, prefabMigration);
                 return session;
             }
             catch { session.Dispose(); throw; }
@@ -116,7 +136,7 @@ namespace PsdUiWorkbench.Infrastructure
         }
 
         private void PrepareCore(PsdPrefabPlan plan, Func<string, Sprite> resolveSprite,
-            PsdImageExportOptions options, IEnumerable<int> imageIds)
+            PsdImageExportOptions options, IEnumerable<int> imageIds, bool prefabMigration)
         {
             var selected = imageIds == null ? null : new HashSet<int>(imageIds);
             var nodes = plan.Nodes.Where(node => node.IsImage && (selected == null || selected.Contains(node.Id))).ToArray();
@@ -216,7 +236,7 @@ namespace PsdUiWorkbench.Infrastructure
             foreach (var group in groups)
             {
                 Checkpoint("准备图片资源：" + group[0].Name, 0.55f);
-                var asset = _library.Resolve(group, _journal);
+                var asset = _library.Resolve(group, _journal, prefabMigration);
                 foreach (var request in group)
                     _assets.Add(request.Node.Id, new PsdImageAsset(asset.Sprite, asset.AssetPath, asset.ResourceName,
                         request.RenderSliced ?? request.Result.IsSliced, asset.Border));

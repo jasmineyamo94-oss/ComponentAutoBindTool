@@ -554,6 +554,8 @@ namespace PsdUiWorkbench.Tests
             string cancelledRoot = "Assets/CancelledPrefabs_" + Guid.NewGuid().ToString("N");
             settings.rootVisualElement.Q<TextField>("prefabRoot").value = cancelledRoot;
             settings.rootVisualElement.Q<Toggle>("autoNineSlice").value = !before.AutoNineSlice;
+            settings.CreateGUI();
+            Assert.That(settings.rootVisualElement.Q<TextField>("prefabRoot").value, Is.EqualTo(cancelledRoot));
             Assert.That(_window.CaptureOptions().UsePng, Is.EqualTo(before.UsePng));
             settings.Close();
             Assert.That(settings.Apply(), Is.False);

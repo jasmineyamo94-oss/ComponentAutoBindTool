@@ -28,16 +28,75 @@ namespace PsdUiWorkbench.Tests
             Assert.That(center.y, Is.EqualTo(preview.contentRect.center.y).Within(1f));
         }
 
-        private static void SendF(VisualElement target, EventModifiers modifiers = EventModifiers.None)
+        private static void SendKey(VisualElement target, KeyCode key = KeyCode.F, EventModifiers modifiers = EventModifiers.None)
         {
             using (var evt = KeyDownEvent.GetPooled(new Event
             {
-                type = EventType.KeyDown, keyCode = KeyCode.F, character = 'f', modifiers = modifiers
+                type = EventType.KeyDown, keyCode = key, character = key == KeyCode.Space ? ' ' : 'f', modifiers = modifiers
             }))
             {
                 evt.target = target;
                 target.SendEvent(evt);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator FirstLayoutFitsBeforeAnyInputAndKeepsWheelAndDragUsable()
+        {
+            var host = ScriptableObject.CreateInstance<PreviewHostWindow>();
+            try
+            {
+                var preview = new PsdPreview();
+                var bounds = new PixelRect(0, 0, 1080, 2400);
+                PsdDocumentSnapshot Document(string id) =>
+                    new PsdDocumentSnapshot(id, 1080, 2400, Array.Empty<PsdNode>());
+                preview.SetDocument(Document("first"), _ => null);
+                preview.Fit(); // 模拟首次适配早于 UI Toolkit 布局。
+                host.ShowUtility();
+                host.position = new Rect(200, 200, 640, 460);
+                host.rootVisualElement.styleSheets.Add(AssetDatabase.LoadAssetAtPath<StyleSheet>(
+                    "Assets/PsdUiWorkbench/Editor/Presentation/PsdWorkbenchWindow.uss"));
+                host.rootVisualElement.Add(preview);
+                yield return null;
+                yield return null;
+                AssertCentered(preview, bounds);
+                var first = InPreview(preview, Vector2.zero);
+                var last = InPreview(preview, new Vector2(bounds.Width, bounds.Height));
+                Assert.That(first.x, Is.GreaterThanOrEqualTo(0));
+                Assert.That(first.y, Is.GreaterThanOrEqualTo(0));
+                Assert.That(last.x, Is.LessThanOrEqualTo(preview.contentRect.width));
+                Assert.That(last.y, Is.LessThanOrEqualTo(preview.contentRect.height));
+
+                var mouse = preview.LocalToWorld(preview.contentRect.center);
+                using (var ev = WheelEvent.GetPooled(new Event
+                {
+                    type = EventType.ScrollWheel, delta = new Vector2(0, -5), mousePosition = mouse
+                })) preview.SendEvent(ev);
+                yield return null;
+                Assert.That((InPreview(preview, new Vector2(100, 100)) - InPreview(preview, Vector2.zero)).magnitude,
+                    Is.GreaterThan((last - first).magnitude * new Vector2(100, 100).magnitude / new Vector2(1080, 2400).magnitude));
+
+                first = InPreview(preview, Vector2.zero);
+                var drag = new Vector2(35, 20);
+                using (var ev = PointerDownEvent.GetPooled(new Event
+                    { type = EventType.MouseDown, mousePosition = mouse, button = 2 })) preview.SendEvent(ev);
+                using (var ev = PointerMoveEvent.GetPooled(new Event
+                    { type = EventType.MouseDrag, mousePosition = mouse + drag, button = 2 })) preview.SendEvent(ev);
+                using (var ev = PointerUpEvent.GetPooled(new Event
+                    { type = EventType.MouseUp, mousePosition = mouse + drag, button = 2 })) preview.SendEvent(ev);
+                yield return null;
+                var panned = InPreview(preview, Vector2.zero);
+                Assert.That(panned.x - first.x, Is.EqualTo(drag.x).Within(1f));
+                Assert.That(panned.y - first.y, Is.EqualTo(drag.y).Within(1f));
+
+                preview.SetDocument(Document("first"), _ => null);
+                yield return null;
+                Assert.That(InPreview(preview, Vector2.zero), Is.EqualTo(panned));
+                preview.SetDocument(Document("another"), _ => null);
+                yield return null;
+                AssertCentered(preview, bounds);
+            }
+            finally { host.Close(); }
         }
 
         [UnityTest]
@@ -98,12 +157,22 @@ namespace PsdUiWorkbench.Tests
         [UnityTest]
         public IEnumerator WindowShortcutFramesSelectionButDoesNotStealTextOrModifiedKeys()
         {
+            const string fixtureGuid = "38f39a6a2f2a2244fb71cc86e8d820b4";
+            string prefix = "PsdUiWorkbench:" + Application.dataPath;
+            string previousAsset = SessionState.GetString(prefix + ":asset", "");
+            string selectionKey = prefix + ":" + fixtureGuid;
+            bool rootSelected = SessionState.GetBool(selectionKey + ":rootSelected", false);
+            bool hasSelection = SessionState.GetBool(selectionKey + ":hasSelection", false);
+            int selected = SessionState.GetInt(selectionKey + ":selection", 0);
+            var selections = SessionState.GetIntArray(selectionKey + ":selections", Array.Empty<int>());
             var window = ScriptableObject.CreateInstance<PsdWorkbenchWindow>();
             window.ShowUtility();
             yield return null;
             try
             {
-                window.OpenAsset("Assets/Psd/战斗-主菜单界面.psd");
+                string fixture = AssetDatabase.GUIDToAssetPath(fixtureGuid);
+                Assert.That(fixture, Is.Not.Empty, "主菜单 PSD 测试资源缺失。");
+                window.OpenAsset(fixture);
                 var document = window.Session.Document;
                 var node = document.Nodes.Single(n => n.Name == "Energy Level");
                 var preview = window.rootVisualElement.Q<PsdPreview>();
@@ -116,23 +185,38 @@ namespace PsdUiWorkbench.Tests
                 var export = window.Session.CaptureExport();
                 preview.Fit();
                 yield return null;
-                SendF(tree);
+                SendKey(tree);
                 yield return null;
                 AssertCentered(preview, node.Bounds);
-                preview.Fit();
-                yield return null;
-                var before = InPreview(preview, Center(node.Bounds));
+                var viewportBeforeFit = InPreview(preview, Vector2.zero);
                 var field = new TextField();
                 tree.hierarchy.Add(field);
                 yield return null;
-                SendF(field);
+                SendKey(field, KeyCode.Space);
+                SendKey(tree, KeyCode.Space, EventModifiers.Control);
+                var toggle = new Toggle();
+                tree.hierarchy.Add(toggle);
+                SendKey(toggle, KeyCode.Space);
+                yield return null;
+                Assert.That(InPreview(preview, Vector2.zero), Is.EqualTo(viewportBeforeFit));
+                toggle.RemoveFromHierarchy();
+                field.RemoveFromHierarchy();
+                SendKey(tree, KeyCode.Space);
+                yield return null;
+                AssertCentered(preview, new PixelRect(0, 0, document.Width, document.Height));
+                yield return null;
+                var before = InPreview(preview, Center(node.Bounds));
+                field = new TextField();
+                tree.hierarchy.Add(field);
+                yield return null;
+                SendKey(field);
                 yield return null;
                 Assert.That(InPreview(preview, Center(node.Bounds)), Is.EqualTo(before));
                 field.RemoveFromHierarchy();
-                SendF(tree, EventModifiers.Control);
+                SendKey(tree, modifiers: EventModifiers.Control);
                 yield return null;
                 Assert.That(InPreview(preview, Center(node.Bounds)), Is.EqualTo(before));
-                SendF(preview);
+                SendKey(preview);
                 yield return null;
                 AssertCentered(preview, node.Bounds);
                 int groupId = node.ParentId.Value;
@@ -152,11 +236,19 @@ namespace PsdUiWorkbench.Tests
                 window.SelectLayer(null);
                 var unchanged = InPreview(preview, Center(union));
                 Assert.That(window.FocusSelected(), Is.False);
-                SendF(tree);
+                SendKey(tree);
                 yield return null;
                 Assert.That(InPreview(preview, Center(union)), Is.EqualTo(unchanged));
             }
-            finally { window.Close(); }
+            finally
+            {
+                window.Close();
+                SessionState.SetString(prefix + ":asset", previousAsset);
+                SessionState.SetBool(selectionKey + ":rootSelected", rootSelected);
+                SessionState.SetBool(selectionKey + ":hasSelection", hasSelection);
+                SessionState.SetInt(selectionKey + ":selection", selected);
+                SessionState.SetIntArray(selectionKey + ":selections", selections);
+            }
         }
     }
 }

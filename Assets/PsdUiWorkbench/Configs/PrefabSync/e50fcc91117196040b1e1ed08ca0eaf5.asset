@@ -13,12 +13,13 @@ MonoBehaviour:
   m_Name: e50fcc91117196040b1e1ed08ca0eaf5
   m_EditorClassIdentifier: PsdUiWorkbench.Infrastructure::PsdUiWorkbench.Infrastructure.PsdPrefabSyncConfig
   PsdGuid: e50fcc91117196040b1e1ed08ca0eaf5
-  PrimaryPrefabGuid: b9e4c7a3d6b49da4d85f7718eefa1d30
+  PrimaryPrefabGuid: 1e238b0a9157f354ea75036f345c5a6b
   OriginalStem: 
   ManagedStem: 
   Versions:
   - PrefabGuid: 4753e4462e48658479847ab69541cdf6
     ContentFileId: 0
+    CanvasAliasGroupKey: 
     ExportInputStamp: 
     ExportArtifactHash: 
     ExportDependencyHash: 
@@ -695,6 +696,7 @@ MonoBehaviour:
     ImageParentGroups: []
   - PrefabGuid: b9e4c7a3d6b49da4d85f7718eefa1d30
     ContentFileId: 4820462146651600154
+    CanvasAliasGroupKey: 
     ExportInputStamp: 742129128791436B14DFAC8ADE70FBD48A366F2301290512DE67DC55816B0095
     ExportArtifactHash: EA492332CA9C70729FF1CE9D0D26A2CAA0F5B4F5ACB85CD965FC9E270E12967C
     ExportDependencyHash: 48403670d0f2de84bc208511b33c851b
@@ -1421,3 +1423,790 @@ MonoBehaviour:
       HostFileId: 7526832503408625357
       ChildLayerIds: d20e0000d30e0000
       ChildFileIds: ac66b110c2ddd96b8fe43569806dd76b
+  - PrefabGuid: 1e238b0a9157f354ea75036f345c5a6b
+    ContentFileId: 7539068355562331543
+    CanvasAliasGroupKey: 180cfc00fba1ed8ea481758ddf01e83d
+    ExportInputStamp: 7445ADA837CB747899E4E08E91F76A979DAC0537155A68616349BE8A80CD21DA
+    ExportArtifactHash: 12DD90546E173F6A429BF2C9048AD0543294A3FFD679693F424A2734871B4892
+    ExportDependencyHash: b209185c344232e3f807619a31ba23d4
+    Entries:
+    - LayerId: 3286
+      FileId: 2739969561815800141
+      PresentColumns: 7
+      PsdData:
+        Name: Click blank area to close
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: -1104.5
+        ParentId: 0
+        Order: 5
+      WorkbenchData:
+        Name: ClickBlankToCloseHint
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: -1104.5
+        ParentId: 0
+        Order: 4
+      PrefabData:
+        Name: ClickBlankToCloseHint
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: -1104.5
+        ParentId: 0
+        Order: 4
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3291
+      FileId: 8392218147343036256
+      PresentColumns: 7
+      PsdData:
+        Name: 'Extracted Value: 1713800'
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 2
+        ParentId: 3864
+        Order: 1
+      WorkbenchData:
+        Name: TMTxt_ExtractedValue
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 2
+        ParentId: 3864
+        Order: 1
+      PrefabData:
+        Name: TMTxt_ExtractedValue
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 2
+        ParentId: 3864
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3296
+      FileId: 7574464493266903425
+      PresentColumns: 7
+      PsdData:
+        Name: "\u56FE\u5C42 8053"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 3864
+        Order: 0
+      WorkbenchData:
+        Name: ValueBannerBg
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 3864
+        Order: 0
+      PrefabData:
+        Name: ValueBannerBg
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 3864
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3525
+      FileId: 2566965532450213975
+      PresentColumns: 7
+      PsdData:
+        Name: Backpack
+        Visible: 1
+        HasPosition: 1
+        X: 1
+        Y: 923
+        ParentId: 0
+        Order: 3
+      WorkbenchData:
+        Name: TMTxt_Title
+        Visible: 1
+        HasPosition: 1
+        X: 1
+        Y: 923
+        ParentId: 0
+        Order: 2
+      PrefabData:
+        Name: TMTxt_Title
+        Visible: 1
+        HasPosition: 1
+        X: 1
+        Y: 923
+        ParentId: 0
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3612
+      FileId: 2313890674998569297
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 785"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 156
+        ParentId: 0
+        Order: 2
+      WorkbenchData:
+        Name: BackpackPanel
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 156
+        ParentId: 0
+        Order: 1
+      PrefabData:
+        Name: BackpackPanel
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 156
+        ParentId: 0
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3786
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u56FE\u5C42 8058"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3789
+      FileId: 5076709347979981779
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 761"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 3868
+        Order: 0
+      WorkbenchData:
+        Name: GiveUpButtonBg
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 3868
+        Order: 0
+      PrefabData:
+        Name: GiveUpButtonBg
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 3868
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3790
+      FileId: 6859462414644267374
+      PresentColumns: 7
+      PsdData:
+        Name: Give Up
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: -1
+        ParentId: 3868
+        Order: 1
+      WorkbenchData:
+        Name: GiveUp
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: -1
+        ParentId: 3868
+        Order: 1
+      PrefabData:
+        Name: GiveUp
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: -1
+        ParentId: 3868
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3793
+      FileId: 6810918697542485704
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 516"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 3866
+        Order: 0
+      WorkbenchData:
+        Name: Btn_ReviveButtonBg
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 3866
+        Order: 0
+      PrefabData:
+        Name: Btn_ReviveButtonBg
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 3866
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3794
+      FileId: 6464216671658828785
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 520"
+        Visible: 1
+        HasPosition: 1
+        X: -116
+        Y: 4.5
+        ParentId: 3866
+        Order: 1
+      WorkbenchData:
+        Name: Tf_ReviveAdIcon
+        Visible: 1
+        HasPosition: 1
+        X: -116
+        Y: 4.5
+        ParentId: 3866
+        Order: 1
+      PrefabData:
+        Name: Tf_ReviveAdIcon
+        Visible: 1
+        HasPosition: 1
+        X: -116
+        Y: 4.5
+        ParentId: 3866
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3795
+      FileId: 7640962699640818348
+      PresentColumns: 7
+      PsdData:
+        Name: Revive (2x2)
+        Visible: 1
+        HasPosition: 1
+        X: 34.5
+        Y: -0.5
+        ParentId: 3866
+        Order: 2
+      WorkbenchData:
+        Name: Revive
+        Visible: 1
+        HasPosition: 1
+        X: 34.5
+        Y: -0.5
+        ParentId: 3866
+        Order: 2
+      PrefabData:
+        Name: Revive
+        Visible: 1
+        HasPosition: 1
+        X: 34.5
+        Y: -0.5
+        ParentId: 3866
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3802
+      FileId: 1636191777757846478
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 22"
+        Visible: 1
+        HasPosition: 1
+        X: 9.5
+        Y: 10.5
+        ParentId: 3854
+        Order: 0
+      WorkbenchData:
+        Name: EmergencyPhoneIcon
+        Visible: 1
+        HasPosition: 1
+        X: 9.5
+        Y: 10.5
+        ParentId: 3854
+        Order: 0
+      PrefabData:
+        Name: EmergencyPhoneIcon
+        Visible: 1
+        HasPosition: 1
+        X: 9.5
+        Y: 10.5
+        ParentId: 3854
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3804
+      FileId: 3408814421259244285
+      PresentColumns: 7
+      PsdData:
+        Name: "\u77E9\u5F62 1"
+        Visible: 1
+        HasPosition: 1
+        X: 62.5
+        Y: -30.5
+        ParentId: 3854
+        Order: 1
+      WorkbenchData:
+        Name: EmergencyPowerBg
+        Visible: 1
+        HasPosition: 1
+        X: 62.5
+        Y: -30.5
+        ParentId: 3854
+        Order: 1
+      PrefabData:
+        Name: EmergencyPowerBg
+        Visible: 1
+        HasPosition: 1
+        X: 62.5
+        Y: -30.5
+        ParentId: 3854
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3805
+      FileId: 237652445461948595
+      PresentColumns: 7
+      PsdData:
+        Name: "\u5F62\u72B6 11"
+        Visible: 1
+        HasPosition: 1
+        X: 29.5
+        Y: -30.5
+        ParentId: 3854
+        Order: 2
+      WorkbenchData:
+        Name: Img_EmergencyPowerFill
+        Visible: 1
+        HasPosition: 1
+        X: 29.5
+        Y: -30.5
+        ParentId: 3854
+        Order: 2
+      PrefabData:
+        Name: Img_EmergencyPowerFill
+        Visible: 1
+        HasPosition: 1
+        X: 29.5
+        Y: -30.5
+        ParentId: 3854
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3812
+      FileId: 6435364059612614121
+      PresentColumns: 7
+      PsdData:
+        Name: Emergency
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -73
+        ParentId: 3854
+        Order: 3
+      WorkbenchData:
+        Name: Emergency
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -73
+        ParentId: 3854
+        Order: 3
+      PrefabData:
+        Name: Emergency
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -73
+        ParentId: 3854
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3822
+      FileId: 6317414552417197385
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 516"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -57.5
+        ParentId: 3826
+        Order: 0
+      WorkbenchData:
+        Name: Btn_UnlockButtonBg
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -57.5
+        ParentId: 3826
+        Order: 0
+      PrefabData:
+        Name: Btn_UnlockButtonBg
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -57.5
+        ParentId: 3826
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3823
+      FileId: 8258815524225529423
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 520"
+        Visible: 1
+        HasPosition: 1
+        X: -185.5
+        Y: -53
+        ParentId: 3826
+        Order: 1
+      WorkbenchData:
+        Name: Tf_AdIcon
+        Visible: 1
+        HasPosition: 1
+        X: -185.5
+        Y: -53
+        ParentId: 3826
+        Order: 1
+      PrefabData:
+        Name: Tf_AdIcon
+        Visible: 1
+        HasPosition: 1
+        X: -185.5
+        Y: -53
+        ParentId: 3826
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3824
+      FileId: 5410848442164925821
+      PresentColumns: 7
+      PsdData:
+        Name: Watch Ad to Unlock
+        Visible: 1
+        HasPosition: 1
+        X: 41.5
+        Y: -59
+        ParentId: 3826
+        Order: 2
+      WorkbenchData:
+        Name: TMTxt_WatchAdUnlock
+        Visible: 1
+        HasPosition: 1
+        X: 41.5
+        Y: -59
+        ParentId: 3826
+        Order: 2
+      PrefabData:
+        Name: TMTxt_WatchAdUnlock
+        Visible: 1
+        HasPosition: 1
+        X: 41.5
+        Y: -59
+        ParentId: 3826
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3825
+      FileId: 7653900609150186832
+      PresentColumns: 7
+      PsdData:
+        Name: Privileges activate upon completion  All slots unlocked today f
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 79
+        ParentId: 3826
+        Order: 3
+      WorkbenchData:
+        Name: TMTxt_UnlockTip
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 79
+        ParentId: 3826
+        Order: 3
+      PrefabData:
+        Name: TMTxt_UnlockTip
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 79
+        ParentId: 3826
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3826
+      FileId: 3821665320860094130
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 126"
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: -174
+        ParentId: 0
+        Order: 9
+      WorkbenchData:
+        Name: UnlockSection
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: -174
+        ParentId: 0
+        Order: 8
+      PrefabData:
+        Name: UnlockSection
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: -174
+        ParentId: 0
+        Order: 8
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3827
+      FileId: 1313745956508662217
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 786"
+        Visible: 0
+        HasPosition: 1
+        X: 1
+        Y: -829
+        ParentId: 0
+        Order: 1
+      WorkbenchData:
+        Name: HangingBoardDecor
+        Visible: 1
+        HasPosition: 1
+        X: 1
+        Y: -829
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: HangingBoardDecor
+        Visible: 1
+        HasPosition: 1
+        X: 1
+        Y: -829
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3854
+      FileId: 8892655419422009890
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 127"
+        Visible: 1
+        HasPosition: 1
+        X: -402
+        Y: -850.5
+        ParentId: 0
+        Order: 8
+      WorkbenchData:
+        Name: "\u7EC4 127"
+        Visible: 1
+        HasPosition: 1
+        X: -402
+        Y: -850.5
+        ParentId: 0
+        Order: 7
+      PrefabData:
+        Name: "\u7EC4 127"
+        Visible: 1
+        HasPosition: 1
+        X: -402
+        Y: -850.5
+        ParentId: 0
+        Order: 7
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3864
+      FileId: 7732416489092825209
+      PresentColumns: 7
+      PsdData:
+        Name: ValueBanner
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 727
+        ParentId: 0
+        Order: 4
+      WorkbenchData:
+        Name: ValueBanner
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 727
+        ParentId: 0
+        Order: 3
+      PrefabData:
+        Name: ValueBanner
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 727
+        ParentId: 0
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3866
+      FileId: 2563077493436051255
+      PresentColumns: 7
+      PsdData:
+        Name: ReviveButton
+        Visible: 1
+        HasPosition: 1
+        X: 327
+        Y: -864.5
+        ParentId: 0
+        Order: 6
+      WorkbenchData:
+        Name: ReviveButton
+        Visible: 1
+        HasPosition: 1
+        X: 327
+        Y: -864.5
+        ParentId: 0
+        Order: 5
+      PrefabData:
+        Name: ReviveButton
+        Visible: 1
+        HasPosition: 1
+        X: 327
+        Y: -864.5
+        ParentId: 0
+        Order: 5
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 3868
+      FileId: 5235690162973793279
+      PresentColumns: 7
+      PsdData:
+        Name: GiveUpButton
+        Visible: 1
+        HasPosition: 1
+        X: -51
+        Y: -865
+        ParentId: 0
+        Order: 7
+      WorkbenchData:
+        Name: Btn_GiveUp
+        Visible: 1
+        HasPosition: 1
+        X: -51
+        Y: -865
+        ParentId: 0
+        Order: 6
+      PrefabData:
+        Name: Btn_GiveUp
+        Visible: 1
+        HasPosition: 1
+        X: -51
+        Y: -865
+        ParentId: 0
+        Order: 6
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    ObjectsAtExport:
+    - FileId: 7564648850969094250
+      HierarchyPath: LevelBackpackView
+    - FileId: 7539068355562331543
+      HierarchyPath: LevelBackpackView/Content
+    - FileId: 1313745956508662217
+      HierarchyPath: LevelBackpackView/Content/HangingBoardDecor
+    - FileId: 2313890674998569297
+      HierarchyPath: LevelBackpackView/Content/BackpackPanel
+    - FileId: 2566965532450213975
+      HierarchyPath: LevelBackpackView/Content/TMTxt_Title
+    - FileId: 7732416489092825209
+      HierarchyPath: LevelBackpackView/Content/ValueBanner
+    - FileId: 7574464493266903425
+      HierarchyPath: LevelBackpackView/Content/ValueBanner/ValueBannerBg
+    - FileId: 8392218147343036256
+      HierarchyPath: LevelBackpackView/Content/ValueBanner/TMTxt_ExtractedValue
+    - FileId: 2739969561815800141
+      HierarchyPath: LevelBackpackView/Content/ClickBlankToCloseHint
+    - FileId: 2563077493436051255
+      HierarchyPath: LevelBackpackView/Content/ReviveButton
+    - FileId: 6810918697542485704
+      HierarchyPath: LevelBackpackView/Content/ReviveButton/Btn_ReviveButtonBg
+    - FileId: 6464216671658828785
+      HierarchyPath: LevelBackpackView/Content/ReviveButton/Tf_ReviveAdIcon
+    - FileId: 7640962699640818348
+      HierarchyPath: LevelBackpackView/Content/ReviveButton/Revive
+    - FileId: 5235690162973793279
+      HierarchyPath: LevelBackpackView/Content/Btn_GiveUp
+    - FileId: 5076709347979981779
+      HierarchyPath: LevelBackpackView/Content/Btn_GiveUp/GiveUpButtonBg
+    - FileId: 6859462414644267374
+      HierarchyPath: LevelBackpackView/Content/Btn_GiveUp/GiveUp
+    - FileId: 8892655419422009890
+      HierarchyPath: "LevelBackpackView/Content/\u7EC4 127"
+    - FileId: 1636191777757846478
+      HierarchyPath: "LevelBackpackView/Content/\u7EC4 127/EmergencyPhoneIcon"
+    - FileId: 3408814421259244285
+      HierarchyPath: "LevelBackpackView/Content/\u7EC4 127/EmergencyPowerBg"
+    - FileId: 237652445461948595
+      HierarchyPath: "LevelBackpackView/Content/\u7EC4 127/Img_EmergencyPowerFill"
+    - FileId: 6435364059612614121
+      HierarchyPath: "LevelBackpackView/Content/\u7EC4 127/Emergency"
+    - FileId: 3821665320860094130
+      HierarchyPath: LevelBackpackView/Content/UnlockSection
+    - FileId: 6317414552417197385
+      HierarchyPath: LevelBackpackView/Content/UnlockSection/Btn_UnlockButtonBg
+    - FileId: 8258815524225529423
+      HierarchyPath: LevelBackpackView/Content/UnlockSection/Tf_AdIcon
+    - FileId: 5410848442164925821
+      HierarchyPath: LevelBackpackView/Content/UnlockSection/TMTxt_WatchAdUnlock
+    - FileId: 7653900609150186832
+      HierarchyPath: LevelBackpackView/Content/UnlockSection/TMTxt_UnlockTip
+    WorkbenchGroups: []
+    ImageParentGroups: []

@@ -11,14 +11,13 @@ namespace PsdUiWorkbench.Presentation
 {
     public sealed class PsdImageExportOptionsWindow : EditorWindow
     {
-        private const string LayoutPath = "Assets/PsdUiWorkbench/Editor/Presentation/ImageExport/PsdImageExportOptionsWindow.uxml";
+        private PsdImageExportOptionsView _view;
         private PsdImageExportOptions _snapshot;
         private Action<PsdImageExportOptions> _apply;
         private Func<bool> _isCurrent;
         private string _interfaceName;
-        private bool _closed, _guiReady, _applying;
-        private string _error = "";
-        public string Error => _error;
+        private bool _closed;
+        public string Error => _view?.Error ?? "";
 
         public static PsdImageExportOptionsWindow Open(PsdImageExportOptions snapshot,
             Action<PsdImageExportOptions> apply, Func<bool> isCurrent, string interfaceName = null)
@@ -40,17 +39,62 @@ namespace PsdUiWorkbench.Presentation
         public void CreateGUI()
         {
             if (_snapshot == null || _closed) return;
-            _guiReady = false;
+            _view?.Dispose();
             rootVisualElement.Clear();
+            _view = new PsdImageExportOptionsView(_snapshot, _apply, _isCurrent, Close, _interfaceName, inline: false);
+            rootVisualElement.Add(_view);
+        }
+
+        public bool Apply() => !_closed && _view?.Apply() == true;
+
+        private void OnDisable()
+        {
+            _closed = true;
+            _view?.Dispose();
+            _apply = null;
+            _isCurrent = null;
+        }
+    }
+
+    internal sealed class PsdImageExportOptionsView : VisualElement, IDisposable
+    {
+        private const string LayoutPath = "Assets/PsdUiWorkbench/Editor/Presentation/ImageExport/PsdImageExportOptionsWindow.uxml";
+        private readonly PsdImageExportOptions _snapshot;
+        private readonly Action<PsdImageExportOptions> _apply;
+        private readonly Func<bool> _isCurrent;
+        private readonly Action _close;
+        private readonly string _interfaceName;
+        private readonly bool _inline;
+        private bool _closed, _guiReady, _applying;
+        public string Error { get; private set; } = "";
+
+        internal PsdImageExportOptionsView(PsdImageExportOptions snapshot, Action<PsdImageExportOptions> apply,
+            Func<bool> isCurrent, Action close, string interfaceName, bool inline)
+        {
+            _snapshot = snapshot;
+            _apply = apply;
+            _isCurrent = isCurrent;
+            _close = close;
+            _interfaceName = interfaceName;
+            _inline = inline;
+            style.flexGrow = 1;
+            style.minHeight = 0;
             var layout = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(LayoutPath);
             if (layout == null)
             {
                 ShowError("无法加载导出设置布局，请检查资源导入状态。");
-                rootVisualElement.Add(new Label(_error));
+                Add(new Label(Error));
                 return;
             }
-            layout.CloneTree(rootVisualElement);
-            var source = rootVisualElement.Q<DropdownField>("sourceMode");
+            layout.CloneTree(this);
+            if (inline)
+            {
+                this.Q<Label>("optionsTitle").text = "导出与图片默认值";
+                this.Q<Label>("optionsNote").text = "仅保存项目默认值，不会导出文件。单张图片请在图片审核中设置。";
+                this.Q<Button>("applySettings").text = "保存默认值";
+                this.Q<Button>("cancelSettings").text = "放弃修改";
+            }
+            var source = this.Q<DropdownField>("sourceMode");
             source.choices = new List<string> { "独立 PNG（正式导出）", "直接引用 PSD Sprite（快速调试）" };
             source.SetValueWithoutNotify(source.choices[_snapshot.UsePng ? 0 : 1]);
             source.RegisterValueChangedCallback(_ =>
@@ -75,10 +119,10 @@ namespace PsdUiWorkbench.Presentation
                 _snapshot.Deduplicate = value;
                 RefreshSimilaritySettings();
             });
-            var threshold = rootVisualElement.Q<FloatField>("similarityThreshold");
+            var threshold = this.Q<FloatField>("similarityThreshold");
             threshold.SetValueWithoutNotify(_snapshot.SimilarityThreshold);
             threshold.RegisterValueChangedCallback(evt => _snapshot.SimilarityThreshold = evt.newValue);
-            var fingerprint = rootVisualElement.Q<DropdownField>("similarityFingerprintSize");
+            var fingerprint = this.Q<DropdownField>("similarityFingerprintSize");
             fingerprint.choices = new List<string> { "4×4", "8×8", "16×16", "32×32" };
             fingerprint.SetValueWithoutNotify($"{_snapshot.SimilarityFingerprintSize}×{_snapshot.SimilarityFingerprintSize}");
             fingerprint.RegisterValueChangedCallback(_ =>
@@ -86,7 +130,7 @@ namespace PsdUiWorkbench.Presentation
                 int index = fingerprint.index;
                 if (index >= 0) _snapshot.SimilarityFingerprintSize = new[] { 4, 8, 16, 32 }[index];
             });
-            rootVisualElement.Q<Button>("resetSimilaritySettings").clicked += () =>
+            this.Q<Button>("resetSimilaritySettings").clicked += () =>
             {
                 _snapshot.SimilarityThreshold = PsdImageSimilarityEvaluator.Threshold;
                 _snapshot.SimilarityFingerprintSize = PsdImageSimilarityEvaluator.FingerprintSize;
@@ -96,42 +140,41 @@ namespace PsdUiWorkbench.Presentation
             BindToggle("promoteManagedResources", _snapshot.PromoteManagedResources, value => _snapshot.PromoteManagedResources = value);
             BindToggle("autoNineSlice", _snapshot.AutoNineSlice, value => _snapshot.AutoNineSlice = value);
             BindToggle("allowUnverifiedEffects", _snapshot.AllowUnverifiedEffects, value => _snapshot.AllowUnverifiedEffects = value);
-            rootVisualElement.Q<Button>("applySettings").clicked += () => Apply();
-            rootVisualElement.Q<Button>("cancelSettings").clicked += Close;
+            this.Q<Button>("applySettings").clicked += () => Apply();
+            this.Q<Button>("cancelSettings").clicked += _close;
             RefreshSourceMode();
             RefreshSimilaritySettings();
             _guiReady = true;
-            ShowError(_error);
         }
 
         private void BindText(string name, string value, Action<string> changed)
         {
-            var field = rootVisualElement.Q<TextField>(name);
+            var field = this.Q<TextField>(name);
             field.SetValueWithoutNotify(value ?? "");
             field.RegisterValueChangedCallback(evt => changed(evt.newValue));
         }
 
         private void BindToggle(string name, bool value, Action<bool> changed)
         {
-            var field = rootVisualElement.Q<Toggle>(name);
+            var field = this.Q<Toggle>(name);
             field.SetValueWithoutNotify(value);
             field.RegisterValueChangedCallback(evt => changed(evt.newValue));
         }
 
         private void RefreshSimilaritySettings()
         {
-            rootVisualElement.Q("similaritySettings").SetEnabled(_snapshot.Deduplicate);
+            this.Q("similaritySettings").SetEnabled(_snapshot.Deduplicate);
         }
 
         private void RefreshSourceMode()
         {
-            rootVisualElement.Q("pngSettings").EnableInClassList("image-export-hidden", !_snapshot.UsePng);
-            rootVisualElement.Q("compatibilityNote").EnableInClassList("image-export-hidden", _snapshot.UsePng);
+            this.Q("pngSettings").EnableInClassList("image-export-hidden", !_snapshot.UsePng);
+            this.Q("compatibilityNote").EnableInClassList("image-export-hidden", _snapshot.UsePng);
         }
 
         private void RefreshPrefabPathPreview()
         {
-            var label = rootVisualElement.Q<Label>("prefabPathPreview");
+            var label = this.Q<Label>("prefabPathPreview");
             if (label == null) return;
             try
             {
@@ -157,7 +200,7 @@ namespace PsdUiWorkbench.Presentation
                 if (_isCurrent == null || !_isCurrent())
                 {
                     ShowError("父窗口已关闭、文档已过期或设置已刷新，请重新打开导出设置。");
-                    Close();
+                    if (!_inline) _close();
                     return false;
                 }
                 var frozen = _snapshot.Snapshot();
@@ -169,7 +212,8 @@ namespace PsdUiWorkbench.Presentation
                 if (frozen.UsePng) PsdImageExportWindow.ValidatePaths(frozen);
                 _apply(frozen);
                 ShowError("");
-                Close();
+                if (_inline) this.Q<Label>("optionsNote").text = "默认值已保存。没有导出文件。";
+                else _close();
                 return true;
             }
             catch (Exception exception)
@@ -182,16 +226,15 @@ namespace PsdUiWorkbench.Presentation
 
         private void ShowError(string message)
         {
-            _error = message ?? "";
-            var label = rootVisualElement.Q<Label>("settingsError");
-            if (label != null) label.text = _error;
+            Error = message ?? "";
+            var label = this.Q<Label>("settingsError");
+            if (label != null) label.text = Error;
         }
 
-        private void OnDisable()
+        public void Dispose()
         {
             _closed = true;
-            _apply = null;
-            _isCurrent = null;
+            SetEnabled(false);
         }
     }
 }

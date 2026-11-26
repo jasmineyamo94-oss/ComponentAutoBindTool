@@ -334,16 +334,24 @@ namespace PsdUiWorkbench.Tests
             Assert.That(row.Proposed, Is.Null);
         }
 
-        [Test]
-        public void WorkbenchOnlyChangeCarriesItsTypedValue()
+        [TestCase(false, true, true)]
+        [TestCase(true, false, true)]
+        [TestCase(true, true, false)]
+        [TestCase(false, false, true)]
+        public void IndependentVisibilityDoesNotEnterReview(bool psd, bool workbench, bool prefab)
         {
+            var baseline = Entry();
             var current = Entry();
-            current.Workbench.Visible = false;
-            var row = Row(Entry(), current, PsdSyncField.Visibility);
-            Assert.That(row.Status, Is.EqualTo(PsdSyncStatus.SourceOnly));
-            Assert.That(row.CanApply, Is.True);
-            Assert.That(row.ApplyValues.Visible, Is.False);
-            Assert.That(Row(Entry(), current, PsdSyncField.Name).Status, Is.EqualTo(PsdSyncStatus.Consistent));
+            current.Psd.Visible = psd;
+            current.Workbench.Visible = workbench;
+            current.Prefab.Visible = prefab;
+            var rows = PsdPrefabSyncPlanner.Compare(new[] { baseline }, new[] { current });
+            Assert.That(rows.Any(row => row.Field == PsdSyncField.Visibility), Is.False);
+            Assert.That(rows.All(row => row.Status == PsdSyncStatus.Consistent && !row.CanApply), Is.True);
+            current.Prefab.ParentId = 27;
+            Assert.That(Row(baseline, current, PsdSyncField.Parent).Status, Is.EqualTo(PsdSyncStatus.PrefabOnly));
+            current.Workbench = null;
+            Assert.That(Row(baseline, current, PsdSyncField.Presence).Status, Is.Not.EqualTo(PsdSyncStatus.Consistent));
         }
 
         [Test]
@@ -361,7 +369,7 @@ namespace PsdUiWorkbench.Tests
             current.Prefab.Name = "Configured";
             var advanced = PsdPrefabSyncPlanner.Advance(association, current, PsdSyncField.Name);
             Assert.That(Row(advanced, current, PsdSyncField.Name).Status, Is.EqualTo(PsdSyncStatus.Consistent));
-            Assert.That(Row(advanced, current, PsdSyncField.Visibility).Status, Is.EqualTo(PsdSyncStatus.Unbased));
+            Assert.That(Row(advanced, current, PsdSyncField.Parent).Status, Is.EqualTo(PsdSyncStatus.Unbased));
         }
 
         [Test]
@@ -464,10 +472,10 @@ namespace PsdUiWorkbench.Tests
         {
             var baseline = Entry();
             var verified = Entry("New", "New", "New");
-            verified.Workbench.Visible = false;
+            verified.Workbench.Order++;
             var advanced = PsdPrefabSyncPlanner.Advance(baseline, verified, PsdSyncField.Name);
             Assert.That(Row(advanced, verified, PsdSyncField.Name).Status, Is.EqualTo(PsdSyncStatus.Consistent));
-            Assert.That(Row(advanced, verified, PsdSyncField.Visibility).Status, Is.EqualTo(PsdSyncStatus.SourceOnly));
+            Assert.That(Row(advanced, verified, PsdSyncField.Order).Status, Is.EqualTo(PsdSyncStatus.SourceOnly));
             advanced.Psd.Name = "Other";
             Assert.That(Row(baseline, verified, PsdSyncField.Name).Baseline, Does.Contain("Title"));
             Assert.That(verified.Psd.Name, Is.EqualTo("New"));

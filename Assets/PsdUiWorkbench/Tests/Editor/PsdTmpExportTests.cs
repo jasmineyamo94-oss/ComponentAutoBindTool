@@ -41,7 +41,7 @@ namespace PsdUiWorkbench.Tests
             Assert.Throws<ArgumentException>(() => new PsdTextSource(1, "AB", 0, 0, PsdTextAlignment.Left, new[] {new PsdTextSourceSpan(1, 1, Style("Known"))}));
             Assert.Throws<ArgumentException>(() => new PsdTextSource(1, "A😀B", 0, 0, PsdTextAlignment.Left,
                 new[] {new PsdTextSourceSpan(0, 2, Style("Known")), new PsdTextSourceSpan(2, 2, Style("Known"))}));
-            Assert.Throws<ArgumentException>(() => new PsdTextSource(1, "A\nB", 0, 0, PsdTextAlignment.Left, new[] {new PsdTextSourceSpan(0, 3, Style("Known"))}));
+            Assert.Throws<ArgumentException>(() => new PsdTextSource(1, "A\rB", 0, 0, PsdTextAlignment.Left, new[] {new PsdTextSourceSpan(0, 3, Style("Known"))}));
         }
 
         [Test]
@@ -117,6 +117,73 @@ namespace PsdUiWorkbench.Tests
                     Assert.That(close.gameObject.activeSelf, Is.False);
                 }
                 finally { EditorSceneManager.ClosePreviewScene(preview); }
+            }
+            finally { AssetDatabase.DeleteAsset(folder); }
+        }
+
+        [Test]
+        public void EmergencyEvacuationExportsAllTextWithoutChangingTheSource()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("TMP 排版需要真实图形设备。");
+            const string source = "Assets/Psd/战斗-紧急撤离.psd";
+            const string parent = "Assets/PsdUiWorkbench/Tests";
+            string leaf = "TmpEvacuation_" + Guid.NewGuid().ToString("N");
+            string folder = parent + "/" + leaf;
+            string copy = folder + "/Evacuation.psd";
+            var names = new PsdNodeNameState(new Dictionary<int, string>
+            {
+                [1426] = "TMTxt_EmergencyEvacTitle", [1585] = "TMTxt_EvacuateNotice",
+                [1611] = "TMTxt_PromptTitle", [1612] = "TMTxt_QuitConfirmMessage"
+            });
+            AssetDatabase.CreateFolder(parent, leaf);
+            try
+            {
+                Assert.That(AssetDatabase.CopyAsset(source, copy), Is.True);
+                Assert.That(AssetImporter.GetAtPath(copy), Is.InstanceOf<WorkbenchPsdImporter>());
+                byte[] input = File.ReadAllBytes(copy);
+                string guid = AssetDatabase.AssetPathToGUID(copy);
+                var document = new UnityPsdDocumentSource().Load(guid).Document;
+                var result = PsdTextPrefabExport.ExportWithGeneratedTextAssets(guid, new PsdVisibilityState(),
+                    folder + "/Evacuation.prefab", PsdTmpRenderingMode.OuterOutline, new PsdExportState(), names,
+                    new PsdPrefabReuseState(), null, null, null, new PsdGeneratedTextAssetFolders(folder + "/Fonts", folder + "/Materials"), true);
+                Assert.That(result.SkippedTextLayers, Is.Zero, result.Diagnostic);
+                Assert.That(result.TextComponents, Is.EqualTo(9), result.Diagnostic);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(result.AssetPath);
+                var texts = prefab.GetComponentsInChildren<TextMeshProUGUI>(true);
+                TextMeshProUGUI Text(string name) => texts.Single(text => text.name == name);
+                Assert.That(Text("TMTxt_EmergencyEvacTitle").text, Is.EqualTo("Emergency Evac"));
+                Assert.That(Text("TMTxt_PromptTitle").text, Is.EqualTo("Prompt"));
+                Assert.That(Text("TMTxt_QuitConfirmMessage").text, Is.EqualTo("Are you sure you want to \nquit the game?"));
+                Assert.That(Text("TMTxt_EvacuateNotice").text, Is.EqualTo("Battery fully charged Emergency Em\nBattery fully charged Emergency Em\n"));
+                var scene = EditorSceneManager.NewPreviewScene();
+                try
+                {
+                    var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+                    var components = instance.GetComponentsInChildren<TextMeshProUGUI>(true);
+                    foreach (var sample in new[] { (Id: 1426, Name: "TMTxt_EmergencyEvacTitle", Y: 717.93365f, Step: 0f),
+                        (Id: 1585, Name: "TMTxt_EvacuateNotice", Y: 1265.3357f, Step: 43.2f),
+                        (Id: 1611, Name: "TMTxt_PromptTitle", Y: 717.93365f, Step: 0f),
+                        (Id: 1612, Name: "TMTxt_QuitConfirmMessage", Y: 1003.3357f, Step: 55.2f) })
+                    {
+                        var tmp = components.Single(item => item.name == sample.Name);
+                        Transform layer = instance.transform;
+                        foreach (int childIndex in result.Artifact.Manifest.Entries.Single(e => e.LayerId == sample.Id).ContainerIndices)
+                            layer = layer.GetChild(childIndex);
+                        tmp.ForceMeshUpdate(true, true);
+                        Assert.That(tmp.textInfo.characterCount, Is.GreaterThan(0), sample.Name);
+                        float y = tmp.textInfo.characterInfo[0].baseLine;
+                        var actual = layer.InverseTransformPoint(tmp.transform.TransformPoint(new Vector3(0, y, 0)));
+                        var bounds = document.Find(sample.Id).Bounds;
+                        Assert.That(actual.y, Is.EqualTo(bounds.Y + bounds.Height / 2 - sample.Y).Within(0.05f), sample.Name);
+                        if (sample.Step <= 0) continue;
+                        Assert.That(tmp.textInfo.lineCount, Is.GreaterThanOrEqualTo(2), sample.Name);
+                        Assert.That(tmp.textInfo.lineInfo[0].baseline - tmp.textInfo.lineInfo[1].baseline,
+                            Is.EqualTo(sample.Step).Within(0.05f), sample.Name);
+                    }
+                }
+                finally { EditorSceneManager.ClosePreviewScene(scene); }
+                Assert.That(result.Diagnostic, Does.Contain("U+FF1F").And.Contain("U+003F"));
+                Assert.That(File.ReadAllBytes(copy), Is.EqualTo(input));
             }
             finally { AssetDatabase.DeleteAsset(folder); }
         }

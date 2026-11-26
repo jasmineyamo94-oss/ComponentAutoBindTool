@@ -74,19 +74,20 @@ namespace PsdUiWorkbench.Tests
         [Test]
         public void PlannerToPatcherChangesOnlySelectedFieldsAndPreservesDuplicateNameIdentityAndReferences()
         {
-            var document = Document("Changed", false, 27);
+            var planned = Plan(Document()).Nodes.Single(node => node.Id == 1);
+            Mutate(root => root.transform.Find("Content").GetChild(planned.SiblingIndex).gameObject.SetActive(false));
+            var document = Document("Changed", true, 27);
             var current = PsdPrefabSyncSnapshotReader.Read(document, Plan(document), _path, _mapping);
             var differences = PsdPrefabSyncPlanner.Compare(_baseline, current)
-                .Where(d => d.LayerId == 1 && (d.Field == PsdSyncField.Name || d.Field == PsdSyncField.Visibility ||
-                    d.Field == PsdSyncField.Position)).ToArray();
-            Assert.That(differences.Length, Is.EqualTo(3));
+                .Where(d => d.LayerId == 1 && (d.Field == PsdSyncField.Name || d.Field == PsdSyncField.Position)).ToArray();
+            Assert.That(differences.Length, Is.EqualTo(2));
             Assert.That(differences.All(d => d.CanApply), Is.True);
             bool baselineCommitted = false;
             PsdPrefabSyncPatcher.Apply(_path, current, differences, () => true, () => baselineCommitted = true);
             Assert.That(baselineCommitted, Is.True);
             var verified = PsdPrefabSyncSnapshotReader.Read(document, Plan(document), _path, _mapping);
             Assert.That(verified.Single(e => e.LayerId == 1).Prefab.Name, Is.EqualTo("Changed"));
-            Assert.That(verified.Single(e => e.LayerId == 1).Prefab.Visible, Is.False);
+            Assert.That(verified.Single(e => e.LayerId == 1).Prefab.Visible, Is.False, "名称和位置不应重新打开禁用节点。");
             Assert.That(verified.Single(e => e.LayerId == 1).Prefab.X, Is.EqualTo(-63));
             Assert.That(verified.Single(e => e.LayerId == 2).Prefab.Name, Is.EqualTo("Same"));
             Assert.That(verified.Single(e => e.LayerId == 2).Prefab.Visible, Is.True);
@@ -101,15 +102,31 @@ namespace PsdUiWorkbench.Tests
         }
 
         [Test]
+        public void LegacyVisibilityPatchCannotWriteEvenWhenItsSourceIsValid()
+        {
+            var document = Document(visible: false);
+            var current = PsdPrefabSyncSnapshotReader.Read(document, Plan(document), _path, _mapping);
+            var original = File.ReadAllBytes(_path);
+            var legacy = new PsdSyncDifference
+            {
+                LayerId = 1, Field = PsdSyncField.Visibility, CanApply = true,
+                ApplyValues = current.Single(row => row.LayerId == 1).Psd
+            };
+            Assert.Throws<InvalidOperationException>(() =>
+                PsdPrefabSyncPatcher.Apply(_path, current, new[] { legacy }, () => true,
+                    () => Assert.Fail("旧显隐操作不得提交。")));
+            Assert.That(File.ReadAllBytes(_path), Is.EqualTo(original));
+        }
+
+        [Test]
         public void RawPsdChangeIsNotHiddenByUnchangedWorkbenchValuesAndAdvancesOnlyVerifiedFields()
         {
             var document = Document("RawChanged", false, 27);
             var unchangedPlan = Plan(Document());
             var current = PsdPrefabSyncSnapshotReader.Read(document, unchangedPlan, _path, _mapping);
             var differences = PsdPrefabSyncPlanner.Compare(_baseline, current)
-                .Where(d => d.LayerId == 1 && (d.Field == PsdSyncField.Name || d.Field == PsdSyncField.Visibility ||
-                    d.Field == PsdSyncField.Position)).ToArray();
-            Assert.That(differences.Length, Is.EqualTo(3));
+                .Where(d => d.LayerId == 1 && (d.Field == PsdSyncField.Name || d.Field == PsdSyncField.Position)).ToArray();
+            Assert.That(differences.Length, Is.EqualTo(2));
             Assert.That(differences.All(d => d.CanApply), Is.True);
             PsdSyncEntry advanced = _baseline.Single(e => e.LayerId == 1);
             PsdPrefabSyncPatcher.Apply(_path, current, differences, () => true, () =>
@@ -122,7 +139,7 @@ namespace PsdUiWorkbench.Tests
             var result = PsdPrefabSyncSnapshotReader.Read(document, unchangedPlan, _path, _mapping);
             var row = result.Single(e => e.LayerId == 1);
             Assert.That(row.Prefab.Name, Is.EqualTo("RawChanged"));
-            Assert.That(row.Prefab.Visible, Is.False);
+            Assert.That(row.Prefab.Visible, Is.True, "PSD 隐藏不得关闭原先激活的 Prefab 节点。");
             Assert.That(row.Prefab.X, Is.EqualTo(-63));
             Assert.That(row.Workbench.Name, Is.EqualTo("Same"));
             Assert.That(row.Workbench.Visible, Is.True);
@@ -915,6 +932,88 @@ namespace PsdUiWorkbench.Tests
             Assert.That(result.Single().FileId, Is.EqualTo(hierarchy.Children.Single(node => node.FileId == contentId).Children[0].FileId));
         }
 
+        [TestCase("verified", true)]
+        [TestCase("differentPrefab", false)]
+        [TestCase("differentFileId", false)]
+        [TestCase("nested", false)]
+        public void MissingPrimaryProjectsOnlyTheSameRegisteredCanvasIdentity(string scenario, bool matched)
+        {
+            const long canvasFile = 42;
+            const int layer = 1, other = 2;
+            string guid = Guid.NewGuid().ToString("N");
+            var raw = new PsdDocumentSnapshot(_psdGuid, 200, 100, new[]
+            {
+                new PsdNode(layer, null, "StarIcon", false, true, true, false, "star", new PixelRect(10, 10, 12, 12), 0),
+                new PsdNode(other, null, "OrdinaryGroup", true, true, true, false, "", default, 1)
+            });
+            var previous = new PsdPrefabSyncVersion { PrefabGuid = guid, ContentFileId = canvasFile };
+            var before = new PsdWorkbenchStructureState();
+            var next = PsdWorkbenchStructurePlanner.Adopt(raw, before,
+                scenario == "differentPrefab" ? Guid.NewGuid().ToString("N") : guid,
+                scenario == "differentFileId" ? canvasFile + 1 : canvasFile, "Content",
+                scenario == "nested" ? other : (int?)null, null, new[] { layer }, null, 0).State;
+            var effective = PsdWorkbenchStructurePlanner.Project(raw, next);
+            var alias = PsdPrefabSyncSnapshotReader.ResolveMissingCanvasAlias(previous, next, effective);
+            var projected = PsdCanvasContentProjection.ForExport(Plan(effective), alias?.Id);
+            var sourceGroup = next.Groups.Single();
+            Assert.That(projected.Nodes.Any(node => node.Id == sourceGroup.Id), Is.EqualTo(!matched));
+            Assert.That(projected.Nodes.Single(node => node.Id == layer).ParentId,
+                Is.EqualTo(matched ? (int?)null : sourceGroup.Id));
+        }
+
+        [Test]
+        public void RebuildPublishesNestedPartsWithNewGuidsAndNeverOverwritesAnOccupiedPartsFolder()
+        {
+            string oldGuid = AssetDatabase.AssetPathToGUID(_path);
+            PsdPrefabSyncRepository.Register(_psdGuid, oldGuid, _baseline);
+            string configPath = PsdPrefabSyncRepository.GetConfigPath(_psdGuid);
+            byte[] config = File.ReadAllBytes(configPath);
+            Assert.That(AssetDatabase.DeleteAsset(_path), Is.True);
+            var operation = PsdPrefabSyncRepository.PrimaryRebuild.Capture(_psdGuid, oldGuid);
+            var plan = Plan(Document());
+            string build = operation.GetBuildPath(plan, _path);
+            string staging = Path.GetDirectoryName(build).Replace('\\', '/');
+            AssetDatabase.CreateFolder(_folder, Path.GetFileName(staging));
+            string stageParts = Path.ChangeExtension(build, null) + " Parts";
+            string targetParts = Path.ChangeExtension(_path, null) + " Parts";
+            AssetDatabase.CreateFolder(staging, Path.GetFileName(stageParts));
+            string partPath = stageParts + "/Part.prefab";
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var leaf = new GameObject("Part", typeof(RectTransform));
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(leaf, scene);
+                var part = PrefabUtility.SaveAsPrefabAsset(leaf, partPath);
+                string partGuid = AssetDatabase.AssetPathToGUID(partPath);
+                var root = new GameObject("Isolated", typeof(RectTransform));
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(part, scene);
+                instance.transform.SetParent(root.transform, false);
+                Assert.That(PrefabUtility.SaveAsPrefabAsset(root, build), Is.Not.Null);
+                string generatedGuid = AssetDatabase.AssetPathToGUID(build);
+                var artifact = PsdPrefabArtifactFactory.Create(build);
+
+                string blockingGuid = AssetDatabase.CreateFolder(_folder, Path.GetFileName(targetParts));
+                Assert.Throws<IOException>(() => operation.Publish(plan, artifact, _path));
+                Assert.That(File.Exists(_path), Is.False);
+                Assert.That(File.Exists(build), Is.True);
+                Assert.That(AssetDatabase.GUIDToAssetPath(blockingGuid), Is.EqualTo(targetParts));
+                Assert.That(AssetDatabase.GUIDToAssetPath(partGuid), Is.EqualTo(partPath));
+                Assert.That(AssetDatabase.DeleteAsset(targetParts), Is.True);
+
+                var published = operation.Publish(plan, artifact, _path);
+                Assert.That(published.AssetPath, Is.EqualTo(_path));
+                Assert.That(AssetDatabase.AssetPathToGUID(_path), Is.EqualTo(generatedGuid).And.Not.EqualTo(oldGuid));
+                Assert.That(AssetDatabase.GUIDToAssetPath(partGuid), Is.EqualTo(targetParts + "/Part.prefab"));
+                var child = AssetDatabase.LoadAssetAtPath<GameObject>(_path).transform.GetChild(0);
+                Assert.That(PrefabUtility.GetCorrespondingObjectFromSource(child.gameObject),
+                    Is.EqualTo(AssetDatabase.LoadAssetAtPath<GameObject>(targetParts + "/Part.prefab")));
+                Assert.That(Directory.Exists(staging), Is.False);
+                Assert.That(File.ReadAllBytes(configPath), Is.EqualTo(config), "发布资产本身不登记主关联。");
+            }
+            finally { UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
         [TestCase("migrate")]
         [TestCase("canvasAlias")]
         [TestCase("kept")]
@@ -922,6 +1021,7 @@ namespace PsdUiWorkbench.Tests
         [TestCase("occupied")]
         [TestCase("changedAfterPreview")]
         [TestCase("independent")]
+        [TestCase("indexedPng")]
         public void ButtonGroupRemapOnlyCommitsVerifiedCorrespondence(string scenario)
         {
             const int group = 10, background = 11, text = 12;
@@ -936,12 +1036,17 @@ namespace PsdUiWorkbench.Tests
             importer.SaveAndReimport();
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(png);
             Assert.That(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(sprite, out string spriteGuid, out long spriteFile), Is.True);
-            using (var imageSettings = new PsdImageSettingsRepository())
+            bool indexed = scenario == "indexedPng";
+            if (indexed) _psdGuid = spriteGuid;
+            else
+            {
+                using var imageSettings = new PsdImageSettingsRepository();
                 imageSettings.Save(_psdGuid, new PsdImageExportState(new Dictionary<int, PsdImageNodeSettings>
                 {
                     [background] = new PsdImageNodeSettings(visualReuse: new PsdImageVisualReuse(spriteGuid, spriteFile,
                         new string('a', 64), new string('a', 64), "file|import"))
                 }));
+            }
             var document = new PsdDocumentSnapshot(_psdGuid, 200, 100, new[]
             {
                 new PsdNode(group, null, "DesignButton", true, true, true, false, "", default, 0),
@@ -954,6 +1059,14 @@ namespace PsdUiWorkbench.Tests
                 .Concat(document.Nodes.Select(layer => layer.Id != group ? layer : new PsdNode(group, canvasAlias,
                     layer.Name, true, true, true, false, "", layer.Bounds, layer.Order))));
             var plan = Plan(effective);
+            PsdImageExportOptions indexedOptions = null;
+            if (indexed)
+            {
+                indexedOptions = new PsdImageExportOptions { ImageRoot = _folder + "/Images", CommonRoot = _folder + "/Images/Common" };
+                using var session = PsdImageExportSession.PrepareForPrefabMigration(plan, _ => sprite, indexedOptions, new[] { background });
+                sprite = session.Assets[background].Sprite;
+                session.Complete();
+            }
             bool kept = scenario == "kept";
             var root = Rect("Root", null);
             try
@@ -1034,8 +1147,19 @@ namespace PsdUiWorkbench.Tests
                 string configPath = PsdPrefabSyncRepository.GetConfigPath(_psdGuid);
                 byte[] before = File.ReadAllBytes(configPath), prefab = File.ReadAllBytes(_path);
                 var current = (PrefabSyncReadResult)PsdPrefabSyncSnapshotReader.Read(document, plan, _path, baseline, contentFileId: contentFile);
-                var hint = PsdPrefabButtonGroupRemap.Find(version, current, effective, plan).Single();
+                var hint = PsdPrefabButtonGroupRemap.Find(version, current, effective, plan, indexedOptions).Single();
                 Assert.That(hint.Container, Is.EqualTo(wrapperFile));
+                if (indexed)
+                {
+                    Assert.That(hint.Recommended, Is.EqualTo(bgFile), "只有登记到此 PSD 图层的 PNG 才能推荐改配。");
+                    string index = PsdImageCommonCatalog.IndexPath(indexedOptions);
+                    File.Delete(index);
+                    var unverified = PsdPrefabButtonGroupRemap.Find(version, current, effective, plan, indexedOptions).Single();
+                    Assert.That(unverified.Recommended, Is.Zero);
+                    Assert.That(File.ReadAllBytes(configPath), Is.EqualTo(before));
+                    Assert.That(File.ReadAllBytes(_path), Is.EqualTo(prefab));
+                    return;
+                }
                 if (scenario == "occupied")
                 {
                     Assert.That(hint.Choices, Is.Empty);
@@ -1061,7 +1185,8 @@ namespace PsdUiWorkbench.Tests
                 {
                     var issues = draft.Differences.Where(row => row.LayerId == background && row.Status != PsdSyncStatus.Consistent)
                         .Select(row => row.Field).ToArray();
-                    CollectionAssert.IsSubsetOf(new[] { PsdSyncField.Position, PsdSyncField.Visibility, PsdSyncField.Order }, issues);
+                    CollectionAssert.IsSubsetOf(new[] { PsdSyncField.Position, PsdSyncField.Order }, issues);
+                    Assert.That(issues, Has.No.Member(PsdSyncField.Visibility));
                 }
                 if (scenario == "changedAfterPreview")
                 {

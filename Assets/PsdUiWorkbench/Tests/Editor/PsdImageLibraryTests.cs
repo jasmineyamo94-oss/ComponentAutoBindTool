@@ -63,6 +63,95 @@ namespace PsdUiWorkbench.Tests
         }
 
         [Test]
+        public void PrefabMigrationReusesManagedPngInPlaceAndLookupRejectsDisputedEvidence()
+        {
+            var source = Source("migration_source");
+            var options = Options();
+            options.DocumentFolder = "";
+            options.NodeSettings = Names(new PsdImageNodeSettings("ui_icon_star"));
+            var originalPlan = PlanWithRoot(source, "OldView");
+            string path;
+            Sprite registered;
+            using (var initial = PsdImageExportSession.Prepare(originalPlan, _ => source, options))
+            {
+                path = initial.Assets[1].AssetPath;
+                registered = initial.Assets[1].Sprite;
+                initial.Complete();
+            }
+            byte[] png = File.ReadAllBytes(path), meta = File.ReadAllBytes(path + ".meta");
+            Assert.That(PsdImageLibrary.FindRegisteredSprite(options, originalPlan.AssetGuid, 1), Is.EqualTo(registered));
+            using (var migration = PsdImageExportSession.PrepareForPrefabMigration(
+                PlanWithRoot(source, "NewView"), _ => source, options, new[] { 1 }))
+            {
+                Assert.That(migration.Assets.Keys, Is.EquivalentTo(new[] { 1 }));
+                Assert.That(migration.Assets[1].Sprite, Is.EqualTo(registered));
+                Assert.That(migration.Assets[1].AssetPath, Is.EqualTo(path));
+                migration.Complete();
+            }
+            Assert.That(File.ReadAllBytes(path), Is.EqualTo(png));
+            Assert.That(File.ReadAllBytes(path + ".meta"), Is.EqualTo(meta));
+            Assert.That(Directory.Exists(options.ImageRoot + "/NewView"), Is.False);
+            string indexPath = options.ImageRoot + "/" + PsdImageStorage.IndexName;
+            var index = PsdImageStorage.LoadIndex(indexPath);
+            index.Assets.Add(index.Assets.Single());
+            File.WriteAllText(indexPath, JsonUtility.ToJson(index));
+            byte[] disputed = File.ReadAllBytes(indexPath);
+            Assert.That(PsdImageLibrary.FindRegisteredSprite(options, originalPlan.AssetGuid, 1), Is.Null);
+            Assert.That(File.ReadAllBytes(indexPath), Is.EqualTo(disputed));
+            Assert.That(File.ReadAllBytes(path + ".meta"), Is.EqualTo(meta));
+        }
+
+        [Test]
+        public void PrefabMigrationRejectsImplicitModeAndInexactScopeBeforeWriting()
+        {
+            var source = Source("migration_scope");
+            var plan = PlanWithRoot(source, "ScopeView");
+            var options = Options();
+            options.UsePng = false;
+            Assert.Throws<InvalidOperationException>(() =>
+                PsdImageExportSession.PrepareForPrefabMigration(plan, _ => source, options, new[] { 1 }));
+            options.UsePng = true;
+            Assert.Throws<ArgumentNullException>(() =>
+                PsdImageExportSession.PrepareForPrefabMigration(plan, _ => source, options, null));
+            foreach (var scope in new[] { Array.Empty<int>(), new[] { 1, 1 }, new[] { 1, 999 } })
+                Assert.Throws<InvalidOperationException>(() =>
+                    PsdImageExportSession.PrepareForPrefabMigration(plan, _ => source, options, scope));
+            Assert.That(Directory.Exists(options.ImageRoot), Is.False);
+        }
+
+        [Test]
+        public void PrefabMigrationDecodesUnselectedReuseSourceWithoutExportingItOrPromotingPng()
+        {
+            var source = Source("migration_dependency");
+            var options = Options();
+            var plan = Plan(source, "Image1", "Image2");
+            options.NodeSettings = Names(new PsdImageNodeSettings("ui_icon_star"));
+            string path;
+            using (var initial = PsdImageExportSession.Prepare(plan, _ => source, options, new[] { 1 }))
+            {
+                path = initial.Assets[1].AssetPath;
+                initial.Complete();
+            }
+            byte[] png = File.ReadAllBytes(path), meta = File.ReadAllBytes(path + ".meta");
+            options.NodeSettings = ConfirmedNames();
+            options.PromoteManagedResources = true;
+            options.Deduplicate = true;
+            var decoded = new List<string>();
+            using (var migration = PsdImageExportSession.PrepareForPrefabMigration(plan,
+                id => { decoded.Add(id); return source; }, options, new[] { 2 }))
+            {
+                Assert.That(decoded, Does.Contain("1").And.Contain("2"));
+                Assert.That(migration.Assets.Keys, Is.EquivalentTo(new[] { 2 }));
+                Assert.That(migration.Assets[2].AssetPath, Is.EqualTo(path));
+                migration.Complete();
+            }
+            Assert.That(File.ReadAllBytes(path), Is.EqualTo(png));
+            Assert.That(File.ReadAllBytes(path + ".meta"), Is.EqualTo(meta));
+            Assert.That(PsdImageLibrary.FindRegisteredSprite(options, plan.AssetGuid, 2),
+                Is.EqualTo(AssetDatabase.LoadAssetAtPath<Sprite>(path)));
+        }
+
+        [Test]
         public void RootDirectoryRenameMovesOnlySelectedIndependentSpriteAndKeepsPrefabReference()
         {
             var source = Source("source");

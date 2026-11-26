@@ -46,7 +46,7 @@ namespace PsdUiWorkbench.Infrastructure
         }
 
         internal static IReadOnlyList<Suggestion> Find(PsdPrefabSyncVersion version, PrefabSyncReadResult read,
-            PsdDocumentSnapshot effective, PsdPrefabPlan plan)
+            PsdDocumentSnapshot effective, PsdPrefabPlan plan, PsdImageExportOptions managedImageOptions = null)
         {
             if (version == null || effective == null || read == null || plan == null ||
                 !string.Equals(version.PrefabGuid, read.Snapshot.Guid, StringComparison.OrdinalIgnoreCase))
@@ -156,6 +156,8 @@ namespace PsdUiWorkbench.Infrastructure
                 else
                 {
                     var expected = ExpectedSprite(effective.Find(background));
+                    var managedPng = settingsValid ? Identity(PsdImageLibrary.FindRegisteredSprite(
+                        managedImageOptions ?? PsdImageExportSettings.instance.CaptureGlobal(), effective.AssetGuid, background)) : default;
                     long linkedFile = snapshot.FileId(linkedImage == null ? null : linkedImage.transform);
                     if (linkedFile != 0 && byFile.ContainsKey(linkedFile))
                         reason = "按钮引用的背景已被其他图层配对。";
@@ -166,10 +168,12 @@ namespace PsdUiWorkbench.Infrastructure
                             long file = snapshot.FileId(child);
                             if (file == 0 || byFile.ContainsKey(file) || !IsImageLeaf(child)) continue;
                             var sprite = child.GetComponent<Image>().sprite;
-                            if (sprite == null || expected.File != 0 && Identity(sprite) != expected) continue;
+                            if (sprite == null) continue;
+                            var identity = Identity(sprite);
+                            if ((expected.File != 0 || managedPng.File != 0) && identity != expected && identity != managedPng) continue;
                             choices.Add(file, PathOf(child));
                         }
-                        if (expected.File != 0 && choices.ContainsKey(linkedFile)) recommended = linkedFile;
+                        if ((expected.File != 0 || managedPng.File != 0) && choices.ContainsKey(linkedFile)) recommended = linkedFile;
                         else if (choices.Count == 0) reason = "没有未占用且可核实的背景 Image，保留原差异。";
                         else reason = "不能自动确定背景对应关系，请在右树明确选择。";
                     }

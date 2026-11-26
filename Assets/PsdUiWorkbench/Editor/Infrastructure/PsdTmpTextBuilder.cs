@@ -13,6 +13,9 @@ namespace PsdUiWorkbench.Infrastructure
         // 当前真实 PSD 对照得到的候选起点，不宣称是 Photoshop 伪粗体的通用参数。
         public const float CandidateBoldAdvance = 2.5f;
 
+        // 换行保留在 TMP 内容中，但不需要进入字体图集。
+        internal static string GlyphText(string text) => text.Replace("\n", "");
+
         public static IReadOnlyList<TextMeshProUGUI> Build(RectTransform root, PsdTextLayoutPlan plan,
             Func<PsdTextRunPlan, TMP_FontAsset> resolveFont, Func<PsdTextRunPlan, TMP_FontAsset, float, Material> resolveMaterial,
             bool matchSourceAdvance = false, bool useComponentFillRgb = false)
@@ -29,7 +32,7 @@ namespace PsdUiWorkbench.Infrastructure
                 {
                     var font = resolveFont(run);
                     if (font == null) throw new InvalidOperationException("没有可用的 TMP 字体。");
-                    if (!font.HasCharacters(run.Text, out uint[] missing, false, false))
+                    if (!font.HasCharacters(GlyphText(run.Text), out uint[] missing, false, false))
                         throw new InvalidOperationException("候选字库缺少本次导出所需字形：" + string.Join(",", missing.Select(c => c.ToString("X"))));
                     var go = new GameObject(run.IsPlaceholder ? "Placeholder" : "Text", typeof(RectTransform));
                     go.SetActive(false);
@@ -54,7 +57,8 @@ namespace PsdUiWorkbench.Infrastructure
                     var characters = text.textInfo.characterInfo.Take(text.textInfo.characterCount).ToArray();
                     var visible = characters.Where(c => c.isVisible).ToArray();
                     float scale = (visible.Length > 0 ? visible[0] : characters[0]).scale;
-                    if (scale <= 0 || characters.Any(c => c.fontAsset != font) || visible.Any(c => Mathf.Abs(c.scale - scale) > 0.00001f))
+                    if (scale <= 0 || characters.Any(c => c.character != '\n' && c.fontAsset != font) ||
+                        visible.Any(c => Mathf.Abs(c.scale - scale) > 0.00001f))
                         throw new InvalidOperationException("候选段存在回退字体或不同字形缩放，不能共用同一描边材质。");
                     text.fontSharedMaterial = resolveMaterial(run, font, scale);
                     if (text.fontSharedMaterial == null) throw new InvalidOperationException("文字材质无法解析。");
@@ -111,6 +115,17 @@ namespace PsdUiWorkbench.Infrastructure
                 result.alignment = plan.Alignment == PsdTextAlignment.Center
                     ? TextAlignmentOptions.Baseline : TextAlignmentOptions.BaselineLeft;
                 result.ForceMeshUpdate(true, true);
+                if (plan.BaselineStep is float step && result.textInfo.lineCount > 1)
+                {
+                    // TMP 行距以百分之一 em 表示。先测默认基线间距，再叠加 PSD 的差值。
+                    var lines = result.textInfo.lineInfo;
+                    float currentStep = lines[0].baseline - lines[1].baseline;
+                    float em = result.fontSize * 0.01f * (result.isOrthographic ? 1 : 0.1f);
+                    if (!float.IsFinite(currentStep) || currentStep <= 0 || em <= 0)
+                        throw new InvalidOperationException("无法测量多行文字的基线间距。");
+                    result.lineSpacing += (step - currentStep) / em;
+                    result.ForceMeshUpdate(true, true);
+                }
                 var origin = result.textInfo.characterInfo[0];
                 result.rectTransform.anchoredPosition = new Vector2(
                     plan.Alignment == PsdTextAlignment.Center ? plan.BaselineX : plan.BaselineX - origin.origin,
@@ -134,7 +149,7 @@ namespace PsdUiWorkbench.Infrastructure
         {
             if (layer.childCount != 1 || child.transform.parent != layer || child.rectTransform.sizeDelta != layer.sizeDelta ||
                 child.margin != Vector4.zero || child.font.atlasPopulationMode != AtlasPopulationMode.Static ||
-                child.textInfo.lineCount != 1 || child.textInfo.characterCount == 0 ||
+                child.textInfo.lineCount == 0 || child.textInfo.characterCount == 0 ||
                 (child.alignment != TextAlignmentOptions.BaselineLeft && child.alignment != TextAlignmentOptions.Baseline))
                 return null;
 
@@ -158,7 +173,8 @@ namespace PsdUiWorkbench.Infrastructure
                 // 可用上下同值边距移动基线（Baseline 模式本身不读取上下边距）。
                 direct.margin = new Vector4(x, y, -x, y);
                 direct.ForceMeshUpdate(true, true);
-                if (direct.textInfo.lineCount != 1 || direct.textInfo.characterCount != child.textInfo.characterCount) return null;
+                if (direct.textInfo.lineCount != child.textInfo.lineCount ||
+                    direct.textInfo.characterCount != child.textInfo.characterCount) return null;
                 const float epsilon = 0.001f;
                 for (int i = 0; i < direct.textInfo.characterCount; i++)
                 {

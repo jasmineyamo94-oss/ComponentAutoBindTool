@@ -59,14 +59,24 @@ namespace PsdUiWorkbench.Infrastructure
             => ExportCore(plan, textSources, fonts, defaultFont, assetPath, resolveSprite, renderingMode,
                 rejectedLayers, imageOptions, isCurrent, cancel, assets, requireExactPath);
 
+        // 正式入口只装配已通过源字形检查的同一份排版计划，避免替换标点后重新解析原文。
+        internal static PsdTmpPrefabExportResult ExportPrepared(PsdPrefabPlan plan,
+            IReadOnlyDictionary<int, PsdTextLayoutPlan> preparedPlans, IReadOnlyDictionary<string, TMP_FontAsset> fonts,
+            string assetPath, Func<string, Sprite> resolveSprite, PsdTmpRenderingMode renderingMode,
+            IReadOnlyDictionary<int, string> rejectedLayers, PsdImageExportOptions imageOptions,
+            Func<bool> isCurrent, Func<string, float, bool> cancel, PsdGeneratedTextAssets assets, bool requireExactPath)
+            => ExportCore(plan, null, fonts, null, assetPath, resolveSprite, renderingMode, rejectedLayers,
+                imageOptions, isCurrent, cancel, assets, requireExactPath, preparedPlans);
+
         private static PsdTmpPrefabExportResult ExportCore(PsdPrefabPlan plan,
             IReadOnlyDictionary<int, PsdTextSource> textSources, IReadOnlyDictionary<string, TMP_FontAsset> fonts,
             TMP_FontAsset defaultFont, string assetPath, Func<string, Sprite> resolveSprite,
             PsdTmpRenderingMode renderingMode, IReadOnlyDictionary<int, string> rejectedLayers,
             PsdImageExportOptions imageOptions, Func<bool> isCurrent, Func<string, float, bool> cancel,
-            PsdGeneratedTextAssets assets, bool requireExactPath)
+            PsdGeneratedTextAssets assets, bool requireExactPath,
+            IReadOnlyDictionary<int, PsdTextLayoutPlan> preparedPlans = null)
         {
-            if (plan == null || textSources == null || fonts == null) throw new ArgumentNullException();
+            if (plan == null || (textSources == null && preparedPlans == null) || fonts == null) throw new ArgumentNullException();
             if (!Enum.IsDefined(typeof(PsdTmpRenderingMode), renderingMode)) throw new ArgumentOutOfRangeException(nameof(renderingMode));
             if (fonts.Values.Any(f => f == null || !EditorUtility.IsPersistent(f)))
                 throw new InvalidOperationException("保存 Prefab 前必须提供持久化的 TMP 字库。");
@@ -84,19 +94,25 @@ namespace PsdUiWorkbench.Infrastructure
                 .ToDictionary(pair => pair.Key, pair => pair.Value) ?? new Dictionary<int, string>();
             var textPlans = new Dictionary<int, PsdTextLayoutPlan>();
             var prefixRules = PsdComponentPrefixRules.GetPrefixes();
-            foreach (var node in plan.Nodes.Where(n => n.IsImage && textSources.ContainsKey(n.Id) && !skipped.ContainsKey(n.Id)))
+            foreach (var node in plan.Nodes.Where(n => n.IsImage && !skipped.ContainsKey(n.Id) &&
+                (preparedPlans?.ContainsKey(n.Id) ?? textSources.ContainsKey(n.Id))))
             {
-                var source = textSources[node.Id];
-                if (source.LayerId != node.Id) throw new InvalidOperationException("文本源图层 ID 与导出节点不一致。");
-                if (!PsdTextLayoutPlanner.TryBuild(source, node.Bounds, available, out var textPlan, out string reason))
+                PsdTextLayoutPlan textPlan;
+                if (preparedPlans != null) textPlan = preparedPlans[node.Id];
+                else
                 {
-                    skipped[node.Id] = reason;
-                    continue;
+                    var source = textSources[node.Id];
+                    if (source.LayerId != node.Id) throw new InvalidOperationException("文本源图层 ID 与导出节点不一致。");
+                    if (!PsdTextLayoutPlanner.TryBuild(source, node.Bounds, available, out textPlan, out string reason))
+                    {
+                        skipped[node.Id] = reason;
+                        continue;
+                    }
                 }
                 var run = textPlan.Runs[0];
-                if (!fonts[run.Style.FontKey].HasCharacters(run.Text, out uint[] missing, false, false))
+                if (!fonts[run.Style.FontKey].HasCharacters(PsdTmpTextBuilder.GlyphText(run.Text), out uint[] missing, false, false))
                 {
-                    skipped[node.Id] = "选定字库缺字：" + string.Join(",", missing.Select(c => c.ToString("X")));
+                    skipped[node.Id] = "选定字库缺字：" + string.Join("、", missing.Distinct().Select(c => "U+" + c.ToString("X4")));
                     continue;
                 }
                 textPlans.Add(node.Id, textPlan);

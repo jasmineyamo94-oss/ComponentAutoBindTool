@@ -454,9 +454,8 @@ namespace PsdUiWorkbench.Infrastructure
                     throw new InvalidOperationException("包含重复、未配对或不允许应用的字段。");
                 if (!fresh.InContent(entry.FileId))
                     throw new InvalidOperationException("目标不在已登记的画布内容范围内，未写入 Prefab。");
-                if (difference.Field != PsdSyncField.Name && difference.Field != PsdSyncField.Visibility &&
-                    difference.Field != PsdSyncField.Position)
-                    throw new InvalidOperationException("首批审核不修改存在性、父级或顺序。");
+                if (difference.Field != PsdSyncField.Name && difference.Field != PsdSyncField.Position)
+                    throw new InvalidOperationException("字段应用只支持名称和位置；Prefab 激活状态由 Prefab 自己维护。");
                 var source = difference.ApplyValues;
                 if (source == null || (!SameField(source, entry.Psd, difference.Field) &&
                     !SameField(source, entry.Workbench, difference.Field)))
@@ -465,9 +464,9 @@ namespace PsdUiWorkbench.Infrastructure
                     Semantic(difference.Proposed) != Semantic(source.Name)))
                     throw new InvalidOperationException("完整 Prefab 名与明确采用的源语义不一致。");
                 var targetTransform = fresh.Find(entry.FileId);
-                if ((difference.Field == PsdSyncField.Visibility || difference.Field == PsdSyncField.Position) &&
+                if (difference.Field == PsdSyncField.Position &&
                     targetTransform != null && targetTransform.childCount > 0 && targetTransform.GetComponent<UnityEngine.UI.Image>() != null)
-                    throw new InvalidOperationException("图片父节点的显隐或位置会影响子节点，不能逐字段写入。");
+                    throw new InvalidOperationException("图片父节点的位置会影响子节点，不能逐字段写入。");
                 if (difference.Field == PsdSyncField.Position && (!source.HasPosition ||
                     !PsdPrefabSyncSnapshotReader.Finite(source.X) || !PsdPrefabSyncSnapshotReader.Finite(source.Y) ||
                     source.ParentId != entry.Prefab.ParentId || !read.PositionFramesMatch(entry, fresh)))
@@ -475,24 +474,16 @@ namespace PsdUiWorkbench.Infrastructure
                 changes.Add(new Change
                 {
                     FileId = entry.FileId, Field = difference.Field, Name = difference.Proposed,
-                    Visible = source.Visible, X = source.X, Y = source.Y
+                    X = source.X, Y = source.Y
                 });
             }
 
-            GameObject contents = null;
-            bool attemptedSave = false;
-            byte[] written = null;
-            try
+            SaveVerifiedPrefab(before, fresh, isCurrent, (root, initial) =>
             {
-                var initial = SerializedState(fresh.Root);
-                contents = PrefabUtility.LoadPrefabContents(prefabPath);
-                // 通过刚刚读取的持久对象 fileID -> 严格兄弟索引路径投影，绝不按名称 Find。
-                if (!SameState(initial, SerializedState(contents.transform)))
-                    throw new InvalidOperationException("加载 Prefab 时改变了序列化状态（例如编辑器生命周期回调），未保存任何字段。");
                 var allowed = new Dictionary<string, HashSet<PsdSyncField>>();
                 foreach (var change in changes)
                 {
-                    Transform target = PrefabSyncAssetSnapshot.Project(contents.transform, before.Paths[change.FileId]);
+                    Transform target = PrefabSyncAssetSnapshot.Project(root, before.Paths[change.FileId]);
                     if (target == null) throw new InvalidOperationException("Prefab 层级投影失效。");
                     string path = string.Concat(before.Paths[change.FileId].Select(i => "/" + i));
                     string objectKey = path + ":go";
@@ -506,7 +497,6 @@ namespace PsdUiWorkbench.Infrastructure
                         allowed.Add(objectKey, fields = new HashSet<PsdSyncField>());
                     fields.Add(change.Field);
                     if (change.Field == PsdSyncField.Name) target.name = change.Name;
-                    else if (change.Field == PsdSyncField.Visibility) target.gameObject.SetActive(change.Visible);
                     else
                     {
                         if (!PsdPrefabSyncSnapshotReader.CanPosition(target))
@@ -514,7 +504,7 @@ namespace PsdUiWorkbench.Infrastructure
                         ((RectTransform)target).anchoredPosition = new Vector2(change.X, change.Y);
                     }
                 }
-                var expected = SerializedState(contents.transform);
+                var expected = SerializedState(root);
                 if (initial.Count != expected.Count) throw new InvalidOperationException("应用意外修改了 Prefab 结构。");
                 foreach (var pair in initial)
                 {
@@ -524,6 +514,132 @@ namespace PsdUiWorkbench.Infrastructure
                     if (MaskSelected(pair.Value, fields) != MaskSelected(value, fields))
                         throw new InvalidOperationException("应用触发了未选中的序列化属性变化，已拒绝保存。");
                 }
+                return expected;
+            }, verified =>
+            {
+                // 同时核实已选字段，不能把完整序列化比对当作可应用性的替代品。
+                foreach (var change in changes)
+                {
+                    var target = verified.Find(change.FileId);
+                    if (target == null || (change.Field == PsdSyncField.Name && target.name != change.Name) ||
+                        (change.Field == PsdSyncField.Position && (!PsdPrefabSyncSnapshotReader.CanPosition(target) ||
+                        ((RectTransform)target).anchoredPosition != new Vector2(change.X, change.Y))))
+                        throw new InvalidOperationException("已选字段未通过保存后校验。");
+                }
+                verified.EnsureUnchanged();
+                CheckCurrent(isCurrent); // 调用者此时仅冻结 PSD、工作台、配置；Prefab 由本事务冻结。
+                afterVerified(); // 基线持久化失败必须抛错，Prefab 随之恢复原字节。
+            });
+        }
+
+        internal readonly struct SpriteReferenceChange
+        {
+            internal readonly long NodeId, ImageId;
+            internal readonly Sprite Original, Replacement;
+
+            internal SpriteReferenceChange(long nodeId, long imageId, Sprite original, Sprite replacement)
+            {
+                NodeId = nodeId; ImageId = imageId; Original = original; Replacement = replacement;
+            }
+        }
+
+        internal static void CheckSpriteWriteTarget(PrefabSyncAssetSnapshot snapshot)
+        {
+            CheckStage(snapshot.Path);
+            snapshot.EnsureUnchanged();
+            if (PrefabUtility.GetPrefabAssetType(snapshot.Root.gameObject) != PrefabAssetType.Regular ||
+                !AssetDatabase.IsOpenForEdit(snapshot.Path) || (File.GetAttributes(snapshot.Path) & FileAttributes.ReadOnly) != 0)
+                throw new InvalidOperationException("主 Prefab 必须是可写的普通 Prefab，不支持变体、模型或锁定资产。");
+        }
+
+        internal static UnityEngine.UI.Image DirectImage(Transform node)
+        {
+            if (node == null || PrefabUtility.IsPartOfPrefabInstance(node.gameObject)) return null;
+            var images = node.GetComponents<UnityEngine.UI.Image>();
+            return images.Length == 1 && images[0].GetType() == typeof(UnityEngine.UI.Image) ? images[0] : null;
+        }
+
+        internal static void ApplySpriteReferences(PrefabSyncAssetSnapshot before, IReadOnlyList<SpriteReferenceChange> changes,
+            Func<bool> isCurrent)
+        {
+            if (changes.Count == 0) return;
+            CheckCurrent(isCurrent);
+            CheckSpriteWriteTarget(before);
+            var fresh = PrefabSyncAssetSnapshot.Capture(before.Path);
+            fresh.ContentFileId = before.ContentFileId;
+            fresh.LegacyContentFileId = before.LegacyContentFileId;
+            EnsureIdentity(before, fresh);
+            var selected = new HashSet<long>();
+            foreach (var item in changes)
+            {
+                var image = DirectImage(fresh.Find(item.NodeId));
+                if (!selected.Add(item.NodeId) || !fresh.InContent(item.NodeId) || image == null ||
+                    !AssetDatabase.TryGetGUIDAndLocalFileIdentifier(image, out string owner, out long id) ||
+                    owner != fresh.Guid || id != item.ImageId || image.sprite != item.Original ||
+                    item.Original == null || item.Replacement == null || item.Replacement == item.Original ||
+                    !EditorUtility.IsPersistent(item.Replacement) ||
+                    !AssetDatabase.GetAssetPath(item.Replacement).EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("图片配对、Sprite 或组件身份已变化，未切换主 Prefab。");
+            }
+            SaveVerifiedPrefab(before, fresh, isCurrent, (root, initial) =>
+            {
+                var allowed = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var item in changes)
+                {
+                    var path = before.Paths[item.NodeId];
+                    var node = PrefabSyncAssetSnapshot.Project(root, path);
+                    var image = DirectImage(node);
+                    if (image == null || image.sprite != item.Original)
+                        throw new InvalidOperationException("加载 Prefab 后已有图片引用变化。");
+                    int component = Array.IndexOf(node.GetComponents<Component>(), image);
+                    allowed.Add(string.Concat(path.Select(i => "/" + i)) + ":component:" + component + ":" + image.GetType().AssemblyQualifiedName);
+                    using var serialized = new SerializedObject(image);
+                    using var property = serialized.FindProperty("m_Sprite");
+                    if (property == null || property.propertyType != SerializedPropertyType.ObjectReference)
+                        throw new InvalidOperationException("当前 Unity 无法验证 Image Sprite 序列化字段。");
+                    property.objectReferenceValue = item.Replacement;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                    if (image.sprite != item.Replacement)
+                        throw new InvalidOperationException("目标 Image 未接受新的 Sprite。");
+                }
+                var expected = SerializedState(root);
+                if (initial.Count != expected.Count || initial.Any(pair =>
+                    !expected.TryGetValue(pair.Key, out var value) || (allowed.Contains(pair.Key)
+                        ? WithoutSprite(pair.Value) != WithoutSprite(value) : pair.Value != value)))
+                    throw new InvalidOperationException("切换图片触发其他序列化变化，已拒绝保存。");
+                return expected;
+            }, verified =>
+            {
+                foreach (var item in changes)
+                    if (DirectImage(verified.Find(item.NodeId))?.sprite != item.Replacement)
+                        throw new InvalidOperationException("保存重读未能核实新 Sprite 引用。");
+            });
+        }
+
+        private static string WithoutSprite(string json)
+        {
+            using var reader = new JsonTextReader(new StringReader(json)) { DateParseHandling = DateParseHandling.None };
+            var content = JObject.Load(reader);
+            if (content.Properties().Single().Value is not JObject image || !image.Remove("m_Sprite"))
+                throw new InvalidOperationException("带物理引用的审核快照缺少 Image.m_Sprite。");
+            return content.ToString(Formatting.None);
+        }
+
+        private static void SaveVerifiedPrefab(PrefabSyncAssetSnapshot before, PrefabSyncAssetSnapshot fresh, Func<bool> isCurrent,
+            Func<Transform, Dictionary<string, string>, Dictionary<string, string>> change,
+            Action<PrefabSyncAssetSnapshot> verify)
+        {
+            string prefabPath = before.Path;
+            GameObject contents = null;
+            bool attemptedSave = false;
+            byte[] written = null;
+            try
+            {
+                var initial = SerializedState(fresh.Root);
+                contents = PrefabUtility.LoadPrefabContents(prefabPath);
+                if (!SameState(initial, SerializedState(contents.transform)))
+                    throw new InvalidOperationException("加载 Prefab 时改变了序列化状态（例如编辑器生命周期回调），未保存任何字段。");
+                var expected = change(contents.transform, initial);
                 CheckStage(prefabPath);
                 CheckCurrent(isCurrent);
                 before.EnsureUnchanged();
@@ -539,19 +655,9 @@ namespace PsdUiWorkbench.Infrastructure
                 EnsureIdentity(before, verified);
                 if (!SameState(expected, SerializedState(verified.Root)))
                     throw new InvalidOperationException("保存重读与预期不一致，包含未选中属性或对象引用变化。");
-                // 同时核实已选字段，不能把完整序列化比对当作可应用性的替代品。
-                foreach (var change in changes)
-                {
-                    var target = verified.Find(change.FileId);
-                    if (target == null || (change.Field == PsdSyncField.Name && target.name != change.Name) ||
-                        (change.Field == PsdSyncField.Visibility && target.gameObject.activeSelf != change.Visible) ||
-                        (change.Field == PsdSyncField.Position && (!PsdPrefabSyncSnapshotReader.CanPosition(target) ||
-                        ((RectTransform)target).anchoredPosition != new Vector2(change.X, change.Y))))
-                        throw new InvalidOperationException("已选字段未通过保存后校验。");
-                }
                 verified.EnsureUnchanged();
-                CheckCurrent(isCurrent); // 调用者此时仅冻结 PSD、工作台、配置；Prefab 由本事务冻结。
-                afterVerified(); // 基线持久化失败必须抛错，Prefab 随之恢复原字节。
+                CheckCurrent(isCurrent);
+                verify(verified);
             }
             catch (Exception failure)
             {
@@ -564,12 +670,18 @@ namespace PsdUiWorkbench.Infrastructure
                 {
                     try
                     {
-                        if (written != null && (!File.Exists(prefabPath) || !written.SequenceEqual(File.ReadAllBytes(prefabPath))))
-                            throw new IOException("保存后 Prefab 被外部修改，不能覆盖他人写入；需要人工恢复。");
+                        if (!File.Exists(prefabPath))
+                            throw new IOException("保存后找不到 Prefab，不能确认文件所有权。");
+                        var onDisk = File.ReadAllBytes(prefabPath);
+                        if (!before.Bytes.SequenceEqual(onDisk) && (written == null || !written.SequenceEqual(onDisk)))
+                            throw new IOException("无法确认 Prefab 写入所有权，不能覆盖当前文件；需要人工恢复。");
                         if (!File.Exists(prefabPath + ".meta") || !before.Meta.SequenceEqual(File.ReadAllBytes(prefabPath + ".meta")))
                             throw new IOException("Prefab meta 被外部修改，停止自动回滚。");
-                        File.WriteAllBytes(prefabPath, before.Bytes);
-                        AssetDatabase.ImportAsset(prefabPath, ImportAssetOptions.ForceUpdate);
+                        if (!before.Bytes.SequenceEqual(onDisk))
+                        {
+                            File.WriteAllBytes(prefabPath, before.Bytes);
+                            AssetDatabase.ImportAsset(prefabPath, ImportAssetOptions.ForceUpdate);
+                        }
                         before.EnsureUnchanged();
                     }
                     catch (Exception rollback)
@@ -594,7 +706,6 @@ namespace PsdUiWorkbench.Infrastructure
             internal long FileId;
             internal PsdSyncField Field;
             internal string Name;
-            internal bool Visible;
             internal float X, Y;
         }
 
@@ -602,7 +713,6 @@ namespace PsdUiWorkbench.Infrastructure
         {
             if (a == null || b == null) return false;
             if (field == PsdSyncField.Name) return a.Name == b.Name;
-            if (field == PsdSyncField.Visibility) return a.Visible == b.Visible;
             return a.HasPosition && b.HasPosition && a.X == b.X && a.Y == b.Y && a.ParentId == b.ParentId;
         }
 
@@ -657,8 +767,6 @@ namespace PsdUiWorkbench.Infrastructure
             if (fields == null) return json;
             if (fields.Contains(PsdSyncField.Name))
                 json = Regex.Replace(json, "\"m_Name\"\\s*:\\s*\"(?:\\\\.|[^\"\\\\])*\"", "\"m_Name\":\"<selected>\"");
-            if (fields.Contains(PsdSyncField.Visibility))
-                json = Regex.Replace(json, "\"m_IsActive\"\\s*:\\s*(?:true|false|[01])", "\"m_IsActive\":\"<selected>\"");
             if (fields.Contains(PsdSyncField.Position))
             {
                 foreach (string property in new[] { "m_AnchoredPosition", "m_LocalPosition" })

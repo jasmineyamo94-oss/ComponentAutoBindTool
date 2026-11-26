@@ -81,6 +81,23 @@ namespace PsdUiWorkbench.Tests
         }
 
         [Test]
+        public void KerningOnlyDifferenceKeepsEditableTitleAndSourceMetrics()
+        {
+            PsdTextStyle Style(bool kerning) => new PsdTextStyle("TOXIA", 46, true, 100,
+                PsdTextColor.White, 3, PsdTextColor.White, useKerning: kerning);
+            var source = new PsdTextSource(17, "Prompt", 30, 50, PsdTextAlignment.Center,
+                new[] { new PsdTextSourceSpan(0, 1, Style(false)), new PsdTextSourceSpan(1, 5, Style(true)) }, 135);
+            var plan = PsdTextLayoutPlanner.Build(source, new PixelRect(0, 0, 160, 60),
+                new HashSet<string> { "TOXIA" });
+
+            Assert.That(plan.Runs.Single().Text, Is.EqualTo("Prompt"));
+            Assert.That(plan.Runs.Single().Style.UseKerning, Is.True);
+            Assert.That(plan.Runs.Single().Style.Tracking, Is.EqualTo(100));
+            Assert.That(plan.ReferenceWidth, Is.EqualTo(135));
+            Assert.That(source.Spans[0].Style.UseKerning, Is.False);
+        }
+
+        [Test]
         public void ExportUsesOneEditableTextAndRemovesRejectedTextImages()
         {
             string folder = "Assets/PsdUiWorkbench/Tests/SingleText_" + System.Guid.NewGuid().ToString("N");

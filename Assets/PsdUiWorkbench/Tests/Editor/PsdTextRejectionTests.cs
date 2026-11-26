@@ -215,8 +215,34 @@ namespace PsdUiWorkbench.Tests
             }
         }
 
+        [Test]
+        public void VersionFiveKeepsSupportedSingleLineAndReportsOlderRejectedLayers()
+        {
+            var style = new PsdTextStyle("TOXIA", 24, false, 0, PsdTextColor.White, 0, PsdTextColor.White);
+            var source = new PsdTextSource(SupportedLayer, "Title", 20, 40, PsdTextAlignment.Left,
+                new[] { new PsdTextSourceSpan(0, 5, style) });
+            var original = new PsdTextMetadataResult(PsdMetadataStatus.Partial, "旧版文本缓存",
+                new Dictionary<int, PsdTextSource> { [SupportedLayer] = source },
+                new Dictionary<int, string> { [RejectedLayer] = "目前仅支持单行文本。" });
+            var cache = ScriptableObject.CreateInstance<PsdTextMetadataAsset>();
+            try
+            {
+                Initialize(cache, original);
+                using var serialized = new SerializedObject(cache);
+                serialized.FindProperty("_version").intValue = 5;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                var restored = cache.Read();
+                Assert.That(restored.Status, Is.EqualTo(PsdMetadataStatus.Partial));
+                Assert.That(restored.Sources[SupportedLayer].Text, Is.EqualTo(original.Sources[SupportedLayer].Text));
+                Assert.That(restored.Sources[SupportedLayer].BaselineStep, Is.Null);
+                Assert.That(restored.RejectedLayers[RejectedLayer], Is.EqualTo(original.RejectedLayers[RejectedLayer]));
+                Assert.That(restored.Diagnostic, Does.Contain("重新导入"));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(cache); }
+        }
+
         [TestCase(3)]
-        [TestCase(6)]
+        [TestCase(PsdTextMetadataAsset.CurrentVersion + 1)]
         public void IncompatibleCacheRequiresReimportInsteadOfReturningStaleTextOrRejections(int version)
         {
             using var stream = new MemoryStream(Fixture(false));
@@ -247,6 +273,11 @@ namespace PsdUiWorkbench.Tests
             try
             {
                 Initialize(cache, new PsdTextMetadataReader().Read(stream));
+                using (var serialized = new SerializedObject(cache))
+                {
+                    serialized.FindProperty("_version").intValue = 5;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
                 EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(cache), restored);
                 var result = restored.Read();
 

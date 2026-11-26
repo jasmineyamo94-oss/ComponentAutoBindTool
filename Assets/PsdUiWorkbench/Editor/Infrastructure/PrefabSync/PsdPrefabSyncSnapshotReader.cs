@@ -85,16 +85,8 @@ namespace PsdUiWorkbench.Infrastructure
                     read.ByLayer.TryGetValue(rule.HostLayerId, out var row) && row.FileId == rule.HostFileId &&
                     read.Snapshot.Find(row.FileId) is Transform host && host.GetComponent<UnityEngine.UI.Image>() == null)
                     .Select(rule => rule.HostLayerId).ToHashSet();
-                differences = differences.Where(diff =>
-                {
+                foreach (var diff in differences)
                     if (repurposed.Contains(diff.LayerId)) diff.CanApply = false;
-                    // 新确认的按钮组只推进结构基线。三列显隐已验证一致时，不生成无意义的「无基线」项。
-                    return !(diff.Field == PsdSyncField.Visibility && diff.Status == PsdSyncStatus.Unbased &&
-                        read.ByLayer.TryGetValue(diff.LayerId, out var group) && effective?.Find(diff.LayerId)?.IsGroup == true &&
-                        group.Workbench != null && group.Psd != null && group.Prefab != null &&
-                        group.Psd.Visible == group.Prefab.Visible && group.Workbench.Visible == group.Prefab.Visible &&
-                        PsdPrefabButtonGroupRemap.IsButtonContainer(read.Snapshot.Find(group.FileId), out _));
-                }).ToArray();
                 if (read.Snapshot.ContentFileId != 0)
                 {
                     differences = ReviewContentPositions(read, differences, baseline);
@@ -139,7 +131,6 @@ namespace PsdUiWorkbench.Infrastructure
                 {
                     PsdSyncField.Presence => false,
                     PsdSyncField.Name => group.Workbench.Name != group.Prefab.Name,
-                    PsdSyncField.Visibility => group.Workbench.Visible != group.Prefab.Visible,
                     PsdSyncField.Position => false, // 设计分组矩形由子图层推导，不沿用 Prefab 容器的矩形。
                     PsdSyncField.Parent => group.Workbench.ParentId != group.Prefab.ParentId,
                     PsdSyncField.Order => group.Workbench.Order != group.Prefab.Order,
@@ -275,7 +266,7 @@ namespace PsdUiWorkbench.Infrastructure
                 if (rule == null || rule.ChildLayerIds == null || rule.ChildLayerIds.Length == 0 ||
                     rule.ChildFileIds == null || rule.ChildFileIds.Length != rule.ChildLayerIds.Length ||
                     !read.ByLayer.TryGetValue(rule.GroupLayerId, out var group) || group.FileId != 0 ||
-                    group.Psd?.Visible != true || group.Workbench?.Visible != true ||
+                    group.Psd == null || group.Workbench == null ||
                     effective.Find(rule.GroupLayerId) is not { IsGroup: true, Flatten: false } ||
                     !read.ByLayer.TryGetValue(rule.HostLayerId, out var host) || host.FileId != rule.HostFileId ||
                     host.Prefab == null || host.Workbench == null || group.Workbench.ParentId != host.Prefab.ParentId)
@@ -333,7 +324,6 @@ namespace PsdUiWorkbench.Infrastructure
                     return !outerOrders.Contains(group.GroupLayerId);
                 if (diff.Status == PsdSyncStatus.Unmapped) return true;
                 bool isHost = hosts.TryGetValue(diff.LayerId, out var host);
-                if (isHost && diff.Field == PsdSyncField.Visibility) diff.CanApply = false;
                 if (diff.Field == PsdSyncField.Parent && (isHost || children.Contains(diff.LayerId))) return false;
                 if (diff.Field == PsdSyncField.Order && (children.Contains(diff.LayerId) || outerOrders.Contains(diff.LayerId) ||
                     isHost && outerOrders.Contains(host.GroupLayerId))) return false;
@@ -744,12 +734,21 @@ namespace PsdUiWorkbench.Infrastructure
         }
 
         public static int? ResolveWorkbenchCanvasAlias(string prefabGuid, long contentId,
-            PsdWorkbenchStructureState structure, PsdDocumentSnapshot document)
+            PsdWorkbenchStructureState structure, PsdDocumentSnapshot document, string rebuiltAliasKey = null)
         {
             if (structure == null || document == null || string.IsNullOrEmpty(prefabGuid)) return null;
             var path = AssetDatabase.GUIDToAssetPath(prefabGuid);
-            if (string.IsNullOrEmpty(path) || structure.Groups.Count == 0) return null;
+            if (string.IsNullOrEmpty(path) || !File.Exists(path) || structure.Groups.Count == 0 ||
+                !string.Equals(AssetDatabase.AssetPathToGUID(path, AssetPathToGUIDOptions.OnlyExistingAssets),
+                    prefabGuid, StringComparison.OrdinalIgnoreCase)) return null;
             var snapshot = PrefabSyncAssetSnapshot.Capture(path);
+            if (!string.IsNullOrEmpty(rebuiltAliasKey))
+            {
+                if (contentId == 0 || PsdPrefabContentScope.Find(snapshot.Root, snapshot.Find(contentId)) == null) return null;
+                var projected = structure.Groups.Where(group => group != null && group.Key == rebuiltAliasKey &&
+                    IsCanvasAliasShape(document, group.Id)).Take(2).ToArray();
+                return projected.Length == 1 ? projected[0].Id : (int?)null;
+            }
             var candidates = structure.Groups.Where(group => group != null &&
                 string.Equals(group.PrefabGuid, prefabGuid, StringComparison.OrdinalIgnoreCase) &&
                 document.Find(group.Id) is { IsGroup: true, ParentId: null } &&
@@ -760,6 +759,23 @@ namespace PsdUiWorkbench.Infrastructure
                     PsdPrefabContentScope.Find(snapshot.Root, snapshot.Find(group.FileId)) != null).Take(2).ToArray();
             return candidates.Length == 1 ? candidates[0].Id : (int?)null;
         }
+
+        // 缺失主资产不读磁盘，也不按 Content 名称推断。使用正式登记的容器身份与工作台结构的唯一交集。
+        internal static PsdWorkbenchStructureGroup ResolveMissingCanvasAlias(PsdPrefabSyncVersion previous,
+            PsdWorkbenchStructureState structure, PsdDocumentSnapshot effective)
+        {
+            if (previous == null || previous.ContentFileId == 0 || structure == null || effective == null) return null;
+            var candidates = structure.Groups.Where(group => group != null && IsCanvasAliasShape(effective, group.Id) &&
+                (!string.IsNullOrEmpty(previous.CanvasAliasGroupKey)
+                    ? group.Key == previous.CanvasAliasGroupKey
+                    : group.FileId == previous.ContentFileId &&
+                      string.Equals(group.PrefabGuid, previous.PrefabGuid, StringComparison.OrdinalIgnoreCase)))
+                .Take(2).ToArray();
+            return candidates.Length == 1 ? candidates[0] : null;
+        }
+
+        private static bool IsCanvasAliasShape(PsdDocumentSnapshot document, int id)
+            => id < 0 && document.Find(id) is { IsGroup: true, ParentId: null, Flatten: false };
 
         private static bool IsCanonicalContent(Transform target, Transform root)
             => target != null && target.parent == root && target.name == "Content" && target is RectTransform rect &&
@@ -890,7 +906,7 @@ namespace PsdUiWorkbench.Infrastructure
                     (text.alignment == TMPro.TextAlignmentOptions.BaselineLeft || text.alignment == TMPro.TextAlignmentOptions.Baseline);
                 bool centered = CanPosition(target);
                 var rect = target as RectTransform;
-                bool textOffset = textOnly && centered && target.gameObject.activeSelf &&
+                bool textOffset = textOnly && centered &&
                     rect.sizeDelta == ((RectTransform)target.parent).sizeDelta;
                 bool content = IsCanonicalContent(target, snapshot.Root);
                 bool nested = PrefabUtility.IsPartOfPrefabInstance(target.gameObject);

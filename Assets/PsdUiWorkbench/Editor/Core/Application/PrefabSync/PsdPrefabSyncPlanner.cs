@@ -39,6 +39,7 @@ namespace PsdUiWorkbench.Core
         public int PsdPreferredFields;
     }
 
+    // Visibility 的编号保留给历史序列化数据，不再参与审核。
     public enum PsdSyncField { Presence, Name, Visibility, Position, Parent, Order }
     public enum PsdSyncStatus { SourceOnly, PrefabOnly, Conflict, Unbased, Unmapped, Consistent }
 
@@ -52,18 +53,22 @@ namespace PsdUiWorkbench.Core
         public string Proposed;
         public bool CanApply;
         public bool HasSourceConflict;
-        // 独立副本，显隐等补丁读取此值；完整 Unity 名称必须读取 Proposed。
+        // 独立副本，位置补丁等读取此值；完整 Unity 名称必须读取 Proposed。
         public PsdSyncValues ApplyValues;
     }
 
     /// <summary>
     /// 纯比较，不查找资产、不补配身份、不写入。PrefabOnly 默认不允许覆盖；双源各自改变且不等时禁止写入。
     /// 无基线采用当前 Workbench 作为候选（不是变化归因），调用方必须明确确认。
-    /// 名称、自身显隐以及同父级、已知基线的位置可写；结构只审核，不写入。
+    /// 名称及同父级、已知基线的位置可逐字段写入；显隐不参与审核。
     /// </summary>
     public static class PsdPrefabSyncPlanner
     {
         private const int AllFields = (1 << 6) - 1;
+        private static readonly PsdSyncField[] ReviewFields =
+        {
+            PsdSyncField.Presence, PsdSyncField.Name, PsdSyncField.Position, PsdSyncField.Parent, PsdSyncField.Order
+        };
 
         public static IReadOnlyList<PsdSyncDifference> Compare(IEnumerable<PsdSyncEntry> baseline,
             IEnumerable<PsdSyncEntry> current)
@@ -85,7 +90,7 @@ namespace PsdUiWorkbench.Core
                     (oldRows != null && oldRows.Count != 1) || (newRows != null && newRows.Count != 1) ||
                     (now != null && duplicateFiles.Contains(now.FileId)) ||
                     (before != null && before.FileId != 0 && now != null && before.FileId != now.FileId);
-                foreach (PsdSyncField field in Enum.GetValues(typeof(PsdSyncField)))
+                foreach (var field in ReviewFields)
                     result.Add(CompareField(id, before, now, field, unmapped));
             }
             return result.AsReadOnly();
@@ -99,6 +104,7 @@ namespace PsdUiWorkbench.Core
         {
             if (verified == null) throw new ArgumentNullException(nameof(verified));
             if (!Enum.IsDefined(typeof(PsdSyncField), field)) throw new ArgumentOutOfRangeException(nameof(field));
+            if (field == PsdSyncField.Visibility) throw new InvalidOperationException("显隐不参与审核，不推进该字段基线。");
             if (verified.FileId == 0 || (baseline != null &&
                 (baseline.LayerId != verified.LayerId || (baseline.FileId != 0 && baseline.FileId != verified.FileId))))
                 throw new InvalidOperationException("身份未关联或已改变，不能推进基线。");
@@ -200,7 +206,7 @@ namespace PsdUiWorkbench.Core
             else if (targetChanged) row.Status = PsdSyncStatus.PrefabOnly;
             else row.Status = PsdSyncStatus.Conflict;
             row.CanApply = AllPresent(now) && !equivalent &&
-                (field == PsdSyncField.Name || field == PsdSyncField.Visibility ||
+                (field == PsdSyncField.Name ||
                  (field == PsdSyncField.Position && based && SamePositionParent(before, now))) &&
                 row.Status != PsdSyncStatus.PrefabOnly &&
                 (field != PsdSyncField.Name || !string.IsNullOrEmpty(row.Proposed));
@@ -251,7 +257,6 @@ namespace PsdUiWorkbench.Core
             switch (field)
             {
                 case PsdSyncField.Name: return string.Equals(left.Name, right.Name, StringComparison.Ordinal);
-                case PsdSyncField.Visibility: return left.Visible == right.Visible;
                 case PsdSyncField.Position: return KnownPosition(left) && KnownPosition(right) && left.X == right.X && left.Y == right.Y;
                 case PsdSyncField.Parent: return left.ParentId == right.ParentId;
                 case PsdSyncField.Order: return left.Order == right.Order;
@@ -266,7 +271,6 @@ namespace PsdUiWorkbench.Core
             switch (field)
             {
                 case PsdSyncField.Name: return value.Name;
-                case PsdSyncField.Visibility: return value.Visible ? "true" : "false";
                 case PsdSyncField.Position: return KnownPosition(value)
                     ? value.X.ToString("R", CultureInfo.InvariantCulture) + ", " + value.Y.ToString("R", CultureInfo.InvariantCulture)
                     : "未知位置";
@@ -333,7 +337,6 @@ namespace PsdUiWorkbench.Core
             switch (field)
             {
                 case PsdSyncField.Name: result.Name = verified.Name; break;
-                case PsdSyncField.Visibility: result.Visible = verified.Visible; break;
                 case PsdSyncField.Position: result.HasPosition = verified.HasPosition; result.X = verified.X; result.Y = verified.Y; break;
                 case PsdSyncField.Parent: result.ParentId = verified.ParentId; break;
                 case PsdSyncField.Order: result.Order = verified.Order; break;

@@ -194,7 +194,7 @@ namespace PsdUiWorkbench.Presentation
             var ancestor = node != null ? _session.GetExportExcludedAncestor(node.Id) : null;
             badge.style.display = own || ancestor.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
             badge.EnableInClassList("layer-export-inherited", !own && ancestor.HasValue);
-            badge.tooltip = own ? "自身设为不导出；不影响工作台预览和激活状态。" : ancestor.HasValue ?
+            badge.tooltip = own ? "此节点不导出；不影响 Workbench 预览显示。" : ancestor.HasValue ?
                 "受上级分组排除：" + _session.GetNodeName(ancestor.Value) + "；保留自身导出设置。" : null;
         }
         private void BindAnnotationBadge(Label badge, PsdNode node)
@@ -567,13 +567,14 @@ namespace PsdUiWorkbench.Presentation
 
         private string Describe(int id)
         {
-            if (id == _documentRootId) return "工作台文档显示开关；保留所有子节点自己的勾选。";
+            if (id == _documentRootId) return "预览显示：只切换 Workbench 画布，保留子节点勾选，不影响 PSD 或 Prefab。";
             if (!_session.CanToggle(id))
             {
                 var merged = _session.GetMergedAncestor(id);
                 return merged.HasValue ? "已合并到组：" + _session.GetNodeName(merged.Value) + "；没有独立 Sprite。" : "未导入：没有可显示的独立 Sprite。";
             }
-            return _session.IsHiddenByAncestor(id) ? "受父级隐藏；仍可修改自身开关，父级开启后生效。" : "工作台独立显示开关；不修改官方导入设置。";
+            return _session.IsHiddenByAncestor(id) ? "预览显示：受父级隐藏；仍可修改自身勾选，父级显示后生效。" :
+                "预览显示：只切换 Workbench 中的显示，不影响导出、PSD 或 Prefab。";
         }
 
         // UI Toolkit 用 -1 表示无父级；Workbench 的图层仍保留原始 ID。

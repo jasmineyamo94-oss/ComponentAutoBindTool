@@ -5,8 +5,22 @@
 .interface-name-value { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; -unity-font-style: bold; }
 .export-result { align-self: center; margin-left: 4px; margin-right: 6px; }
 .export-result-hidden { display: none; }
+.workbench-audit-actions { flex-direction: row; align-items: center; flex-shrink: 0; }
+.workbench-diff-badge { align-self: center; margin: 0 4px; padding: 2px 7px; border-radius: 3px; -unity-font-style: bold; }
+.workbench-diff-badge.diff-pending { color: rgb(39, 26, 8); background-color: rgb(255, 200, 104); }
+.workbench-diff-badge.diff-conflict { color: rgb(47, 13, 12); background-color: rgb(255, 153, 142); }
+.workbench-audit-actions > Button.diff-pending { border-color: rgb(215, 143, 29); -unity-font-style: bold; }
+.workbench-audit-actions > Button.diff-conflict { border-color: rgb(225, 97, 90); -unity-font-style: bold; }
 .status { white-space: normal; padding: 6px; background-color: rgb(42, 48, 54); }
 .body { flex-grow: 1; flex-direction: row; }
+.workbench-workspace { flex-grow: 1; flex-basis: 0; min-height: 0; }
+.workbench-settings { flex-grow: 1; flex-basis: 0; min-height: 0; padding: 8px 12px; }
+.workbench-settings-page { flex-grow: 1; min-height: 0; }
+.workbench-settings-toolbar { flex-direction: row; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.workbench-settings-toolbar > DropdownField { flex-grow: 1; min-width: 240px; margin-right: 8px; }
+.workbench-settings-toolbar .unity-base-field__label { min-width: 72px; }
+.workbench-settings-title { font-size: 16px; -unity-font-style: bold; }
+.workbench-settings-note { white-space: normal; margin: 5px 0 8px; }
 .layer-tree-panel { width: 420px; min-width: 300px; max-width: 520px; flex-shrink: 0; }
 .ai-host { width: 380px; min-width: 360px; flex-shrink: 0; display: none; border-left-width: 1px; border-left-color: rgb(70, 70, 70); }
 .layer-name-cell { flex-direction: row; align-items: center; flex-grow: 1; flex-shrink: 1; min-width: 0; }

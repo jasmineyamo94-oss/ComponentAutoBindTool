@@ -22,6 +22,140 @@ namespace PsdUiWorkbench.Infrastructure
             internal byte[] Bytes, Meta;
         }
 
+        internal static bool IsLivePrefab(string guid, out string path)
+        {
+            path = string.IsNullOrEmpty(guid) ? null : AssetDatabase.GUIDToAssetPath(guid);
+            return !string.IsNullOrEmpty(path) && path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase) &&
+                File.Exists(path) && string.Equals(guid,
+                    AssetDatabase.AssetPathToGUID(path, AssetPathToGUIDOptions.OnlyExistingAssets), StringComparison.OrdinalIgnoreCase) &&
+                AssetDatabase.LoadAssetAtPath<GameObject>(path) != null;
+        }
+
+        // 将确认时的旧主身份与配置版本绑定；只有本次显式重建才能消费。
+        internal sealed class PrimaryRebuild
+        {
+            private readonly ConfigStamp _stamp;
+            private readonly PsdPrefabSyncVersion _previous;
+            internal string PsdGuid { get; }
+            internal string MissingGuid { get; }
+
+            private PrimaryRebuild(ConfigStamp stamp, string psdGuid, string missingGuid, PsdPrefabSyncVersion previous)
+            {
+                _stamp = stamp; PsdGuid = psdGuid; MissingGuid = missingGuid; _previous = previous;
+            }
+
+            internal static PrimaryRebuild Capture(string psdGuid, string missingGuid)
+            {
+                RequireGuid(missingGuid);
+                var config = Load(psdGuid);
+                try
+                {
+                    if (!string.Equals(config.PrimaryPrefabGuid, missingGuid, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("主关联已变化，未重新生成。");
+                    if (!Stamps.TryGetValue(config, out var stamp))
+                        throw new InvalidOperationException("无法核实主关联配置快照。");
+                    var rebuild = new PrimaryRebuild(stamp, psdGuid, missingGuid,
+                        config.Versions.SingleOrDefault(version =>
+                            string.Equals(version.PrefabGuid, missingGuid, StringComparison.OrdinalIgnoreCase)));
+                    rebuild.RequireCurrent();
+                    return rebuild;
+                }
+                finally { UnityEngine.Object.DestroyImmediate(config); }
+            }
+
+            internal void RequireCurrent()
+            {
+                var stored = AssetDatabase.LoadAssetAtPath<PsdPrefabSyncConfig>(_stamp.Path);
+                if (stored == null || EditorUtility.IsDirty(stored) || CanonicalJson(stored) != _stamp.Json ||
+                    !SameBytes(_stamp.Bytes, _stamp.Path) || !SameBytes(_stamp.Meta, _stamp.Path + ".meta"))
+                    throw new InvalidOperationException("主关联或历史记录已变化，请重新确认重建。");
+                bool live = IsLivePrefab(MissingGuid, out string formerPath);
+                if (File.Exists(formerPath))
+                {
+                    string current = AssetDatabase.AssetPathToGUID(formerPath, AssetPathToGUIDOptions.OnlyExistingAssets);
+                    if (live || string.IsNullOrEmpty(current) || string.Equals(current, MissingGuid, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("原主 Prefab 已恢复或尚未完成导入，不再允许重建。");
+                }
+            }
+
+            internal PsdWorkbenchStructureGroup FindCanvasAlias(PsdWorkbenchStructureState structure, PsdDocumentSnapshot effective)
+                => PsdPrefabSyncSnapshotReader.ResolveMissingCanvasAlias(_previous, structure, effective);
+
+            internal string GetBuildPath(PsdPrefabPlan plan, string target)
+            {
+                RequireCurrent();
+                PsdGeneratedTextAssets.RequireExactOutput(plan, target);
+                // 同一 Editor 会话内，Unity 在已删除路径上保存时可能复用旧 GUID。先在无历史的路径生成。
+                string parent = Path.GetDirectoryName(target).Replace('\\', '/');
+                string staging = parent + "/PsdRebuild-" + Guid.NewGuid().ToString("N").Substring(0, 16) + "/" + Path.GetFileName(target);
+                PsdGeneratedTextAssets.RequireExactOutput(plan, staging);
+                return staging;
+            }
+
+            internal PsdPrefabArtifact Publish(PsdPrefabPlan plan, PsdPrefabArtifact artifact, string target)
+            {
+                RequireCurrent();
+                PsdGeneratedTextAssets.RequireExactOutput(plan, target);
+                var original = PrefabSyncAssetSnapshot.Capture(artifact.AssetPath);
+                string stagingFolder = Path.GetDirectoryName(original.Path).Replace('\\', '/');
+                string targetFolder = Path.GetDirectoryName(target).Replace('\\', '/');
+                string stagingFolderGuid = AssetDatabase.AssetPathToGUID(stagingFolder, AssetPathToGUIDOptions.OnlyExistingAssets);
+                if (string.Equals(original.Guid, MissingGuid, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(Hash(original.Bytes), artifact.FileHash, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(Path.GetDirectoryName(stagingFolder).Replace('\\', '/'), targetFolder, StringComparison.Ordinal) ||
+                    !Path.GetFileName(stagingFolder).StartsWith("PsdRebuild-", StringComparison.Ordinal) ||
+                    Path.GetFileName(original.Path) != Path.GetFileName(target) || string.IsNullOrEmpty(stagingFolderGuid))
+                    throw new InvalidOperationException("未能核实生成产物的身份；没有移动任何文件。");
+                string stagedParts = Path.ChangeExtension(original.Path, null) + " Parts";
+                string targetParts = Path.ChangeExtension(target, null) + " Parts";
+                string partsGuid = AssetDatabase.IsValidFolder(stagedParts)
+                    ? AssetDatabase.AssetPathToGUID(stagedParts, AssetPathToGUIDOptions.OnlyExistingAssets) : null;
+                if (PsdGeneratedTextAssets.Occupied(stagedParts) && string.IsNullOrEmpty(partsGuid))
+                    throw new IOException("不能核实生成的 Parts 目录。");
+                try
+                {
+                    if (partsGuid != null) MoveNewAsset(stagedParts, targetParts, partsGuid);
+                    RequireCurrent();
+                    original.EnsureUnchanged();
+                    MoveNewAsset(original.Path, target, original.Guid);
+                    var published = PrefabSyncAssetSnapshot.Capture(target);
+                    if (published.Guid != original.Guid || published.Identities != original.Identities ||
+                        !published.Bytes.SequenceEqual(original.Bytes) || !published.Meta.SequenceEqual(original.Meta))
+                        throw new IOException("移动后 Prefab 文件或持久对象身份不一致。");
+                    // 移动时保持文件名和所有序列化字节；仅清理本事务的、已空的目录。
+                    if (AssetDatabase.AssetPathToGUID(stagingFolder, AssetPathToGUIDOptions.OnlyExistingAssets) == stagingFolderGuid &&
+                        Directory.Exists(stagingFolder) && !Directory.EnumerateFileSystemEntries(stagingFolder).Any())
+                        AssetDatabase.DeleteAsset(stagingFolder);
+                    return new PsdPrefabArtifact(target, artifact.Manifest, artifact.FileHash);
+                }
+                catch (Exception exception)
+                {
+                    // 仅当主文件未移动时，才把本次拥有的 Parts 放回暂存位置。保留已生成资产以便明确处理。
+                    string current = AssetDatabase.GUIDToAssetPath(original.Guid);
+                    if (partsGuid != null && AssetDatabase.GUIDToAssetPath(partsGuid) == targetParts && current == original.Path)
+                    {
+                        try { MoveNewAsset(targetParts, stagedParts, partsGuid); }
+                        catch (Exception rollback)
+                        {
+                            throw new IOException("发布失败，Parts 未能放回；请检查：" + current + " 与 " + targetParts,
+                                new AggregateException(exception, rollback));
+                        }
+                    }
+                    throw new IOException("发布未通过校验，已生成的文件位置：" + current + "\n" + exception.Message, exception);
+                }
+            }
+
+            private static void MoveNewAsset(string from, string to, string guid)
+            {
+                if (PsdGeneratedTextAssets.Occupied(to) ||
+                    AssetDatabase.AssetPathToGUID(from, AssetPathToGUIDOptions.OnlyExistingAssets) != guid)
+                    throw new IOException("源身份变化或目标已占用，不覆盖：" + to);
+                string message = AssetDatabase.MoveAsset(from, to);
+                if (!string.IsNullOrEmpty(message) || AssetDatabase.GUIDToAssetPath(guid) != to)
+                    throw new IOException("无法移动本次生成的资产：" + message);
+            }
+        }
+
         public static string GetConfigPath(string psdGuid)
         {
             RequireGuid(psdGuid);
@@ -160,9 +294,24 @@ namespace PsdUiWorkbench.Infrastructure
         // 只用于已通过精确路径新建门禁的正式导出；不能用于把现有 Prefab 的状态当作基线。
         public static void RegisterNewExport(PsdDocumentSnapshot document, PsdPrefabPlan plan,
             PsdPrefabArtifact artifact, string inputStamp, PsdWorkbenchStructureState structure = null)
+            => RegisterExport(document, plan, artifact, inputStamp, structure, null, null);
+
+        internal static void RegisterRebuiltPrimary(PrimaryRebuild rebuild, PsdDocumentSnapshot document, PsdPrefabPlan plan,
+            PsdPrefabArtifact artifact, string inputStamp, PsdWorkbenchStructureState structure, int? projectedAliasId)
+            => RegisterExport(document, plan, artifact, inputStamp, structure,
+                rebuild ?? throw new ArgumentNullException(nameof(rebuild)), projectedAliasId);
+
+        private static void RegisterExport(PsdDocumentSnapshot document, PsdPrefabPlan plan, PsdPrefabArtifact artifact,
+            string inputStamp, PsdWorkbenchStructureState structure, PrimaryRebuild rebuild, int? projectedAliasId)
         {
             if (document == null || plan == null || artifact?.Manifest == null)
                 throw new ArgumentException("需要完整的新建导出产物和清单。");
+            if (rebuild != null)
+            {
+                if (!string.Equals(rebuild.PsdGuid, document.AssetGuid, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("重建请求与导出文档不一致。");
+                rebuild.RequireCurrent();
+            }
             if (!string.Equals(artifact.Manifest.SnapshotHash, PsdPrefabManifest.HashPlan(plan), StringComparison.Ordinal))
                 throw new InvalidOperationException("正式导出的节点计划已变化。");
             var paths = artifact.Manifest.Entries.ToDictionary(entry => entry.LayerId, entry => entry.ContainerIndices.ToArray());
@@ -176,6 +325,15 @@ namespace PsdUiWorkbench.Infrastructure
                     !PsdPrefabSyncSnapshotReader.IsLogicalRootStretch(content, materialized.Root))
                     throw new InvalidOperationException("正式导出缺少已核实的画布容器。");
             }
+            string aliasKey = "";
+            if (projectedAliasId.HasValue)
+            {
+                var alias = rebuild?.FindCanvasAlias(structure, PsdWorkbenchStructurePlanner.Project(document, structure));
+                if (alias == null || alias.Id != projectedAliasId || contentId == 0 || plan.Nodes.Any(node =>
+                        node.Id == projectedAliasId || node.ParentId == projectedAliasId))
+                    throw new InvalidOperationException("重建后的 Content 与原画布分组身份不一致，未设为主 Prefab。");
+                aliasKey = alias.Key;
+            }
             var mapping = PsdPrefabSyncSnapshotReader.CaptureExport(plan, artifact.AssetPath, paths, contentId);
             var read = (PrefabSyncReadResult)PsdPrefabSyncSnapshotReader.Read(document, plan, artifact.AssetPath, mapping,
                 contentFileId: contentId);
@@ -188,6 +346,8 @@ namespace PsdUiWorkbench.Infrastructure
             {
                 var existing = config.Versions.FindIndex(version =>
                     string.Equals(version.PrefabGuid, snapshot.Guid, StringComparison.OrdinalIgnoreCase));
+                if (rebuild != null && (existing >= 0 || string.Equals(rebuild.MissingGuid, snapshot.Guid, StringComparison.OrdinalIgnoreCase)))
+                    throw new InvalidOperationException("重建产物没有全新的 GUID，保留原历史。");
                 if (existing >= 0)
                 {
                     var old = config.Versions[existing];
@@ -207,7 +367,7 @@ namespace PsdUiWorkbench.Infrastructure
                 var version = new PsdPrefabSyncVersion
                 {
                     PrefabGuid = snapshot.Guid, Entries = entries,
-                    ContentFileId = contentId,
+                    ContentFileId = contentId, CanvasAliasGroupKey = aliasKey,
                     ObjectsAtExport = PsdPrefabSyncSnapshotReader.PrefabObjects(read).ToList(),
                     WorkbenchGroups = localEntries.Select(entry => new PsdSyncWorkbenchGroup
                     {
@@ -218,10 +378,12 @@ namespace PsdUiWorkbench.Infrastructure
                 };
                 if (existing < 0) config.Versions.Add(version);
                 else config.Versions[existing] = version;
-                string primary = AssetDatabase.GUIDToAssetPath(config.PrimaryPrefabGuid ?? "");
-                if (string.IsNullOrEmpty(primary) || AssetDatabase.LoadAssetAtPath<GameObject>(primary) == null ||
-                    !string.Equals(config.PrimaryPrefabGuid, AssetDatabase.AssetPathToGUID(primary, AssetPathToGUIDOptions.OnlyExistingAssets),
-                        StringComparison.OrdinalIgnoreCase))
+                if (rebuild != null)
+                {
+                    rebuild.RequireCurrent();
+                    config.PrimaryPrefabGuid = snapshot.Guid;
+                }
+                else if (!IsLivePrefab(config.PrimaryPrefabGuid, out _))
                     config.PrimaryPrefabGuid = snapshot.Guid;
                 snapshot.EnsureUnchanged();
                 Save(config);
@@ -297,6 +459,7 @@ namespace PsdUiWorkbench.Infrastructure
                 {
                     PrefabGuid = version.PrefabGuid, ExportInputStamp = version.ExportInputStamp ?? "",
                     ContentFileId = version.ContentFileId,
+                    CanvasAliasGroupKey = version.CanvasAliasGroupKey ?? "",
                     ExportArtifactHash = version.ExportArtifactHash ?? "", ExportDependencyHash = version.ExportDependencyHash ?? ""
                 };
                 if (version.ObjectsAtExport != null) copy.ObjectsAtExport.AddRange(version.ObjectsAtExport);
@@ -326,6 +489,9 @@ namespace PsdUiWorkbench.Infrastructure
                 RequireGuid(version.PrefabGuid);
                 if (!versions.Add(version.PrefabGuid) || version.Entries == null)
                     throw new ArgumentException("同步版本重复或缺少映射。");
+                if (!string.IsNullOrEmpty(version.CanvasAliasGroupKey) && (version.ContentFileId == 0 ||
+                    !Guid.TryParseExact(version.CanvasAliasGroupKey, "N", out var canvasKey) || canvasKey == Guid.Empty))
+                    throw new ArgumentException("重建时登记的画布分组身份无效。");
                 var ids = new HashSet<int>();
                 var files = new HashSet<long>();
                 foreach (var entry in version.Entries)
