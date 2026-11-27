@@ -29,7 +29,7 @@ namespace PsdUiWorkbench.Core
             if (!canvasAliasId.HasValue) return plan;
             var alias = plan.Nodes.SingleOrDefault(node => node.Id == canvasAliasId);
             if (alias == null) return plan;
-            if (alias.Id >= 0 || alias.ParentId.HasValue || alias.IsImage ||
+            if (alias.Id >= 0 || alias.ParentId.HasValue || alias.IsImage || alias.IsScrollList ||
                 plan.PrefabReuse.Sources.ContainsKey(alias.Id) || plan.PrefabReuse.References.ContainsKey(alias.Id))
                 throw new InvalidOperationException("内容容器不再是独立的画布分组，不能合并导出。");
             if (!alias.ActiveSelf && plan.ContentActive && plan.Nodes.Any(node => node.Id != alias.Id && !node.ParentId.HasValue))
@@ -47,7 +47,8 @@ namespace PsdUiWorkbench.Core
                 var layer = new PsdNode(old.Id, parent, old.Name, !old.IsImage, true, old.ActiveSelf,
                     false, old.SpriteId, old.Bounds, layers.Count);
                 layers.Add(layer);
-                nodes.Add(parent.HasValue ? old : new PsdPrefabNode(layer, old.Bounds, canvas, rootIndex++, old.IsImage, old.ActiveSelf));
+                nodes.Add(parent.HasValue ? old : new PsdPrefabNode(layer, old.Bounds, canvas, rootIndex++, old.IsImage, old.ActiveSelf,
+                    imagePlaceholder: old.IsImagePlaceholder, scrollList: old.IsScrollList));
             }
             var document = new PsdDocumentSnapshot(plan.AssetGuid, plan.Width, plan.Height, layers);
             return new PsdPrefabPlan(document, plan.ContentActive && alias.ActiveSelf, nodes, plan.Skipped.ToList(),

@@ -8,6 +8,22 @@ using UnityEngine;
 
 namespace PsdUiWorkbench.Infrastructure
 {
+    internal enum PsdRegisteredImageState { UseBorder, SourceChanged, Blocked }
+
+    internal sealed class PsdRegisteredImageReview
+    {
+        internal int Id { get; }
+        internal PsdRegisteredImageState State { get; }
+        internal string Path { get; }
+        internal string Message { get; }
+        internal string Proof { get; }
+        internal bool CanKeepBorder { get; }
+
+        internal PsdRegisteredImageReview(int id, PsdRegisteredImageState state, string path, string message,
+            string proof = "", bool canKeepBorder = true)
+        { Id = id; State = state; Path = path; Message = message; Proof = proof; CanKeepBorder = canKeepBorder; }
+    }
+
     internal sealed class PsdImageRequest
     {
         internal PsdPrefabNode Node;
@@ -18,6 +34,9 @@ namespace PsdUiWorkbench.Infrastructure
         internal PsdImageVisualReuse Choice;
         internal bool? RenderSliced;
         internal string SimpleSourceFingerprint;
+        internal string SourcePixelsFingerprint;
+        internal int SourceWidth, SourceHeight;
+        internal PsdImagePixels VersionPixels;
         internal string GroupKey => Choice?.IsAsset == true
             ? "asset:" + Choice.SourceAssetGuid + ":" + Choice.SourceAssetFileId
             : "local:" + SourceId;
@@ -33,10 +52,13 @@ namespace PsdUiWorkbench.Infrastructure
         private readonly string _indexPath;
         private readonly Action<string, float> _checkpoint;
         private readonly HashSet<int> _localReferenceSources;
+        private readonly HashSet<string> _reservedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private string _ownTransactionId;
         private long _decodedBytes;
         private long _retainedBytes;
         private readonly Dictionary<string, Candidate> _chosen = new Dictionary<string, Candidate>(StringComparer.OrdinalIgnoreCase);
+        private readonly List<(string Path, string Guid, string Signature, string ImportSignature)> _versionSources =
+            new List<(string, string, string, string)>();
         internal int Created { get; private set; }
         internal int Reused { get; private set; }
         internal int Promoted { get; private set; }
@@ -116,6 +138,7 @@ namespace PsdUiWorkbench.Infrastructure
                         "。请打开图片复核确认共用，或使用不同资源名；不会自动合并或覆盖。");
                 }
                 names[request.Name] = request;
+                _reservedNames.Add(request.Name);
             }
         }
 
@@ -227,11 +250,121 @@ namespace PsdUiWorkbench.Infrastructure
             return new PsdImageAsset(after.Sprite, path, entry.Name, true, after.Border);
         }
 
+        // 只处理本 PSD 的独立产物；公共图、显式复用和迁移继续走原有的严格规则。
+        private bool IsRegisteredIndependent(PsdImageManagedEntry entry, int id) =>
+            !entry.Superseded && !entry.Common && entry.CanonicalSourceDocument == _document && entry.CanonicalSourceId == id &&
+            IsInScope(entry.Path) && !PsdImageCommonCatalog.IsPublicPath(_options, entry.Path) &&
+            entry.Sources.Count == 1 && entry.Sources[0].Document == _document && entry.Sources[0].Layer == id;
+
+        internal bool HasRegisteredIndependent(int id) => _index.Assets.Any(entry => IsRegisteredIndependent(entry, id));
+
+        internal PsdRegisteredImageReview ReviewRegistered(int id, string sourcePixels, int width, int height, string outputFingerprint = null) =>
+            InspectRegistered(id, sourcePixels, width, height, outputFingerprint, out _, out _, out _);
+
+        private PsdRegisteredImageReview InspectRegistered(int id, string sourcePixels, int width, int height, string outputFingerprint,
+            out PsdImageManagedEntry entry, out Candidate candidate, out string publishedPixels)
+        {
+            entry = null; candidate = null; publishedPixels = "";
+            if (string.IsNullOrEmpty(sourcePixels)) return null;
+            var entries = _index.Assets.Where(item => IsRegisteredIndependent(item, id)).Take(2).ToArray();
+            if (entries.Length == 0) return null;
+            entry = entries[0];
+            string path = entry.Path;
+            PsdRegisteredImageReview Block(string reason) =>
+                new PsdRegisteredImageReview(id, PsdRegisteredImageState.Blocked, path, reason);
+            if (entries.Length != 1 || string.IsNullOrEmpty(entry.Guid) || entry.FileId == 0 ||
+                _index.Assets.Count(item => item.Guid == entries[0].Guid && item.FileId == entries[0].FileId) != 1 ||
+                _index.Assets.Count(item => string.Equals(item.Path, path, StringComparison.OrdinalIgnoreCase)) != 1)
+                return Block("已有图片的归属或 Sprite 身份不唯一，不能自动复用。");
+            string currentPath = AssetDatabase.GUIDToAssetPath(entry.Guid);
+            if (currentPath != path)
+            {
+                if (!TargetOccupied(path) && (string.IsNullOrEmpty(currentPath) || IsInScope(currentPath))) return null;
+                return Block("目标路径或 Sprite GUID 已变化，原文件未改动。");
+            }
+            string signature = PsdImageStorage.Signature(path);
+            string pngProof = (entry.Signature ?? "").Split(':')[0];
+            if (string.IsNullOrEmpty(pngProof) || signature.Split(':')[0] != pngProof)
+                return Block("已有 PNG 文件已被外部改写；这不是 PSD 源图更新。");
+            candidate = ReadCandidate(path, null);
+            if (candidate == null || candidate.Guid != entry.Guid || candidate.FileId != entry.FileId)
+                return Block("已有图片不是兼容的完整 Single Sprite，或 Sprite fileID 已变化。");
+            if (!BorderFits(candidate.Border, candidate.Pixels.Width, candidate.Pixels.Height))
+                return Block("已有 Sprite 的九宫格边界无效。");
+            // 旧普通图的原指纹不含 Border；只有经核实保留完整原图的记录才能补写基线。
+            publishedPixels = !string.IsNullOrEmpty(entry.SourcePixelsFingerprint) ? entry.SourcePixelsFingerprint :
+                !entry.IsSliced ? entry.Fingerprint : entry.CanonicalSimpleFingerprint;
+            if (string.IsNullOrEmpty(publishedPixels) && sourcePixels == PsdImageFingerprint.ComputeSourcePixels(candidate.Pixels))
+                publishedPixels = sourcePixels;
+            // 历史压缩产物匹配时，只以本次成功导出的原图建立基线，不反推之前重复区域长度。
+            if (string.IsNullOrEmpty(publishedPixels))
+            {
+                if (string.IsNullOrEmpty(outputFingerprint) || outputFingerprint != entry.Fingerprint)
+                    return Block("旧九宫格没有 PSD 原图基线，且无法核实当前导出与历史产物一致。请检查旧九宫格设置与原稿。");
+                publishedPixels = sourcePixels;
+            }
+            bool borderCustomized = entry.PreferExistingBorder || candidate.Fingerprint != entry.Fingerprint;
+            if (sourcePixels == publishedPixels || sourcePixels == entry.KeptForSourcePixelsFingerprint)
+                return borderCustomized || sourcePixels != publishedPixels || !string.IsNullOrEmpty(entry.KeptForSourcePixelsFingerprint)
+                    ? new PsdRegisteredImageReview(id, PsdRegisteredImageState.UseBorder, path,
+                        sourcePixels != publishedPixels ? "已确认继续使用现有图片。" :
+                        $"沿用现有 Sprite 边界：{candidate.Border}。")
+                    : null;
+            string proof = _document + "|" + id + "|" + sourcePixels + "|" + publishedPixels + "|" + entry.Guid + "|" +
+                entry.FileId + "|" + path + "|" + candidate.Signature + "|" + candidate.ImportSignature;
+            return new PsdRegisteredImageReview(id, PsdRegisteredImageState.SourceChanged, path,
+                "PSD 源图像素或尺寸已变化。请选择保留现有图，或生成新版（不覆盖）。",
+                proof, BorderFits(candidate.Border, width, height));
+        }
+
+        internal static bool BorderFits(PsdImageBorder border, int width, int height) =>
+            width > 0 && height > 0 && border.Left >= 0 && border.Right >= 0 && border.Bottom >= 0 && border.Top >= 0 &&
+            (long)border.Left + border.Right < width && (long)border.Bottom + border.Top < height;
+
+        internal bool MayUseRegisteredBorder(int id, PsdImagePixels pixels) =>
+            !_localReferenceSources.Contains(id) && ReviewRegistered(id, PsdImageFingerprint.ComputeSourcePixels(pixels),
+                pixels.Width, pixels.Height) != null;
+
+        internal bool TryGetReviewAction(PsdRegisteredImageReview review, out PsdRegisteredImageAction action)
+        {
+            action = default;
+            if (review.State != PsdRegisteredImageState.SourceChanged || _options.RegisteredImageChoices == null ||
+                !_options.RegisteredImageChoices.TryGetValue(review.Id, out var choice) ||
+                choice == null || choice.Proof != review.Proof ||
+                (choice.Action != PsdRegisteredImageAction.KeepExisting && choice.Action != PsdRegisteredImageAction.PublishNew))
+                return false;
+            action = choice.Action;
+            return true;
+        }
+
+        private static bool TargetOccupied(string path)
+        {
+            string full = PsdImageStorage.FullPath(path);
+            return File.Exists(full) || File.Exists(full + ".meta") || Directory.Exists(full) || Directory.Exists(full + ".meta");
+        }
+
+        private string NextVersionName(string name)
+        {
+            for (int version = 2; version <= 999; version++)
+            {
+                string next = name + "_v" + version.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                string path = _documentRoot + "/" + next + ".png";
+                if (!_reservedNames.Contains(next) && !TargetOccupied(path) &&
+                    !_index.Assets.Any(item => string.Equals(item.Path, path, StringComparison.OrdinalIgnoreCase)))
+                {
+                    _reservedNames.Add(next);
+                    return next;
+                }
+            }
+            throw new InvalidOperationException("图片历史版本过多，请指定新的资源名：" + name);
+        }
+
         private Candidate FindManaged(PsdImageRequest request, out PsdImageManagedEntry entry)
         {
             entry = null;
             foreach (var managed in _index.Assets)
             {
+                if (managed.Superseded) continue;
                 string path = string.IsNullOrEmpty(managed.Guid) ? managed.Path : AssetDatabase.GUIDToAssetPath(managed.Guid);
                 if (!IsInScope(path) || !BelongsToSource(managed, request)) continue;
                 if (managed.Fingerprint != request.Fingerprint && managed.CanonicalSimpleFingerprint != request.Fingerprint)
@@ -251,7 +384,7 @@ namespace PsdUiWorkbench.Infrastructure
 
         private bool BelongsToSource(PsdImageManagedEntry entry, PsdImageRequest request)
         {
-            if (entry == null) return false;
+            if (entry == null || entry.Superseded) return false;
             if (!string.IsNullOrEmpty(entry.CanonicalSourceDocument))
                 return entry.CanonicalSourceDocument == _document && entry.CanonicalSourceId == request.SourceId;
             // 旧索引不能仅凭消费者当前独立状态推断归属，只接受仍有明确确认且来源未变的关系。
@@ -267,7 +400,8 @@ namespace PsdUiWorkbench.Infrastructure
 
         private string DocumentMoveTarget(PsdImageManagedEntry entry, string currentPath)
         {
-            if (entry == null || !entry.Owned || entry.Common || !string.IsNullOrWhiteSpace(_options.DocumentFolder) ||
+            if (entry == null || !entry.Owned || entry.Common || entry.Superseded || entry.PreferExistingBorder ||
+                !string.IsNullOrEmpty(entry.KeptForSourcePixelsFingerprint) || !string.IsNullOrWhiteSpace(_options.DocumentFolder) ||
                 entry.CanonicalSourceDocument != _document || _localReferenceSources.Contains(entry.CanonicalSourceId) ||
                 entry.Sources.Count != 1 || entry.Sources[0].Document != _document ||
                 entry.Sources[0].Layer != entry.CanonicalSourceId ||
@@ -360,6 +494,7 @@ namespace PsdUiWorkbench.Infrastructure
 
         internal PsdImageAsset Resolve(IReadOnlyList<PsdImageRequest> requests, PsdImageJournal journal, bool prefabMigration = false)
         {
+            PsdImageManagedEntry replaced = null;
             var request = requests[0];
             _ownTransactionId = journal.Data.Id;
             var explicitChoices = requests.Where(item => item.Choice?.IsAsset == true).ToArray();
@@ -370,7 +505,40 @@ namespace PsdUiWorkbench.Infrastructure
             {
                 candidate = ResolveConfirmedAsset(explicitChoices, out entry);
             }
-            else candidate = FindManaged(request, out entry);
+            else
+            {
+                candidate = null; entry = null;
+                if (!prefabMigration && requests.Count == 1 && request.Choice == null)
+                {
+                    var review = InspectRegistered(request.SourceId, request.SourcePixelsFingerprint, request.SourceWidth,
+                        request.SourceHeight, request.Fingerprint, out var registered, out var existing, out string published);
+                    if (review?.State == PsdRegisteredImageState.Blocked)
+                        throw new InvalidOperationException(review.Message + " " + review.Path);
+                    if (review?.State == PsdRegisteredImageState.SourceChanged && !TryGetReviewAction(review, out _))
+                        throw new InvalidOperationException($"图层「{request.Node.Name}」（ID {request.Node.Id}）：{review.Message}");
+                    if (review?.State == PsdRegisteredImageState.SourceChanged &&
+                        TryGetReviewAction(review, out var action) && action == PsdRegisteredImageAction.PublishNew)
+                    {
+                        replaced = registered;
+                        _versionSources.Add((existing.Path, existing.Guid, existing.Signature, existing.ImportSignature));
+                        request.Name = NextVersionName(request.Name);
+                        var pixels = request.VersionPixels ?? throw new InvalidOperationException("未核实新版的源像素。");
+                        var border = review.CanKeepBorder ? existing.Border : default;
+                        request.Result = new PsdImageNineSliceResult(pixels, border, !border.IsZero, "", (long)pixels.Width * pixels.Height);
+                        request.Fingerprint = PsdImageFingerprint.Compute(pixels, border, !border.IsZero);
+                        request.RenderSliced = !border.IsZero;
+                    }
+                    else if (review != null)
+                    {
+                        candidate = existing; entry = registered;
+                        entry.PreferExistingBorder |= candidate.Fingerprint != entry.Fingerprint;
+                        entry.SourcePixelsFingerprint = published;
+                        entry.KeptForSourcePixelsFingerprint = request.SourcePixelsFingerprint == published ? "" : request.SourcePixelsFingerprint;
+                        request.RenderSliced = existing.Sliced;
+                    }
+                }
+                if (candidate == null && replaced == null) candidate = FindManaged(request, out entry);
+            }
             bool common = _options.Deduplicate && requests.Count > 1;
             if (candidate != null)
             {
@@ -392,7 +560,8 @@ namespace PsdUiWorkbench.Infrastructure
                     entry.Common = true;
                     Promoted++;
                 }
-                else if (!prefabMigration && owned && requests.Count == 1 && request.Choice == null)
+                else if (!prefabMigration && owned && !entry.PreferExistingBorder &&
+                    string.IsNullOrEmpty(entry.KeptForSourcePixelsFingerprint) && requests.Count == 1 && request.Choice == null)
                 {
                     string target = DocumentMoveTarget(entry, candidate.Path);
                     if (target != null && PsdImageCommonCatalog.IsWritableAsset(candidate.Path))
@@ -410,7 +579,7 @@ namespace PsdUiWorkbench.Infrastructure
                 string folder = common ? _options.CommonRoot : _documentRoot;
                 string target = folder + "/" + request.Name + ".png";
                 PsdImageStorage.AssetPath(target);
-                if (File.Exists(PsdImageStorage.FullPath(target)) || File.Exists(PsdImageStorage.FullPath(target) + ".meta") || Directory.Exists(PsdImageStorage.FullPath(target)))
+                if (TargetOccupied(target))
                 {
                     // 未登记来源的文件不能通过字节相等取得复用授权，保留原文件并要求复核/改名。
                     entry = _index.Assets.FirstOrDefault(value => string.Equals(value.Path, target, StringComparison.OrdinalIgnoreCase));
@@ -458,6 +627,13 @@ namespace PsdUiWorkbench.Infrastructure
                     if (candidate == null || !Matches(candidate, request)) throw new IOException("导入后图片像素或设置不一致：" + target);
                     entry = Entry(candidate, request.Name, true, common);
                     entry.CanonicalSimpleFingerprint = request.SimpleSourceFingerprint ?? "";
+                    if (replaced != null)
+                    {
+                        replaced.Superseded = true;
+                        entry.PreferExistingBorder = true;
+                    }
+                    if (!prefabMigration && requests.Count == 1 && request.Choice == null)
+                        entry.SourcePixelsFingerprint = request.SourcePixelsFingerprint;
                     _index.Assets.Add(entry); Created++;
                 }
             }
@@ -466,6 +642,11 @@ namespace PsdUiWorkbench.Infrastructure
                 entry.CanonicalSourceDocument = _document;
                 entry.CanonicalSourceId = request.SourceId;
             }
+            if (!prefabMigration && requests.Count == 1 && request.Choice == null &&
+                string.IsNullOrEmpty(entry.SourcePixelsFingerprint) &&
+                (!entry.IsSliced && entry.Fingerprint == request.SourcePixelsFingerprint ||
+                 entry.CanonicalSimpleFingerprint == request.SourcePixelsFingerprint || entry.Fingerprint == request.Fingerprint))
+                entry.SourcePixelsFingerprint = request.SourcePixelsFingerprint;
             foreach (int id in requests.Select(item => item.Node.Id).Distinct())
             {
                 foreach (var previous in _index.Assets.Where(value => value != entry))
@@ -485,6 +666,14 @@ namespace PsdUiWorkbench.Infrastructure
 
         internal void ValidateForCommit(IEnumerable<PsdImageAsset> assets)
         {
+            foreach (var previous in _versionSources)
+            {
+                PsdImageRecovery.EnsureCanReuse(previous.Path, _indexPath, _ownTransactionId);
+                if (AssetDatabase.GUIDToAssetPath(previous.Guid) != previous.Path ||
+                    PsdImageStorage.Signature(previous.Path) != previous.Signature ||
+                    PsdImageStorage.ImportSignature(previous.Path) != previous.ImportSignature)
+                    throw new InvalidOperationException("生成新版前确认的旧图片或导入设置已变化，请重新审核：" + previous.Path);
+            }
             foreach (var asset in assets.GroupBy(value => value.AssetPath, StringComparer.OrdinalIgnoreCase).Select(group => group.First()))
             {
                 PsdImageRecovery.EnsureCanReuse(asset.AssetPath, _indexPath, _ownTransactionId);

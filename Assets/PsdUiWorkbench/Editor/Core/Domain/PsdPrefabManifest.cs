@@ -52,6 +52,16 @@ namespace PsdUiWorkbench.Core
                 Add(n.Id); Add(n.ParentId); Add(n.Name); Add(n.SpriteId); Add(n.SiblingIndex); Add(n.ActiveSelf);
                 Add(n.Bounds.X); Add(n.Bounds.Y); Add(n.Bounds.Width); Add(n.Bounds.Height);
             }
+            foreach (var n in plan.Nodes.Where(node => node.IsImagePlaceholder))
+            {
+                Add("image-placeholder");
+                Add(n.Id);
+            }
+            foreach (var n in plan.Nodes.Where(node => node.IsScrollList))
+            {
+                Add("scroll-list");
+                Add(n.Id);
+            }
             using (var sha = SHA256.Create()) return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(text.ToString()))).Replace("-", "");
         }
     }

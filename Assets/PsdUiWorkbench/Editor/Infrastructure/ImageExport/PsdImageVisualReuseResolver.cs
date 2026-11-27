@@ -23,7 +23,9 @@ namespace PsdUiWorkbench.Infrastructure
                 if (choice.IsAsset) continue;
                 if (choice.SourceId == target.Id)
                     throw new InvalidOperationException($"图片不能引用自身（ID {target.Id}），请重新复核。");
-                if (!byId.TryGetValue(choice.SourceId, out var source) || !source.IsImage)
+                if (byId.TryGetValue(choice.SourceId, out var placeholder) && placeholder.IsImagePlaceholder)
+                    throw new InvalidOperationException($"图片「{target.Name}」（ID {target.Id}）的复用源「{placeholder.Name}」（ID {placeholder.Id}）已设为 Image 占位，请取消复用或更换来源。");
+                if (!byId.TryGetValue(choice.SourceId, out var source) || !source.RequiresSprite)
                     throw new InvalidOperationException($"图片复用源已不存在或不再导出（ID {choice.SourceId}），请取消复用或重新指定。");
                 if (options.NodeSettings.Get(source.Id).VisualReuse != null)
                     throw new InvalidOperationException("图片复用不支持链式或循环引用，请直接选择独立源图。");

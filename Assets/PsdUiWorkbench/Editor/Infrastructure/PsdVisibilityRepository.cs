@@ -49,7 +49,10 @@ namespace PsdUiWorkbench.Infrastructure
         public void SaveExport(string assetGuid, PsdExportState state)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
-            if (LoadExport(assetGuid).ExcludedLayerIds.SequenceEqual(state.ExcludedLayerIds)) return;
+            var current = LoadExport(assetGuid);
+            if (current.ExcludedLayerIds.SequenceEqual(state.ExcludedLayerIds) &&
+                current.ImagePlaceholderLayerIds.SequenceEqual(state.ImagePlaceholderLayerIds) &&
+                current.ScrollListLayerIds.SequenceEqual(state.ScrollListLayerIds)) return;
             SaveConfig(assetGuid, "PSD 工作台导出状态", config => config.WriteExport(assetGuid, state));
         }
 

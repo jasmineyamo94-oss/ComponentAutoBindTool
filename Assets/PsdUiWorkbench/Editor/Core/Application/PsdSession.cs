@@ -27,6 +27,8 @@ namespace PsdUiWorkbench.Core
         private PsdNodeAnnotationState _annotations = new PsdNodeAnnotationState();
         private bool _refreshing;
         private readonly HashSet<int> _excluded = new HashSet<int>();
+        private readonly HashSet<int> _imagePlaceholders = new HashSet<int>();
+        private readonly HashSet<int> _scrollLists = new HashSet<int>();
         private readonly HashSet<int> _exportable = new HashSet<int>();
         private readonly HashSet<int> _hidden = new HashSet<int>();
         private readonly HashSet<int> _controllable = new HashSet<int>();
@@ -107,6 +109,8 @@ namespace PsdUiWorkbench.Core
         {
             var oldHidden = new HashSet<int>(_hidden);
             var oldExcluded = new HashSet<int>(_excluded);
+            var oldPlaceholders = new HashSet<int>(_imagePlaceholders);
+            var oldScrollLists = new HashSet<int>(_scrollLists);
             bool oldDocumentVisible = DocumentVisible;
             var state = Document != null ? _visibilityRepository?.Load(Document.AssetGuid) : null;
             _hidden.Clear();
@@ -115,9 +119,14 @@ namespace PsdUiWorkbench.Core
             var export = Document != null ? _exportRepository?.LoadExport(Document.AssetGuid) : null;
             _excluded.Clear();
             if (export != null) _excluded.UnionWith(export.ExcludedLayerIds);
+            _imagePlaceholders.Clear();
+            if (export != null) _imagePlaceholders.UnionWith(export.ImagePlaceholderLayerIds);
+            _scrollLists.Clear();
+            if (export != null) _scrollLists.UnionWith(export.ScrollListLayerIds);
             RebuildExportability();
             RebuildVisibility();
-            bool exportChanged = !oldExcluded.SetEquals(_excluded);
+            bool exportChanged = !oldExcluded.SetEquals(_excluded) || !oldPlaceholders.SetEquals(_imagePlaceholders) ||
+                !oldScrollLists.SetEquals(_scrollLists);
             bool documentVisibilityChanged = oldDocumentVisible != DocumentVisible;
             if (exportChanged || documentVisibilityChanged || !oldHidden.SetEquals(_hidden))
                 NotifyContextChanged(nodeActivationOnly: !exportChanged && !documentVisibilityChanged,
@@ -298,7 +307,57 @@ namespace PsdUiWorkbench.Core
         public bool CanToggleExport(int id) => _controllable.Contains(id);
         public bool IsNodeExportEnabled(int id) => !_excluded.Contains(id);
         public bool IsEffectivelyExported(int id) => _exportable.Contains(id);
-        public PsdExportState CaptureExport() => new PsdExportState(_excluded);
+        public PsdExportState CaptureExport() => new PsdExportState(_excluded, _imagePlaceholders, _scrollLists);
+        public bool IsImagePlaceholder(int id) => _imagePlaceholders.Contains(id);
+        public bool CanSetImagePlaceholder(int id) => IsEffectivelyExported(id) &&
+            Document.Find(id) is { IsGroup: false } node && node.SourceKind != PsdLayerKind.Text &&
+            node.IsImported && node.Bounds.IsValid && !string.IsNullOrEmpty(node.SpriteId) && !GetMergedAncestor(id).HasValue &&
+            !CapturePrefabReuse().IsReplacedDescendant(Document, id);
+
+        public void SetImagePlaceholders(IEnumerable<int> ids, bool placeholder)
+        {
+            var eligible = (ids ?? Enumerable.Empty<int>()).Distinct().Where(id =>
+                placeholder ? CanSetImagePlaceholder(id) : _imagePlaceholders.Contains(id)).ToArray();
+            var next = new HashSet<int>(_imagePlaceholders);
+            if (placeholder) next.UnionWith(eligible);
+            else next.ExceptWith(eligible);
+            if (next.SetEquals(_imagePlaceholders)) return;
+            _exportRepository?.SaveExport(Document.AssetGuid, new PsdExportState(_excluded, next, _scrollLists));
+            _imagePlaceholders.Clear();
+            _imagePlaceholders.UnionWith(next);
+            NotifyContextChanged();
+        }
+        public bool IsScrollList(int id) => _scrollLists.Contains(id);
+        public bool CanSetScrollList(int id)
+        {
+            var node = Document?.Find(id);
+            if (id < 0 || node == null || !node.IsGroup || node.Flatten || !string.IsNullOrEmpty(node.SpriteId) ||
+                RawDocument?.Find(id) is not { IsGroup: true, Flatten: false } || IsWorkbenchGroup(id) ||
+                GetMergedAncestor(id).HasValue || _prefabReuse.References.ContainsKey(id) ||
+                _prefabReuse.IsReplacedDescendant(Document, id)) return false;
+            var export = CaptureExport();
+            if (!export.Allows(Document, id)) return false;
+            // 所有业务后代均被排除时不生成空分组；引用仍会恢复自己的完整定位容器。
+            return Document.DrawNodes.Any(draw => export.Allows(Document, draw.Id) &&
+                       PsdPrefabReuseRules.IsWithin(Document, draw.Id, id)) ||
+                   _prefabReuse.References.Keys.Any(reference => export.Allows(Document, reference) &&
+                       PsdPrefabReuseRules.IsWithin(Document, reference, id));
+        }
+
+        public void SetScrollLists(IEnumerable<int> ids, bool scrollList)
+        {
+            if (Document == null) return;
+            var eligible = (ids ?? Enumerable.Empty<int>()).Distinct().Where(id =>
+                scrollList ? CanSetScrollList(id) : _scrollLists.Contains(id));
+            var next = new HashSet<int>(_scrollLists);
+            if (scrollList) next.UnionWith(eligible);
+            else next.ExceptWith(eligible);
+            if (next.SetEquals(_scrollLists)) return;
+            _exportRepository?.SaveExport(Document.AssetGuid, new PsdExportState(_excluded, _imagePlaceholders, next));
+            _scrollLists.Clear();
+            _scrollLists.UnionWith(next);
+            NotifyContextChanged();
+        }
         public int? GetExportExcludedAncestor(int id)
         {
             var node = Document?.Find(id);

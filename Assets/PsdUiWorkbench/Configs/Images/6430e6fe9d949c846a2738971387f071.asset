@@ -1,0 +1,244 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01be6dba2895f29438ec69c01b60f3e5, type: 3}
+  m_Name: 6430e6fe9d949c846a2738971387f071
+  m_EditorClassIdentifier: PsdUiWorkbench.Infrastructure::PsdUiWorkbench.Infrastructure.PsdImageSettingsConfig
+  _assetGuid: 6430e6fe9d949c846a2738971387f071
+  _nodes:
+  - Id: 818
+    ResourceName: ui_deco_title_ornament
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 834
+    ResourceName: ui_deco_title_glow
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 963
+    ResourceName: ui_deco_traits_underline
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 968
+    ResourceName: ui_icon_traits_arrow
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 1129
+    ResourceName: ui_bg_reroll
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 1
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: a9c5741d46462b5c4440f8136c140c769c605282dfbd7ad56ef59dbd7cdaa38c
+    ReuseTargetFingerprint: a9c5741d46462b5c4440f8136c140c769c605282dfbd7ad56ef59dbd7cdaa38c
+    ReuseKind: 2
+    ReuseSourceAssetGuid: 383b49f26fd7b7b4fbd186e447e8900b
+    ReuseSourceSignature: 2e821ad9c968616b3204fe05d9a0341a55949ff47967847ced53653b9e25df04:f689e7b17bce0b1b97672b5fb3a0507faaefa27cba2c84bec584ed2aca1c25f3|d60ccbc2c8ea08dc420c1fe1be01db947b048ae4058ea35723cb9e16c9551351
+    ReuseSourceAssetFileId: 21300000
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 1135
+    ResourceName: ui_bg_take_all
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 1
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 44e6cf20252422e0b3166ecca0084579c3a42378d4a3321a4dd8b027b78127d0
+    ReuseTargetFingerprint: 0bbcdfee376826bf88e504e441a652a330f73059c6c505c6e9a17e4dbeddff33
+    ReuseKind: 2
+    ReuseSourceAssetGuid: 6890589f5d106aa4bb048857d8c5c718
+    ReuseSourceSignature: b6a3bca67d647ae370c833c567893de41612a1ed1d9daa63ed78e340364b08ac:37f1f74724955a8ded6b702c0a07d23876994e48bc72f1a56bdcba789e6934e8|0cdd13af9967e180ef8bff28c2cbabc8570d49181b0b85f4f066dfb806eb83af
+    ReuseSourceAssetFileId: 21300000
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 1493
+    ResourceName: ui_icon_reroll
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 1498
+    ResourceName: ui_icon_take_all
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 1
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 8db5aa79e0be6f361217f9c1a998cb6c2cb30b7f88147fb2d8031b8a96b2c377
+    ReuseTargetFingerprint: 667fbb834c054abfa065f6c276b832dcfcbc776a9cc95fd237fda91f70aaf00e
+    ReuseKind: 2
+    ReuseSourceAssetGuid: f30a88a2a7389204d933085e0081b7f0
+    ReuseSourceSignature: 11899a79bbdf22e4dca940e63204f4565ed07c84221c0e61538d8475c05f59a7:f087ef33cd285e82e2fa3f770fcba8c16fc92a751cc98672ebc4d4b4c82d23b2|d8cbc9ed91f2240bfe274655c979fb25c76ee9acf59ec0b7754b7d6363e5e7f3
+    ReuseSourceAssetFileId: 21300000
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 1981
+    ResourceName: ui_deco_rarity_flame
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 2163
+    ResourceName: ui_frame_card_glow
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 2164
+    ResourceName: ui_deco_monster_shadow
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0
+  - Id: 2183
+    ResourceName: ui_bg_stat_entry
+    Mode: 0
+    Left: 0
+    Bottom: 0
+    Right: 0
+    Top: 0
+    HasVisualReuse: 0
+    ReuseSourceId: 0
+    ReuseSourceFingerprint: 
+    ReuseTargetFingerprint: 
+    ReuseKind: 0
+    ReuseSourceAssetGuid: 
+    ReuseSourceSignature: 
+    ReuseSourceAssetFileId: 0
+    ReuseLeft: 0
+    ReuseBottom: 0
+    ReuseRight: 0
+    ReuseTop: 0

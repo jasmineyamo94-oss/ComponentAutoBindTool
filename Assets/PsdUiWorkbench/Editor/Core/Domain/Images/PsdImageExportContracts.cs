@@ -117,6 +117,22 @@ namespace PsdUiWorkbench.Core
         SimplifyRoundedRectangles
     }
 
+    public enum PsdRegisteredImageAction { KeepExisting, PublishNew }
+
+    public sealed class PsdRegisteredImageChoice
+    {
+        public string Proof { get; }
+        public PsdRegisteredImageAction Action { get; }
+
+        public PsdRegisteredImageChoice(string proof, PsdRegisteredImageAction action)
+        {
+            if (string.IsNullOrEmpty(proof) || !Enum.IsDefined(typeof(PsdRegisteredImageAction), action))
+                throw new ArgumentException("已登记图片的更新选择无效。");
+            Proof = proof;
+            Action = action;
+        }
+    }
+
     public sealed class PsdImageExportOptions
     {
         public const string DefaultPrefabRoot = "Assets/AAGame/Prefabs/Views";
@@ -135,6 +151,8 @@ namespace PsdUiWorkbench.Core
         // 本次 Prefab 审核的草稿，不写入项目默认值或图片配置。
         public PsdSolidFillPolicy SolidFillPolicy { get; set; }
         public PsdImageExportState NodeSettings { get; set; } = new PsdImageExportState();
+        // 仅在本次导出中使用，不保存到图片设置。
+        public IReadOnlyDictionary<int, PsdRegisteredImageChoice> RegisteredImageChoices { get; set; }
 
         public PsdImageExportOptions Snapshot() => new PsdImageExportOptions
         {
@@ -151,7 +169,9 @@ namespace PsdUiWorkbench.Core
             AutoNineSlice = AutoNineSlice,
             AllowUnverifiedEffects = AllowUnverifiedEffects,
             SolidFillPolicy = SolidFillPolicy,
-            NodeSettings = NodeSettings ?? new PsdImageExportState()
+            NodeSettings = NodeSettings ?? new PsdImageExportState(),
+            RegisteredImageChoices = RegisteredImageChoices == null ? null :
+                new ReadOnlyDictionary<int, PsdRegisteredImageChoice>(RegisteredImageChoices.ToDictionary(p => p.Key, p => p.Value))
         };
     }
 

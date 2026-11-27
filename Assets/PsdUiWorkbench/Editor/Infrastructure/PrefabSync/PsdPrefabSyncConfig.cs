@@ -21,6 +21,35 @@ namespace PsdUiWorkbench.Infrastructure
         public List<PsdSyncPrefabObject> ObjectsAtExport = new List<PsdSyncPrefabObject>();
         public List<PsdSyncWorkbenchGroup> WorkbenchGroups = new List<PsdSyncWorkbenchGroup>();
         public List<PsdSyncImageParentGroup> ImageParentGroups = new List<PsdSyncImageParentGroup>();
+        public List<PsdSyncScrollList> ScrollListGroups = new List<PsdSyncScrollList>();
+        // 正式导出中位于复用资产内部的标记，只记输入，不授予主 Prefab 模板身份。
+        public int[] ScrollListInputOnlyLayerIds;
+        [SerializeField] internal List<PsdKeptPrefabPosition> KeptPrefabPositions = new List<PsdKeptPrefabPosition>();
+    }
+
+    // 只记录用户已审核的几何，不进入导出计划或逐字段基线。
+    [Serializable]
+    internal sealed class PsdKeptPrefabPosition
+    {
+        public int LayerId, PsdParentId, WorkbenchParentId;
+        public long FileId, PrefabParentFileId, ContentFileId;
+        public Vector2 CanvasSize, PsdCenter, WorkbenchCenter, PrefabCenter;
+
+        internal bool IsValid => LayerId != 0 && FileId != 0 && PrefabParentFileId != 0 &&
+            CanvasSize.x > 0 && CanvasSize.y > 0 &&
+            Finite(CanvasSize) && Finite(PsdCenter) && Finite(WorkbenchCenter) && Finite(PrefabCenter);
+
+        internal bool Matches(PsdKeptPrefabPosition other) => other != null &&
+            LayerId == other.LayerId && FileId == other.FileId && ContentFileId == other.ContentFileId &&
+            PsdParentId == other.PsdParentId && WorkbenchParentId == other.WorkbenchParentId &&
+            PrefabParentFileId == other.PrefabParentFileId && CanvasSize.Equals(other.CanvasSize) &&
+            Near(PsdCenter, other.PsdCenter) && Near(WorkbenchCenter, other.WorkbenchCenter) &&
+            Near(PrefabCenter, other.PrefabCenter);
+
+        private static bool Finite(Vector2 value)
+            => PsdPrefabSyncSnapshotReader.Finite(value.x) && PsdPrefabSyncSnapshotReader.Finite(value.y);
+
+        private static bool Near(Vector2 left, Vector2 right) => (left - right).sqrMagnitude <= 0.000001f;
     }
 
     [Serializable]
@@ -38,6 +67,19 @@ namespace PsdUiWorkbench.Infrastructure
         public long HostFileId;
         public int[] ChildLayerIds;
         public long[] ChildFileIds;
+    }
+
+    [Serializable]
+    public sealed class PsdSyncScrollList
+    {
+        public int GroupLayerId;
+        public long RootFileId, ViewportFileId, ContentFileId;
+        public int[] ChildLayerIds;
+        public long[] ChildFileIds;
+        public Vector2[] ChildPositions;
+        public string[] ChildLayoutStamps;
+        public long[] WrapperFileIds;
+        public string TemplateStamp;
     }
 
     [Serializable]

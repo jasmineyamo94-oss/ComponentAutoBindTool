@@ -196,6 +196,10 @@ namespace PsdUiWorkbench.Infrastructure
         public bool Owned;
         public bool Common;
         public bool IsSliced;
+        public string SourcePixelsFingerprint = "";
+        public string KeptForSourcePixelsFingerprint = "";
+        public bool PreferExistingBorder;
+        public bool Superseded;
         // 仅显式 Border 升级可保留规范源原有的 Simple 输出契约。
         public string CanonicalSimpleFingerprint = "";
         // 规范源与消费节点分离；取消某个节点的复用不能改变资源归属。

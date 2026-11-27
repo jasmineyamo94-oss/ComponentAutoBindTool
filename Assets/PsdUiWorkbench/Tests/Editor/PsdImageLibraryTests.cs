@@ -63,6 +63,230 @@ namespace PsdUiWorkbench.Tests
         }
 
         [Test]
+        public void LegacyIndependentPngKeepsManualBorderAndOriginalIdentityOnReexport()
+        {
+            var source = Source("manual_border");
+            var options = Options();
+            options.NodeSettings = Names(new PsdImageNodeSettings("ui_deco_title_ornament"));
+            var plan = Plan(source, "TitleOrnament");
+            string path, guid;
+            long fileId;
+            using (var initial = PsdImageExportSession.Prepare(plan, _ => source, options))
+            {
+                path = initial.Assets[1].AssetPath;
+                Assert.That(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(initial.Assets[1].Sprite, out guid, out fileId), Is.True);
+                initial.Complete();
+            }
+            string indexPath = options.ImageRoot + "/" + PsdImageStorage.IndexName;
+            string legacy = File.ReadAllText(indexPath);
+            legacy = System.Text.RegularExpressions.Regex.Replace(legacy, ",\\s*\"SourcePixelsFingerprint\"\\s*:\\s*\"[^\"]*\"", "");
+            File.WriteAllText(indexPath, legacy);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            var border = new Vector4(1, 0, 1, 0);
+            var property = typeof(TextureImporterSettings).GetProperty("spriteBorder");
+            var field = typeof(TextureImporterSettings).GetField("spriteBorder");
+            if (property != null) property.SetValue(settings, border);
+            else if (field != null) field.SetValue(settings, border);
+            else
+            {
+                typeof(TextureImporter).GetProperty("spriteBorder").SetValue(importer, border);
+                importer.ReadTextureSettings(settings);
+            }
+            importer.SetTextureSettings(settings);
+            importer.SaveAndReimport();
+            byte[] png = File.ReadAllBytes(path), meta = File.ReadAllBytes(path + ".meta");
+            using (var next = PsdImageExportSession.Prepare(plan, _ => source, options))
+            {
+                Assert.That(next.Assets[1].AssetPath, Is.EqualTo(path));
+                Assert.That(next.Assets[1].IsSliced, Is.True);
+                Assert.That(next.Assets[1].Sprite.border, Is.EqualTo(border));
+                Assert.That(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(next.Assets[1].Sprite, out string actualGuid, out long actualId), Is.True);
+                Assert.That((actualGuid, actualId), Is.EqualTo((guid, fileId)));
+                Assert.That(File.ReadAllText(indexPath), Is.EqualTo(legacy), "尚未提交时不能更新图片索引。");
+                next.Complete();
+            }
+            Assert.That(File.ReadAllBytes(path), Is.EqualTo(png));
+            Assert.That(File.ReadAllBytes(path + ".meta"), Is.EqualTo(meta));
+            Assert.That(PsdImageLibrary.FindRegisteredSprite(options, plan.AssetGuid, 1), Is.Not.Null);
+            using (var repeat = PsdImageExportSession.Prepare(plan, _ => source, options))
+            {
+                Assert.That(repeat.Assets[1].IsSliced, Is.True, "已采纳边界在再次导出时仍优先。");
+                repeat.Complete();
+            }
+            var output = PsdPrefabExporter.Export(plan, _root + "/window.prefab", _ => source, options);
+            var image = AssetDatabase.LoadAssetAtPath<GameObject>(output.AssetPath).GetComponentInChildren<UnityEngine.UI.Image>(true);
+            Assert.That(image.type, Is.EqualTo(UnityEngine.UI.Image.Type.Sliced));
+            Assert.That(AssetDatabase.TryGetGUIDAndLocalFileIdentifier(image.sprite, out string prefabGuid, out long prefabId), Is.True);
+            Assert.That((prefabGuid, prefabId), Is.EqualTo((guid, fileId)));
+            Assert.That(File.ReadAllBytes(path), Is.EqualTo(png));
+            Assert.That(File.ReadAllBytes(path + ".meta"), Is.EqualTo(meta));
+        }
+
+        [Test]
+        public void RegisteredSourceUpdateRequiresFreshChoiceAndPublishesWithoutReplacingTheOldPng()
+        {
+            string source = _root + "/source.bytes";
+            void Write(byte title, byte other)
+            {
+                PsdImagePixelSourceFixture.Layer Layer(int id, byte red) => new PsdImagePixelSourceFixture.Layer
+                {
+                    Id = id, Width = 4, Height = 4,
+                    Rgba = Enumerable.Range(0, 16).SelectMany(i => new byte[] { (byte)(red + i), 81, 97, 255 }).ToArray()
+                };
+                File.WriteAllBytes(source, PsdImagePixelSourceFixture.Build(new[] { Layer(1, title), Layer(2, other) }));
+                AssetDatabase.ImportAsset(source, ImportAssetOptions.ForceSynchronousImport);
+            }
+            Write(40, 80);
+            string assetGuid = AssetDatabase.AssetPathToGUID(source);
+            var plan = PsdPrefabPlanner.Build(new PsdDocumentSnapshot(assetGuid, 8, 8,
+                new[] { new PsdNode(1, null, "TitleOrnament", false, true, true, false, "one", new PixelRect(0, 0, 4, 4), 0) }),
+                new PsdVisibilityState());
+            var options = Options();
+            options.NodeSettings = Names(new PsdImageNodeSettings("ui_deco_title_ornament", PsdImageNineSliceMode.Manual,
+                new PsdImageBorder(1, 0, 1, 0)));
+            IReadOnlyList<PsdRegisteredImageReview> Preview() => PsdImageExportSession.PreviewRegisteredImages(plan, options, null, node =>
+            {
+                using var decoder = new PsdImagePixelSource(assetGuid);
+                var pixels = decoder.Read(node, null);
+                return (PsdImageFingerprint.ComputeSourcePixels(pixels), pixels.Width, pixels.Height, "");
+            });
+            void Choose(PsdRegisteredImageReview review, PsdRegisteredImageAction action)
+                => options.RegisteredImageChoices = new Dictionary<int, PsdRegisteredImageChoice>
+                    { [1] = new PsdRegisteredImageChoice(review.Proof, action) };
+            string path;
+            using (var first = PsdImageExportSession.Prepare(plan, null, options))
+            { path = first.Assets[1].AssetPath; first.Complete(); }
+            byte[] oldPng = File.ReadAllBytes(path), oldMeta = File.ReadAllBytes(path + ".meta");
+            string indexPath = options.ImageRoot + "/" + PsdImageStorage.IndexName;
+            byte[] oldIndex = File.ReadAllBytes(indexPath);
+            Write(40, 120);
+            Assert.That(Preview(), Is.Empty, "只有其他 PSD 层变化不能触发源图提示。");
+            Write(50, 120);
+            var firstChange = Preview().Single();
+            Assert.That(firstChange.State, Is.EqualTo(PsdRegisteredImageState.SourceChanged));
+            Assert.Throws<InvalidOperationException>(() => PsdImageExportSession.Prepare(plan, null, options));
+            Choose(firstChange, PsdRegisteredImageAction.KeepExisting);
+            using (var cancelled = PsdImageExportSession.Prepare(plan, null, options))
+                Assert.That(cancelled.Assets[1].AssetPath, Is.EqualTo(path));
+            Assert.That(File.ReadAllBytes(indexPath), Is.EqualTo(oldIndex));
+            using (var kept = PsdImageExportSession.Prepare(plan, null, options))
+            { Assert.That(kept.Assets[1].AssetPath, Is.EqualTo(path)); kept.Complete(); }
+            options.RegisteredImageChoices = null;
+            Assert.That(Preview().Single().State, Is.EqualTo(PsdRegisteredImageState.UseBorder));
+            Write(60, 120);
+            var nextChange = Preview().Single();
+            Assert.That(nextChange.State, Is.EqualTo(PsdRegisteredImageState.SourceChanged));
+            Choose(firstChange, PsdRegisteredImageAction.PublishNew);
+            Assert.Throws<InvalidOperationException>(() => PsdImageExportSession.Prepare(plan, null, options));
+            Choose(nextChange, PsdRegisteredImageAction.PublishNew);
+            string abortedPath;
+            using (var aborted = PsdImageExportSession.Prepare(plan, null, options))
+            {
+                abortedPath = aborted.Assets[1].AssetPath;
+                File.AppendAllText(path + ".meta", "\n# 外部修改\n");
+                var exception = Assert.Throws<InvalidOperationException>(aborted.Complete);
+                Assert.That(exception.Message, Does.Contain("旧图片或导入设置已变化"));
+            }
+            Assert.That(File.Exists(abortedPath), Is.False);
+            Assert.That(File.ReadAllBytes(path + ".meta"), Is.Not.EqualTo(oldMeta), "回滚不能还原或删除外部修改。");
+            File.WriteAllBytes(path + ".meta", oldMeta);
+            Choose(Preview().Single(), PsdRegisteredImageAction.PublishNew);
+            string newPath;
+            using (var published = PsdImageExportSession.Prepare(plan, null, options))
+            {
+                newPath = published.Assets[1].AssetPath;
+                Assert.That(newPath, Does.EndWith("_v2.png"));
+                Assert.That(published.Assets[1].Border, Is.EqualTo(new PsdImageBorder(1, 0, 1, 0)));
+                published.Complete();
+            }
+            Assert.That(File.ReadAllBytes(path), Is.EqualTo(oldPng));
+            Assert.That(File.ReadAllBytes(path + ".meta"), Is.EqualTo(oldMeta));
+            Assert.That(File.ReadAllBytes(newPath), Is.Not.EqualTo(oldPng));
+            options.RegisteredImageChoices = null;
+            using (var repeat = PsdImageExportSession.Prepare(plan, null, options))
+            { Assert.That(repeat.Assets[1].AssetPath, Is.EqualTo(newPath)); repeat.Complete(); }
+            Assert.That(Directory.GetFiles(options.ImageRoot, "*.png", SearchOption.AllDirectories), Has.Length.EqualTo(2));
+        }
+
+        [TestCase("旧边界过大")]
+        [TestCase("零边界新版")]
+        [TestCase("旧压缩图补基线")]
+        public void RegisteredImageHandlesLegacyCompressionAndRepeatExport(string scenario)
+        {
+            bool shrink = scenario == "旧边界过大", legacy = scenario == "旧压缩图补基线";
+            string source = _root + "/source.bytes";
+            PsdPrefabPlan Write(int width, bool repeatX, int red)
+            {
+                var layer = new PsdImagePixelSourceFixture.Layer
+                {
+                    Id = 1, Width = width, Height = 8,
+                    Rgba = Enumerable.Range(0, width * 8).SelectMany(i =>
+                    {
+                        int x = i % width, y = i / width;
+                        return new byte[] { (byte)(red + (repeatX && x >= 1 && x <= 6 ? 1 : x)), (byte)(70 + y), 97, 255 };
+                    }).ToArray()
+                };
+                File.WriteAllBytes(source, PsdImagePixelSourceFixture.Build(new[] { layer }));
+                AssetDatabase.ImportAsset(source, ImportAssetOptions.ForceSynchronousImport);
+                return PsdPrefabPlanner.Build(new PsdDocumentSnapshot(AssetDatabase.AssetPathToGUID(source), 8, 8,
+                    new[] { new PsdNode(1, null, "TitleOrnament", false, true, true, false, "one", new PixelRect(0, 0, width, 8), 0) }),
+                    new PsdVisibilityState());
+            }
+            var plan = Write(8, legacy, 20);
+            var options = Options();
+            options.NodeSettings = Names(new PsdImageNodeSettings("ui_deco_title_ornament",
+                shrink ? PsdImageNineSliceMode.Manual : PsdImageNineSliceMode.Automatic, new PsdImageBorder(1, 0, 1, 0)));
+            string oldPath, index = options.ImageRoot + "/" + PsdImageStorage.IndexName;
+            using (var initial = PsdImageExportSession.Prepare(plan, null, options))
+            {
+                oldPath = initial.Assets[1].AssetPath;
+                Assert.That(initial.Assets[1].IsSliced, Is.EqualTo(shrink || legacy));
+                if (legacy) Assert.That(initial.Assets[1].Sprite.rect.width, Is.LessThan(8));
+                initial.Complete();
+            }
+            if (legacy)
+            {
+                string text = File.ReadAllText(index);
+                string legacyIndex = System.Text.RegularExpressions.Regex.Replace(text, ",\\s*\"SourcePixelsFingerprint\"\\s*:\\s*\"[^\"]*\"", "");
+                File.WriteAllText(index, legacyIndex);
+                using var establishBaseline = PsdImageExportSession.Prepare(plan, null, options);
+                Assert.That(establishBaseline.Assets[1].AssetPath, Is.EqualTo(oldPath));
+                establishBaseline.Complete();
+                Assert.That(PsdImageStorage.LoadIndex(index).Assets.Single().SourcePixelsFingerprint, Is.Not.Empty);
+            }
+            byte[] oldPng = File.ReadAllBytes(oldPath);
+            plan = Write(shrink ? 2 : 8, !shrink, 40);
+            var change = PsdImageExportSession.PreviewRegisteredImages(plan, options, null, node =>
+            {
+                var original = PsdImageDecodeService.Read(plan, node, options, null, 0,
+                    () => PsdImageExportSession.ReadRegisteredLibrary(plan, options)).Original;
+                return (PsdImageFingerprint.ComputeSourcePixels(original), original.Width, original.Height, "");
+            }).Single();
+            Assert.That(change.State, Is.EqualTo(PsdRegisteredImageState.SourceChanged));
+            Assert.That(change.CanKeepBorder, Is.EqualTo(!shrink));
+            options.RegisteredImageChoices = new Dictionary<int, PsdRegisteredImageChoice>
+                { [1] = new PsdRegisteredImageChoice(change.Proof, PsdRegisteredImageAction.PublishNew) };
+            string newPath;
+            using (var published = PsdImageExportSession.Prepare(plan, null, options))
+            {
+                newPath = published.Assets[1].AssetPath;
+                Assert.That(newPath, Does.EndWith("_v2.png"));
+                Assert.That(published.Assets[1].IsSliced, Is.EqualTo(legacy));
+                published.Complete();
+            }
+            options.RegisteredImageChoices = null;
+            using (var repeat = PsdImageExportSession.Prepare(plan, null, options))
+            {
+                Assert.That(repeat.Assets[1].AssetPath, Is.EqualTo(newPath));
+                Assert.That(repeat.Assets[1].IsSliced, Is.EqualTo(legacy));
+                repeat.Complete();
+            }
+            Assert.That(File.ReadAllBytes(oldPath), Is.EqualTo(oldPng));
+        }
+
+        [Test]
         public void PrefabMigrationReusesManagedPngInPlaceAndLookupRejectsDisputedEvidence()
         {
             var source = Source("migration_source");

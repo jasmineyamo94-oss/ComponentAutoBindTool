@@ -28,17 +28,16 @@ namespace PsdUiWorkbench.AiNaming
             "\n本次启用可选组件前缀，使用本段前缀模式 schema 替代上述普通模式四字段 schema。" +
             "每项必须额外包含 componentKind 和 confidence；componentKind 严格为 None、Button、Image、TmpText 之一，confidence 严格为 High、Medium、Low 之一。" +
             "这是本次命名的临时语义角色与业务判断置信度，不是持久化用途，不创建、补齐或更改组件，不绑定；suggestedName 仍只包含语义后缀。" +
-            "名字是否合理与是否需要组件前缀是两个独立判断：原名不变仍可选择非 None。综合画面、图标、文字、层级和描述判断是否可能被业务读取、更新或交互访问，不要求 PSD 证明运行时会修改。" +
-            "例如技能等级、弹药数或装备图标可成为业务访问候选，但同样的文字也可能是静态装饰，边框也可能随品质变化；这些只是推理示例，不是按节点名或类型强制分类。" +
-            "合理但尚未确定的业务候选允许选择非 None，并标记 needsReview=true 和 Medium 或 Low，不要因缺少运行时证明一律降为 None。" +
-            "None 表示结合上下文判断无需业务访问；reason 必须说明所用线索、选择该角色或 None 的原因及剩余不确定性，不能仅以原名合理作为 None 的理由。" +
-            "禁止默认给所有图片或文字加前缀。Image 不能当作 TmpText；visualComponentHint 仅为形态事实，不代替用途判断。" +
-            "Button 可结合交互文案、布局和节点描述推断，若可能需要用户手动补组件应说明并复核，但这里只命名；无需选择点击背景。" +
-            "只在 textSupported=true 时确定建议 TmpText，否则必须 needsReview=true；未知角色、自由组件类型或框架前缀禁止输出。" +
-            "confidence 是模型自评，不是测量准确率：High 表示多方面线索一致；Medium 表示业务判断合理但缺部分依据；Low 表示存在歧义或线索不足。" +
-            "Low 必须 needsReview=true，但保留你判断的 componentKind 与语义名，不因低置信度自动改 None 或去掉前缀，也不自动应用。" +
+            "先判断语义名，再判断业务代码是否很可能需要直接操作这个节点，例如更新内容、替换图片、切换状态或处理点击。" +
+            "你对这个具体用途把握很高（High）时才建议非 None；一个有说服力的线索也够，不要求看到运行时代码、用户明确说明或多项证据。" +
+            "不要把『可能有用』当成『很可能需要绑定』。把握不足（Medium 或 Low）时用 None，仍给出清楚的语义名，可在 reason 说明可能用途和疑点。None 表示本次不建议绑定，不断言它永远不会变化。" +
+            "例如剩余次数、弹药数通常会被更新；实际点击入口即使外观固定也可推荐 Button。按钮的背景、图标和固定文案不继承按钮的绑定需求；只有很可能需要单独换图、改字或改状态时才推荐对应角色。" +
+            "不要因为节点是图片、文字、含数字或已经带前缀，就认定它需要绑定。同样的外观也可能有动态用途，请按具体上下文推断，不把示例当成固定分类表。" +
+            "visualComponentHint 只表示导出形态。Image 不能当作 TmpText；只有 textSupported=true 才建议 TmpText。Button 若需手动补组件，在 reason 中说明并标为待复核；不要把点击背景选成按钮。" +
+            "confidence 是你对业务用途推断的自评，不是测量准确率：High 表示你能说清代码很可能会对该节点做什么，或很有把握它是静态内容；Medium 表示判断虽合理但不够有把握；Low 表示线索不足或歧义明显。" +
+            "reason 用实际线索解释为什么建议或不建议绑定。Low 必须 needsReview=true；如果存在会改变是否建议绑定的明显疑点，也标为待复核。" +
             "不输出 kind、exposeToCode、hitTargetLayerId 或 sourceReason。" +
-            "示例：{\"suggestions\":[{\"nodeKey\":\"n1\",\"suggestedName\":\"Confirm\",\"reason\":\"确认文案与底部操作区布局一致，推断为交互入口，仍需核对组件\",\"needsReview\":true,\"componentKind\":\"Button\",\"confidence\":\"Medium\"}]}";
+            "示例：{\"suggestions\":[{\"nodeKey\":\"n1\",\"suggestedName\":\"RerollRemainingUses\",\"reason\":\"重抽按钮旁标明剩余次数，点击后很可能需要更新该数值\",\"needsReview\":false,\"componentKind\":\"TmpText\",\"confidence\":\"High\"},{\"nodeKey\":\"n2\",\"suggestedName\":\"RerollButtonBackground\",\"reason\":\"是按钮底板，看不出需要单独换图的线索\",\"needsReview\":false,\"componentKind\":\"None\",\"confidence\":\"High\"}]}";
         private static readonly Regex NamePattern = new Regex(@"\A[A-Z][A-Za-z0-9]*\z", RegexOptions.CultureInvariant);
         private static readonly Regex PrefixPattern = new Regex("^(Btn|Img|Txt|TMTxt|Tmp|Lbl|Obj|Go|Rtf|Rect|Tr|Trans|Spr|Widget|Sub)(?=[A-Z0-9]|$)", RegexOptions.CultureInvariant);
         public static bool IsValidName(string name) => !string.IsNullOrEmpty(name) && name.Length <= 128 &&

@@ -35,6 +35,10 @@ namespace PsdUiWorkbench.Infrastructure
 
         public static PsdDecodedImage Read(PsdPrefabPlan plan, PsdPrefabNode node, PsdImageExportOptions options,
             Func<string, Sprite> resolveSprite, long retainedBytes = 0)
+            => Read(plan, node, options, resolveSprite, retainedBytes, null);
+
+        internal static PsdDecodedImage Read(PsdPrefabPlan plan, PsdPrefabNode node, PsdImageExportOptions options,
+            Func<string, Sprite> resolveSprite, long retainedBytes, Func<PsdImageLibrary> registeredImages)
         {
             if (options == null) throw new ArgumentNullException(nameof(options));
             if (plan == null) throw new ArgumentNullException(nameof(plan));
@@ -46,13 +50,24 @@ namespace PsdUiWorkbench.Infrastructure
                 pixels = source.Read(node, sprite);
             CheckPixelBudget(pixels.Rgba.LongLength, retainedBytes, 0);
             var settings = (options.NodeSettings ?? new PsdImageExportState()).Get(node.Id);
-            return new PsdDecodedImage(pixels, Process(pixels, settings, options.AutoNineSlice));
+            return new PsdDecodedImage(pixels, Process(pixels, settings, options.AutoNineSlice, node.Id, registeredImages));
         }
 
         public static PsdImageNineSliceResult Process(PsdImagePixels pixels, PsdImageNodeSettings settings, bool autoNineSlice)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             return PsdImageNineSliceProcessor.Process(pixels, settings.NineSliceMode, autoNineSlice, settings.Border);
+        }
+
+        internal static PsdImageNineSliceResult Process(PsdImagePixels pixels, PsdImageNodeSettings settings,
+            bool autoNineSlice, int id, Func<PsdImageLibrary> registeredImages)
+        {
+            // 源图缩小后，旧边界交给已有图片审核处理；未登记图片及显式复用仍严格验证。
+            if (settings.VisualReuse == null && settings.NineSliceMode == PsdImageNineSliceMode.Manual &&
+                !PsdImageLibrary.BorderFits(settings.Border, pixels.Width, pixels.Height) &&
+                registeredImages?.Invoke().MayUseRegisteredBorder(id, pixels) == true)
+                return new PsdImageNineSliceResult(pixels, default, false, "", (long)pixels.Width * pixels.Height);
+            return Process(pixels, settings, autoNineSlice);
         }
 
         public static void CheckReadBudget(PsdPrefabPlan plan, PsdPrefabNode node, Sprite sprite, long retainedBytes)

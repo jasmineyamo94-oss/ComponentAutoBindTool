@@ -37,6 +37,8 @@ namespace PsdUiWorkbench.Infrastructure
         private readonly Dictionary<string, FrozenSource> _sources = new Dictionary<string, FrozenSource>(StringComparer.Ordinal);
         private readonly Dictionary<int, SourceBinding> _bindings = new Dictionary<int, SourceBinding>();
         private readonly Dictionary<int, PsdImageReviewImage> _images = new Dictionary<int, PsdImageReviewImage>();
+        private readonly Dictionary<int, (string Hash, int Width, int Height, string ExportFingerprint)> _sourcePixels = new();
+        private Func<PsdImageLibrary> _registeredImages;
         private readonly Dictionary<int, IReadOnlyList<PsdImageRenderIssue>> _blockedImages = new();
         private readonly Dictionary<int, PsdSolidColorFill> _solidFills = new();
         private bool _partialReview;
@@ -67,6 +69,8 @@ namespace PsdUiWorkbench.Infrastructure
         public PsdImageReuseReviewPlan ReviewPlan { get; private set; }
         internal IReadOnlyDictionary<int, IReadOnlyList<PsdImageRenderIssue>> BlockedImages => _blockedImages;
         internal IReadOnlyDictionary<int, PsdSolidColorFill> SolidFills => _solidFills;
+        internal bool TryGetSourcePixels(int id, out (string Hash, int Width, int Height, string ExportFingerprint) pixels) =>
+            _sourcePixels.TryGetValue(id, out pixels);
         // Dispose 后仍允许查看 ReviewPlan，因此预算保守保留，直到调用方释放会话/计划引用。
         public long RetainedMetadataBytes => _retainedMetadataBytes;
         // Options 可变，不能把内部冻结副本暴露给 UI 修改。
@@ -92,6 +96,11 @@ namespace PsdUiWorkbench.Infrastructure
                 _draftReferences = (draftReferences ?? Enumerable.Empty<PsdImageReuseReviewDecision>())
                     .Where(reference => reference != null && reference.SourceId.HasValue).ToArray()
             };
+            if (partialReview)
+            {
+                PsdImageLibrary library = null;
+                session._registeredImages = () => library ??= PsdImageExportSession.ReadRegisteredLibrary(plan, session._snapshot);
+            }
             try
             {
                 session.AnalyzeCore(imageIds, otherRetainedBytes);
@@ -110,7 +119,7 @@ namespace PsdUiWorkbench.Infrastructure
             if (!_snapshot.UsePng || (!_snapshot.Deduplicate && !_partialReview))
                 throw new InvalidOperationException("图片复用复核需要启用 PNG 导出和图片去重。");
             Checkpoint("准备图片相似度分析", 0);
-            var all = _plan.Nodes.Where(node => node.IsImage).ToDictionary(node => node.Id);
+            var all = _plan.Nodes.Where(node => node.RequiresSprite).ToDictionary(node => node.Id);
             var targets = imageIds == null ? new HashSet<int>(all.Keys) : new HashSet<int>(imageIds);
             if (targets.Any(id => !all.ContainsKey(id)))
                 throw new InvalidOperationException("复核范围包含不存在的图片节点，请重新生成计划。");
@@ -483,6 +492,13 @@ namespace PsdUiWorkbench.Infrastructure
         {
             var image = ReadFrozen(node, checked(retainedBytes + PerceptualFingerprintBytes));
             var description = image.Describe(node.Id, node.Name, name);
+            if (_partialReview)
+            {
+                string hash = ReferenceEquals(image.Original, image.Result.Pixels) && !image.Result.IsSliced
+                    ? image.Fingerprint : PsdImageFingerprint.ComputeSourcePixels(image.Original);
+                _sourcePixels[node.Id] = (hash, image.Original.Width, image.Original.Height, image.Fingerprint);
+                _retainedMetadataBytes = checked(_retainedMetadataBytes + 384);
+            }
             string key = FingerprintKey(description.Fingerprint);
             if (!_perceptualFingerprints.ContainsKey(key))
             {
@@ -515,7 +531,7 @@ namespace PsdUiWorkbench.Infrastructure
             }
             else _bindings.Add(node.Id, binding);
             // 同一次解析出的 Sprite 同时用于冻结与读取，避免 resolver 在两次调用间切换来源。
-            var result = PsdImageDecodeService.Read(_plan, node, _snapshot, _ => sprite, retainedBytes);
+            var result = PsdImageDecodeService.Read(_plan, node, _snapshot, _ => sprite, retainedBytes, _registeredImages);
             ValidateSources(false);
             return result;
         }
@@ -630,6 +646,7 @@ namespace PsdUiWorkbench.Infrastructure
             _cancel = null;
             _sources.Clear();
             _bindings.Clear();
+            _sourcePixels.Clear();
             _perceptualFingerprints.Clear();
             _draftReferences = Array.Empty<PsdImageReuseReviewDecision>();
             _draftComparisonPairs.Clear();

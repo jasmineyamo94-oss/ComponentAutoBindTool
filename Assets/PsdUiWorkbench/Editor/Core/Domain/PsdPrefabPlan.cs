@@ -17,8 +17,11 @@ namespace PsdUiWorkbench.Core
         public bool ActiveSelf { get; }
         public PsdNodeUsage Usage { get; }
         public bool IsImage => !string.IsNullOrEmpty(SpriteId);
+        public bool IsImagePlaceholder { get; }
+        public bool IsScrollList { get; }
+        public bool RequiresSprite => IsImage && !IsImagePlaceholder;
         internal PsdPrefabNode(PsdNode node, PixelRect bounds, PixelRect parentBounds, int siblingIndex, bool image, bool active,
-            PsdNodeNameState names = null)
+            PsdNodeNameState names = null, bool imagePlaceholder = false, bool scrollList = false)
         {
             Id = node.Id;
             ParentId = node.ParentId;
@@ -30,6 +33,8 @@ namespace PsdUiWorkbench.Core
             LocalY = parentBounds.Y + parentBounds.Height / 2 - bounds.Y - bounds.Height / 2;
             SiblingIndex = siblingIndex;
             SpriteId = image ? node.SpriteId : "";
+            IsImagePlaceholder = IsImage && imagePlaceholder;
+            IsScrollList = node.IsGroup && !node.Flatten && !IsImage && scrollList;
             ActiveSelf = active;
         }
     }

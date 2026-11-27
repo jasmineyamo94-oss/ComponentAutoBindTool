@@ -271,6 +271,38 @@ namespace PsdUiWorkbench.Infrastructure
             finally { UnityEngine.Object.DestroyImmediate(config); }
         }
 
+        internal static void KeepPrefabPosition(PsdDocumentSnapshot raw, PsdDocumentSnapshot effective, PsdPrefabPlan plan,
+            PsdWorkbenchStructureState structure, string prefabGuid, PsdKeptPrefabPosition expected, Func<bool> isCurrent)
+        {
+            const string stale = "位置、配对或审核上下文已改变，未保存记录，请重新读取。";
+            if (raw == null || effective?.AssetGuid != raw.AssetGuid || plan?.AssetGuid != raw.AssetGuid ||
+                expected?.IsValid != true || isCurrent == null || !isCurrent())
+                throw new InvalidOperationException(stale);
+            var config = Load(raw.AssetGuid);
+            try
+            {
+                var version = config.Versions.SingleOrDefault(item =>
+                    string.Equals(item.PrefabGuid, prefabGuid, StringComparison.OrdinalIgnoreCase));
+                string path = version == null ? "" : AssetDatabase.GUIDToAssetPath(version.PrefabGuid);
+                if (string.IsNullOrEmpty(path)) throw new InvalidOperationException(stale);
+                var read = (PrefabSyncReadResult)PsdPrefabSyncSnapshotReader.Read(raw, plan, path,
+                    PsdPrefabSyncSnapshotReader.IncludeWorkbenchGroups(version, structure), version.ObjectsAtExport, version.ContentFileId);
+                var differences = PsdPrefabSyncSnapshotReader.CompareWithStructure(version, read, structure,
+                    PsdPrefabSyncSnapshotReader.ReadHierarchy(read), effective);
+                if (!differences.Any(diff => diff.LayerId == expected.LayerId && diff.Field == PsdSyncField.Position &&
+                        diff.Status == PsdSyncStatus.PrefabOnly) ||
+                    !read.KeepPositionCandidates.TryGetValue(expected.LayerId, out var verified) || !verified.Matches(expected))
+                    throw new InvalidOperationException(stale);
+                if (!isCurrent()) throw new InvalidOperationException(stale);
+                read.Snapshot.EnsureUnchanged();
+                version.KeptPrefabPositions ??= new List<PsdKeptPrefabPosition>();
+                version.KeptPrefabPositions.RemoveAll(item => item.LayerId == verified.LayerId);
+                version.KeptPrefabPositions.Add(verified);
+                Save(config);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(config); }
+        }
+
         public static void Register(string psdGuid, string prefabGuid, IReadOnlyList<PsdSyncEntry> entries,
             IReadOnlyList<PsdSyncPrefabObject> objectsAtExport = null)
         {
@@ -374,7 +406,11 @@ namespace PsdUiWorkbench.Infrastructure
                         LocalId = entry.LayerId, Key = localGroups[entry.LayerId].Key
                     }).ToList(),
                     ExportInputStamp = inputStamp, ExportArtifactHash = artifact.FileHash,
-                    ExportDependencyHash = AssetDatabase.GetAssetDependencyHash(artifact.AssetPath).ToString()
+                    ExportDependencyHash = AssetDatabase.GetAssetDependencyHash(artifact.AssetPath).ToString(),
+                    ScrollListGroups = PsdScrollListReview.Capture(plan, read),
+                    ScrollListInputOnlyLayerIds = plan.Nodes.Where(node => node.IsScrollList &&
+                        PsdPrefabSyncSnapshotReader.ReplacedLayers(plan).Contains(node.Id) &&
+                        read.ByLayer[node.Id].FileId == 0).Select(node => node.Id).ToArray()
                 };
                 if (existing < 0) config.Versions.Add(version);
                 else config.Versions[existing] = version;
@@ -407,7 +443,8 @@ namespace PsdUiWorkbench.Infrastructure
                 return false;
             var replaced = PsdPrefabSyncSnapshotReader.ReplacedLayers(plan);
             var localGroups = (structure?.Groups ?? new List<PsdWorkbenchStructureGroup>()).Select(group => group.Id).ToHashSet();
-            return PsdPrefabSyncPlanner.Compare(mappings, read).All(row => row.Status == PsdSyncStatus.Consistent ||
+            return PsdScrollListReview.StructureDifferences(version, read).Any() == false &&
+                PsdPrefabSyncPlanner.Compare(mappings, read).All(row => row.Status == PsdSyncStatus.Consistent ||
                        localGroups.Contains(row.LayerId) ||
                        (row.Status == PsdSyncStatus.Unmapped && replaced.Contains(row.LayerId))) &&
                 PsdPrefabSyncSnapshotReader.PrefabOnlyTopology(read, version.ObjectsAtExport).Count == 0;
@@ -465,6 +502,9 @@ namespace PsdUiWorkbench.Infrastructure
                 if (version.ObjectsAtExport != null) copy.ObjectsAtExport.AddRange(version.ObjectsAtExport);
                 if (version.WorkbenchGroups != null) copy.WorkbenchGroups.AddRange(version.WorkbenchGroups);
                 if (version.ImageParentGroups != null) copy.ImageParentGroups.AddRange(version.ImageParentGroups);
+                if (version.ScrollListGroups != null) copy.ScrollListGroups.AddRange(version.ScrollListGroups);
+                copy.ScrollListInputOnlyLayerIds = version.ScrollListInputOnlyLayerIds ?? Array.Empty<int>();
+                if (version.KeptPrefabPositions != null) copy.KeptPrefabPositions.AddRange(version.KeptPrefabPositions);
                 foreach (var entry in version.Entries)
                 {
                     var cloned = CloneEntry(entry);
@@ -498,6 +538,10 @@ namespace PsdUiWorkbench.Infrastructure
                     if (entry == null || !ids.Add(entry.LayerId) ||
                         (entry.FileId != 0 && !files.Add(entry.FileId)))
                         throw new ArgumentException("图层映射重复或无效。");
+                var kept = new HashSet<int>();
+                foreach (var position in version.KeptPrefabPositions ?? Enumerable.Empty<PsdKeptPrefabPosition>())
+                    if (position?.IsValid != true || !kept.Add(position.LayerId))
+                        throw new ArgumentException("已确认的 Prefab 位置记录无效或重复。");
                 var localIds = new HashSet<int>();
                 var localKeys = new HashSet<Guid>();
                 foreach (var group in version.WorkbenchGroups ?? Enumerable.Empty<PsdSyncWorkbenchGroup>())
@@ -519,6 +563,28 @@ namespace PsdUiWorkbench.Infrastructure
                         throw new ArgumentException("PSD 图层组与 Prefab 图片父节点的配对无效或重复。");
                 }
                 if (aliases.Overlaps(members)) throw new ArgumentException("图片父节点分组规则不能嵌套。");
+                var scrollRoots = new HashSet<int>();
+                var scrollWrappers = new HashSet<long>();
+                foreach (var scroll in version.ScrollListGroups ?? Enumerable.Empty<PsdSyncScrollList>())
+                {
+                    if (scroll == null || !scrollRoots.Add(scroll.GroupLayerId) || scroll.RootFileId == 0 ||
+                        !version.Entries.Any(entry => entry.LayerId == scroll.GroupLayerId) ||
+                        scroll.ViewportFileId == 0 || scroll.ContentFileId == 0 || scroll.ViewportFileId == scroll.ContentFileId ||
+                        scroll.ChildLayerIds == null || scroll.ChildFileIds == null || scroll.ChildLayerIds.Length != scroll.ChildFileIds.Length ||
+                        scroll.ChildLayerIds.Distinct().Count() != scroll.ChildLayerIds.Length ||
+                        scroll.ChildFileIds.Where(id => id != 0).Distinct().Count() != scroll.ChildFileIds.Count(id => id != 0) ||
+                        scroll.ChildPositions == null || scroll.ChildPositions.Length != scroll.ChildLayerIds.Length ||
+                        scroll.ChildLayoutStamps == null || scroll.ChildLayoutStamps.Length != scroll.ChildLayerIds.Length ||
+                        scroll.WrapperFileIds == null || !scroll.WrapperFileIds.Contains(scroll.ViewportFileId) ||
+                        !scroll.WrapperFileIds.Contains(scroll.ContentFileId) ||
+                        scroll.WrapperFileIds.Any(id => id == 0 || !scrollWrappers.Add(id)) ||
+                        string.IsNullOrEmpty(scroll.TemplateStamp))
+                        throw new ArgumentException("正式滚动列表的持久身份无效或重复。");
+                }
+                var inputOnly = version.ScrollListInputOnlyLayerIds ?? Array.Empty<int>();
+                if (inputOnly.Distinct().Count() != inputOnly.Length || inputOnly.Any(id => scrollRoots.Contains(id) ||
+                    !version.Entries.Any(entry => entry.LayerId == id)))
+                    throw new ArgumentException("嵌套滚动标记的输入基线无效。");
             }
         }
 

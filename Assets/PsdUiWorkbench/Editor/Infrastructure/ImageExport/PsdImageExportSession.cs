@@ -82,7 +82,7 @@ namespace PsdUiWorkbench.Infrastructure
                 if (!options.UsePng) throw new InvalidOperationException("Prefab 迁移必须显式使用 PNG 模式。");
                 if (imageIds == null) throw new ArgumentNullException(nameof(imageIds));
                 var scope = imageIds.ToArray();
-                var available = new HashSet<int>(plan.Nodes.Where(node => node.IsImage).Select(node => node.Id));
+                var available = new HashSet<int>(plan.Nodes.Where(node => node.RequiresSprite).Select(node => node.Id));
                 if (scope.Length == 0 || scope.Distinct().Count() != scope.Length || scope.Any(id => !available.Contains(id)))
                     throw new InvalidOperationException("Prefab 迁移必须指定非空、无重复且全部有效的图片范围。");
                 imageIds = scope;
@@ -106,12 +106,39 @@ namespace PsdUiWorkbench.Infrastructure
             if (!options.UsePng || !string.IsNullOrWhiteSpace(options.DocumentFolder))
                 return Array.Empty<(string From, string To)>();
             var selected = imageIds == null ? null : new HashSet<int>(imageIds);
-            var nodes = plan.Nodes.Where(node => node.IsImage && (selected == null || selected.Contains(node.Id))).ToDictionary(node => node.Id);
+            var nodes = plan.Nodes.Where(node => node.RequiresSprite && (selected == null || selected.Contains(node.Id)) &&
+                options.RegisteredImageChoices?.ContainsKey(node.Id) != true).ToDictionary(node => node.Id);
             if (nodes.Count == 0) return Array.Empty<(string From, string To)>();
             var index = PsdImageStorage.LoadIndex(PsdImageCommonCatalog.IndexPath(options));
             var library = new PsdImageLibrary(options, plan.AssetGuid, DocumentRoot(plan, options), index, null);
             return library.PreviewDocumentMoves(nodes, fingerprint);
         }
+
+        internal static IReadOnlyList<PsdRegisteredImageReview> PreviewRegisteredImages(PsdPrefabPlan plan,
+            PsdImageExportOptions options, IEnumerable<int> imageIds,
+            Func<PsdPrefabNode, (string Hash, int Width, int Height, string ExportFingerprint)> source)
+        {
+            if (!options.UsePng) return Array.Empty<PsdRegisteredImageReview>();
+            var ids = imageIds == null ? null : new HashSet<int>(imageIds);
+            var nodes = plan.Nodes.Where(node => node.RequiresSprite && (ids == null || ids.Contains(node.Id))).ToArray();
+            var referenced = nodes.Select(node => options.NodeSettings.Get(node.Id).VisualReuse)
+                .Where(choice => choice != null && !choice.IsAsset).Select(choice => choice.SourceId).ToHashSet();
+            var library = ReadRegisteredLibrary(plan, options);
+            var reviews = new List<PsdRegisteredImageReview>();
+            foreach (var node in nodes)
+            {
+                if (referenced.Contains(node.Id) || options.NodeSettings.Get(node.Id).VisualReuse != null ||
+                    !library.HasRegisteredIndependent(node.Id)) continue;
+                var image = source(node);
+                var review = library.ReviewRegistered(node.Id, image.Hash, image.Width, image.Height, image.ExportFingerprint);
+                if (review != null) reviews.Add(review);
+            }
+            return reviews.AsReadOnly();
+        }
+
+        internal static PsdImageLibrary ReadRegisteredLibrary(PsdPrefabPlan plan, PsdImageExportOptions options)
+            => new PsdImageLibrary(options, plan.AssetGuid, DocumentRoot(plan, options),
+                PsdImageStorage.LoadIndex(PsdImageCommonCatalog.IndexPath(options)), null);
 
         private static string DocumentRoot(PsdPrefabPlan plan, PsdImageExportOptions options)
         {
@@ -150,7 +177,7 @@ namespace PsdUiWorkbench.Infrastructure
             PsdImageExportOptions options, IEnumerable<int> imageIds, bool prefabMigration)
         {
             var selected = imageIds == null ? null : new HashSet<int>(imageIds);
-            var nodes = plan.Nodes.Where(node => node.IsImage && (selected == null || selected.Contains(node.Id))).ToArray();
+            var nodes = plan.Nodes.Where(node => node.RequiresSprite && (selected == null || selected.Contains(node.Id))).ToArray();
             if (nodes.Length == 0) { Checkpoint("准备图片导出", 0); return; }
             var primarySource = FreezeSource(plan.AssetGuid);
             Checkpoint("准备图片导出", 0);
@@ -221,6 +248,8 @@ namespace PsdUiWorkbench.Infrastructure
             }
             long retainedBytes = 0;
             bool sourceIsPsd = IsPsdSource(primarySource.Path);
+            PsdImageLibrary previewLibrary = null;
+            Func<PsdImageLibrary> registeredImages = prefabMigration ? null : () => previewLibrary ??= ReadRegisteredLibrary(plan, options);
             for (int i = 0; i < requests.Count; i++)
             {
                 var request = requests[i];
@@ -235,8 +264,22 @@ namespace PsdUiWorkbench.Infrastructure
                 var pixels = source.Read(request.Node, original);
                 if (pixels.Rgba.LongLength > MaximumSingleImagePixelBytes ||
                     pixels.Rgba.LongLength + retainedBytes > MaximumRetainedPixelBytes) throw PixelBudgetExceeded();
-                request.Result = PsdImageDecodeService.Process(pixels, settings, options.AutoNineSlice);
+                request.Result = PsdImageDecodeService.Process(pixels, settings, options.AutoNineSlice, request.Node.Id, registeredImages);
                 request.Fingerprint = PsdImageFingerprint.Compute(request.Result.Pixels, request.Result.Border, request.Result.IsSliced);
+                if (!prefabMigration && settings.VisualReuse == null)
+                {
+                    request.SourcePixelsFingerprint = ReferenceEquals(pixels, request.Result.Pixels) && !request.Result.IsSliced
+                        ? request.Fingerprint : PsdImageFingerprint.ComputeSourcePixels(pixels);
+                    request.SourceWidth = pixels.Width;
+                    request.SourceHeight = pixels.Height;
+                    if (options.RegisteredImageChoices?.TryGetValue(request.Node.Id, out var choice) == true &&
+                        choice?.Action == PsdRegisteredImageAction.PublishNew)
+                    {
+                        request.VersionPixels = pixels;
+                        if (!ReferenceEquals(pixels, request.Result.Pixels))
+                            retainedBytes = checked(retainedBytes + pixels.Rgba.LongLength);
+                    }
+                }
                 retainedBytes = checked(retainedBytes + request.Result.Pixels.Rgba.LongLength);
                 if (retainedBytes > MaximumRetainedPixelBytes) throw PixelBudgetExceeded();
                 if (!string.IsNullOrEmpty(request.Result.Diagnostic)) _diagnostics.Add(request.Name + "：" + request.Result.Diagnostic);
@@ -245,7 +288,7 @@ namespace PsdUiWorkbench.Infrastructure
             ValidateSource(true);
             requests = PsdImageVisualReuseResolver.Apply(requests, nodes.Select(node => node.Id), options, _diagnostics);
             long requiredBytes = requests.GroupBy(request => request.GroupKey)
-                .Sum(group => group.First().Result.Pixels.Rgba.LongLength);
+                .Sum(group => Math.Max(group.First().Result.Pixels.Rgba.LongLength, group.First().VersionPixels?.Rgba.LongLength ?? 0));
             Checkpoint("图片磁盘预检", 0.32f);
             PsdImageStorage.Preflight(new[] { options.ImageRoot, options.CommonRoot, documentRoot }, requiredBytes);
             PsdImageStorage.EnsureFolder(options.ImageRoot);
@@ -269,6 +312,22 @@ namespace PsdUiWorkbench.Infrastructure
                     var next = new List<PsdImageRequest> { request }; groups.Add(next);
                     sources.Add(request.GroupKey, next);
                 }
+            }
+            if (!prefabMigration)
+            {
+                var unresolved = new List<string>();
+                foreach (var group in groups)
+                {
+                    var request = group[0];
+                    if (group.Count != 1 || request.Choice != null) continue;
+                    var review = _library.ReviewRegistered(request.SourceId, request.SourcePixelsFingerprint,
+                        request.SourceWidth, request.SourceHeight, request.Fingerprint);
+                    if (review?.State == PsdRegisteredImageState.Blocked ||
+                        review?.State == PsdRegisteredImageState.SourceChanged && !_library.TryGetReviewAction(review, out _))
+                        unresolved.Add($"「{request.Node.Name}」（ID {request.Node.Id}）：{review.Message}");
+                }
+                if (unresolved.Count > 0)
+                    throw new InvalidOperationException("已有图片需要复核；未写入新图片：\n" + string.Join("\n", unresolved));
             }
             _journal = new PsdImageJournal(_indexPath);
             foreach (var group in groups)

@@ -57,7 +57,14 @@ namespace PsdUiWorkbench.Core
                 foreach (var node in children[parent])
                 {
                     var rect = bounds[node.Id];
-                    nodes.Add(new PsdPrefabNode(node, rect, parentBounds, sibling++, images.Contains(node.Id), !hidden.Contains(node.Id), names));
+                    bool image = images.Contains(node.Id);
+                    bool placeholder = image && !node.IsGroup && node.SourceKind != PsdLayerKind.Text &&
+                        exportState.IsImagePlaceholder(node.Id);
+                    bool scrollList = exportState.IsScrollList(node.Id) && node.Id >= 0 && node.IsGroup &&
+                        !node.Flatten && !image && string.IsNullOrEmpty(node.SpriteId) &&
+                        !prefabReuse.References.ContainsKey(node.Id) && !prefabReuse.IsReplacedDescendant(document, node.Id);
+                    nodes.Add(new PsdPrefabNode(node, rect, parentBounds, sibling++, image, !hidden.Contains(node.Id), names,
+                        placeholder, scrollList));
                     BuildChildren(node.Id, rect);
                 }
             }

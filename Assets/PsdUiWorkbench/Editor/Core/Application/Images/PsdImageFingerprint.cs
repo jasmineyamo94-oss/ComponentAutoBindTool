@@ -7,6 +7,9 @@ namespace PsdUiWorkbench.Core
 {
     public static class PsdImageFingerprint
     {
+        // 比较 PSD 解码像素时不包含任何九宫格决策；与旧 Simple 指纹同格式，可有据兼容。
+        public static string ComputeSourcePixels(PsdImagePixels pixels) => Compute(pixels, default, false);
+
         public static string Compute(PsdImagePixels pixels, PsdImageBorder border, bool isSliced)
         {
             if (pixels == null) throw new ArgumentNullException(nameof(pixels));

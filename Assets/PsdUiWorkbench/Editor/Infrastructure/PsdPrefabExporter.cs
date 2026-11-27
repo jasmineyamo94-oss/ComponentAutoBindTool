@@ -60,7 +60,7 @@ namespace PsdUiWorkbench.Infrastructure
                 !string.Equals(Path.GetExtension(assetPath), ".prefab", StringComparison.OrdinalIgnoreCase) || assetPath.Contains('\\'))
                 throw new ArgumentException("请选择 Assets 目录内的 .prefab 路径。", nameof(assetPath));
             var sprites = new Dictionary<int, Sprite>();
-            foreach (var node in plan.Nodes.Where(n => n.IsImage))
+            foreach (var node in plan.Nodes.Where(n => n.RequiresSprite))
             {
                 if (solidFills != null && solidFills.ContainsKey(node.Id)) continue;
                 var sprite = imageAssets != null && imageAssets.TryGetValue(node.Id, out var resource)
@@ -113,18 +113,23 @@ namespace PsdUiWorkbench.Infrastructure
                     if (node.IsImage)
                     {
                         var image = rect.gameObject.AddComponent<UnityEngine.UI.Image>();
-                        image.sprite = solid ? null : sprites[node.Id];
+                        image.sprite = solid || node.IsImagePlaceholder ? null : sprites[node.Id];
                         image.type = !solid && imageAssets != null && imageAssets.TryGetValue(node.Id, out var resource) &&
                             resource.IsSliced ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
                         image.color = solid ? (Color)fill.Color : Color.white;
                         image.preserveAspect = false;
                         image.useSpriteMesh = false;
                         image.raycastTarget = false;
+                        if (node.IsImagePlaceholder) image.enabled = false;
                     }
                     rect.gameObject.SetActive(node.ActiveSelf);
                 }
                 layerRoot.gameObject.SetActive(plan.ContentActive);
-                if (assembleReuse) reuse.Assemble(plan, output, transforms);
+                if (assembleReuse)
+                {
+                    PsdScrollListTemplate.Assemble(plan, transforms);
+                    reuse.Assemble(plan, output, transforms);
+                }
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, output, out bool success);
                 if (!success || prefab == null) throw new IOException("Prefab 保存失败：" + output);
                 prefab.SetActive(true);

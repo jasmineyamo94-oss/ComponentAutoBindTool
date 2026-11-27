@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using PsdUiWorkbench.Core;
@@ -60,15 +61,15 @@ namespace PsdUiWorkbench.Infrastructure
             => ExportCore(plan, textSources, fonts, defaultFont, assetPath, resolveSprite, renderingMode,
                 rejectedLayers, imageOptions, isCurrent, cancel, assets, requireExactPath);
 
-        // 正式入口只装配已通过源字形检查的同一份排版计划，避免替换标点后重新解析原文。
+        // 正式入口装配已完成字库生成的排版计划；缺字占位不能作为 PSD 原稿行宽的证据。
         internal static PsdTmpPrefabExportResult ExportPrepared(PsdPrefabPlan plan,
             IReadOnlyDictionary<int, PsdTextLayoutPlan> preparedPlans, IReadOnlyDictionary<string, TMP_FontAsset> fonts,
             string assetPath, Func<string, Sprite> resolveSprite, PsdTmpRenderingMode renderingMode,
             IReadOnlyDictionary<int, string> rejectedLayers, PsdImageExportOptions imageOptions,
             Func<bool> isCurrent, Func<string, float, bool> cancel, PsdGeneratedTextAssets assets, bool requireExactPath,
-            PsdTmpKerningEvidence kerningEvidence)
+            PsdTmpKerningEvidence kerningEvidence, ISet<int> layersWithMissingGlyphs)
             => ExportCore(plan, null, fonts, null, assetPath, resolveSprite, renderingMode, rejectedLayers,
-                imageOptions, isCurrent, cancel, assets, requireExactPath, preparedPlans, kerningEvidence);
+                imageOptions, isCurrent, cancel, assets, requireExactPath, preparedPlans, kerningEvidence, layersWithMissingGlyphs);
 
         private static PsdTmpPrefabExportResult ExportCore(PsdPrefabPlan plan,
             IReadOnlyDictionary<int, PsdTextSource> textSources, IReadOnlyDictionary<string, TMP_FontAsset> fonts,
@@ -76,7 +77,8 @@ namespace PsdUiWorkbench.Infrastructure
             PsdTmpRenderingMode renderingMode, IReadOnlyDictionary<int, string> rejectedLayers,
             PsdImageExportOptions imageOptions, Func<bool> isCurrent, Func<string, float, bool> cancel,
             PsdGeneratedTextAssets assets, bool requireExactPath,
-            IReadOnlyDictionary<int, PsdTextLayoutPlan> preparedPlans = null, PsdTmpKerningEvidence kerningEvidence = null)
+            IReadOnlyDictionary<int, PsdTextLayoutPlan> preparedPlans = null, PsdTmpKerningEvidence kerningEvidence = null,
+            ISet<int> layersWithMissingGlyphs = null)
         {
             if (plan == null || (textSources == null && preparedPlans == null) || fonts == null) throw new ArgumentNullException();
             if (!Enum.IsDefined(typeof(PsdTmpRenderingMode), renderingMode)) throw new ArgumentOutOfRangeException(nameof(renderingMode));
@@ -91,12 +93,12 @@ namespace PsdUiWorkbench.Infrastructure
                 PsdGeneratedTextAssets.CheckCurrent(isCurrent, cancel);
             }
             var available = new HashSet<string>(fonts.Keys);
-            var imageIds = new HashSet<int>(plan.Nodes.Where(n => n.IsImage).Select(n => n.Id));
+            var imageIds = new HashSet<int>(plan.Nodes.Where(n => n.RequiresSprite).Select(n => n.Id));
             var skipped = rejectedLayers?.Where(pair => imageIds.Contains(pair.Key))
                 .ToDictionary(pair => pair.Key, pair => pair.Value) ?? new Dictionary<int, string>();
             var textPlans = new Dictionary<int, PsdTextLayoutPlan>();
             var prefixRules = PsdComponentPrefixRules.GetPrefixes();
-            foreach (var node in plan.Nodes.Where(n => n.IsImage && !skipped.ContainsKey(n.Id) &&
+            foreach (var node in plan.Nodes.Where(n => n.RequiresSprite && !skipped.ContainsKey(n.Id) &&
                 (preparedPlans?.ContainsKey(n.Id) ?? textSources.ContainsKey(n.Id))))
             {
                 PsdTextLayoutPlan textPlan;
@@ -121,7 +123,7 @@ namespace PsdUiWorkbench.Infrastructure
             }
             using var images = imageOptions != null && imageOptions.UsePng
                 ? PsdImageExportSession.PrepareForPrefab(plan, resolveSprite, imageOptions,
-                    plan.Nodes.Where(node => node.IsImage && !textPlans.ContainsKey(node.Id) &&
+                    plan.Nodes.Where(node => node.RequiresSprite && !textPlans.ContainsKey(node.Id) &&
                         !skipped.ContainsKey(node.Id)).Select(node => node.Id), isCurrent, cancel)
                 : null;
             string output = null, resources = null;
@@ -227,12 +229,14 @@ namespace PsdUiWorkbench.Infrastructure
                     UnityEngine.Object.DestroyImmediate(image);
                     UnityEngine.Object.DestroyImmediate(rect.GetComponent<CanvasRenderer>());
                     IReadOnlyList<TextMeshProUGUI> built;
+                    bool useSourceWidthEvidence = layersWithMissingGlyphs?.Contains(pair.Key) != true;
                     try
                     {
                         built = PsdTmpTextBuilder.Build(rect, pair.Value,
                             run => renderFonts[run.Style.FontKey], materials.Resolve,
                             renderingMode != PsdTmpRenderingMode.OuterOutline,
-                            useComponentFillRgb: renderingMode == PsdTmpRenderingMode.OuterOutline);
+                            useComponentFillRgb: renderingMode == PsdTmpRenderingMode.OuterOutline,
+                            useSourceWidthEvidence: useSourceWidthEvidence);
                     }
                     catch (InvalidOperationException exception)
                     {
@@ -244,7 +248,8 @@ namespace PsdUiWorkbench.Infrastructure
                         prefixes.Split('_').All(prefix => string.Equals(prefix, tmpPrefix, StringComparison.Ordinal));
                     // 正式导出只简化语义名或纯 TMP 绑定名；混合、未知前缀及历史候选沿用旧节点。
                     var text = built.Single();
-                    if (kerningEvidence != null && kerningEvidence.TryAdjust(planById[pair.Key], pair.Value, text, plan.Width, plan.Height))
+                    if (useSourceWidthEvidence && kerningEvidence != null &&
+                        kerningEvidence.TryAdjust(planById[pair.Key], pair.Value, text, plan.Width, plan.Height))
                         rasterAdjusted.Add($"「{rect.name}」");
                     var direct = assets != null && (pureTmpName || fullName.IndexOf('_') < 0)
                         ? PsdTmpTextBuilder.TryMoveToLayer(rect, text) : null;
@@ -284,6 +289,7 @@ namespace PsdUiWorkbench.Infrastructure
                 foreach (var pair in activation.Where(p => p.Key != root)) pair.Key.SetActive(pair.Value);
                 canvas.enabled = true; scaler.enabled = true;
                 rootRect.localScale = Vector3.one;
+                PsdScrollListTemplate.Assemble(plan, transforms);
                 reuse.Assemble(plan, output, transforms);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, output, out bool saved);
                 if (!saved || prefab == null) throw new IOException("TMP 候选 Prefab 保存失败。");
@@ -422,7 +428,7 @@ namespace PsdUiWorkbench.Infrastructure
                     }
                     // TMP 的预设检索先按字体名称首词搜索材质，再核对图集引用。
                     string prefix = new string(font.name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray());
-                    material.name = prefix + " - Text Style " + (_materialCount + 1).ToString("D2");
+                    material.name = $"{prefix} - {DescribeStyle(material)} - {(_materialCount + 1).ToString("D2", CultureInfo.InvariantCulture)}";
                     string path = _assets == null
                         ? AssetDatabase.GenerateUniqueAssetPath(_folder + "/" + material.name + ".mat")
                         : _assets.MaterialPath(material.name);
@@ -436,6 +442,26 @@ namespace PsdUiWorkbench.Infrastructure
                     return material;
                 }
                 catch { if (!EditorUtility.IsPersistent(material)) UnityEngine.Object.DestroyImmediate(material); throw; }
+            }
+
+            // 在复用判定之后读取实际保存的 Shader 参数，名称不参与材质比较。
+            private static string DescribeStyle(Material material)
+            {
+                string Number(string property) => material.GetFloat(property).ToString("R", CultureInfo.InvariantCulture);
+                string Hex(string property) => ColorUtility.ToHtmlStringRGBA(material.GetColor(property));
+                bool enabled = material.IsKeywordEnabled("OUTLINE_ON");
+                string mode = !enabled ? "Off" : material.shader.name switch
+                {
+                    PsdTmpOuterStroke.UserShaderName when material.GetFloat("_OutlineMode") >= 0.5f => "Out",
+                    PsdTmpOuterStroke.ShaderName => "OutX",
+                    PsdTmpGlyphLocalBold.ShaderName => "OutG",
+                    _ => "Ctr"
+                };
+                string style = $"{mode} T{Number("_OutlineWidth")}";
+                if (enabled) style += $" S{Hex("_OutlineColor")}";
+                if (!material.GetColor("_FaceColor").Equals(Color.white)) style += $" F{Hex("_FaceColor")}";
+                // W 依次记录常规与粗体字重。
+                return style + $" W{Number("_WeightNormal")}_{Number("_WeightBold")}";
             }
 
             private static void ConfigureCenteredOutline(Material material, float pixels, float glyphScale, float maximumWeight)

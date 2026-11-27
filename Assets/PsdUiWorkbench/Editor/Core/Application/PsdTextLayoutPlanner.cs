@@ -24,7 +24,7 @@ namespace PsdUiWorkbench.Core
             var style = source.Spans[0].Style;
             if (source.Spans.Any(span => !SameStyle(style, span.Style)))
             {
-                reason = "同层存在样式差异（字号、字距、颜色、字重或描边），当前单 TMP 导出不支持。";
+                reason = "同层存在样式差异（字号、字距、字重、填充透明度或描边），当前单 TMP 导出不支持。";
                 return false;
             }
             // 优先保留正文占比最大的可用字体，同数量时按名称排序，不依赖资源搜索顺序。
@@ -39,17 +39,22 @@ namespace PsdUiWorkbench.Core
                 return false;
             }
             bool substituted = source.Spans.Any(span => span.Style.FontKey != font);
+            bool hasMultipleColors = source.Spans.Any(span => !span.Style.Color.Equals(style.Color));
+            var colors = hasMultipleColors
+                ? source.Spans.Select(span => new PsdTextColorSpan(span.Start, span.Length, span.Style.Color)).ToArray()
+                : null;
+            var fill = hasMultipleColors ? new PsdTextColor(1, 1, 1, style.Color.A) : style.Color;
             var normalized = new PsdTextStyle(font, style.FontSize, style.FauxBold, style.Tracking,
-                style.Color, style.StrokePixels, style.StrokeColor, source.Spans.Any(span => span.Style.UseKerning), style.StrokePosition);
+                fill, style.StrokePixels, style.StrokeColor, source.Spans.Any(span => span.Style.UseKerning), style.StrokePosition);
             plan = new PsdTextLayoutPlan(source, rootBounds,
-                new[] { new PsdTextRunPlan(source.Text, normalized, false) }, substituted);
+                new[] { new PsdTextRunPlan(source.Text, normalized, false, colors) }, substituted);
             reason = "";
             return true;
         }
 
         private static bool SameStyle(PsdTextStyle a, PsdTextStyle b) =>
             a.FontSize == b.FontSize && a.FauxBold == b.FauxBold && a.Tracking == b.Tracking &&
-            a.Color.Equals(b.Color) &&
+            a.Color.A == b.Color.A &&
             a.StrokePixels == b.StrokePixels && a.StrokePosition == b.StrokePosition && a.StrokeColor.Equals(b.StrokeColor);
     }
 }

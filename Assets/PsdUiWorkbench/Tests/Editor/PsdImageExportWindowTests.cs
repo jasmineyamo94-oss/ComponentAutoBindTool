@@ -63,6 +63,57 @@ namespace PsdUiWorkbench.Tests
         }
 
         [Test]
+        public void ChangedRegisteredPsdImagesAreListedOnTheirCardsBeforeAnyWrite()
+        {
+            string folder = "Assets/PsdUiWorkbench/Tests/RegisteredReview_" + Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets/PsdUiWorkbench/Tests", System.IO.Path.GetFileName(folder));
+            string path = folder + "/source.bytes";
+            void Write(byte red)
+            {
+                System.IO.File.WriteAllBytes(path, PsdImagePixelSourceFixture.Build(new[]
+                {
+                    new PsdImagePixelSourceFixture.Layer { Id = 1, Rgba = new byte[] { red, 22, 33, 255 } },
+                    new PsdImagePixelSourceFixture.Layer { Id = 2, Rgba = new byte[] { 11, red, 33, 255 } }
+                }));
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            }
+            try
+            {
+                Write(11);
+                _guid = AssetDatabase.AssetPathToGUID(path);
+                var plan = PsdPrefabPlanner.Build(new PsdDocumentSnapshot(_guid, 8, 8, new[]
+                {
+                    new PsdNode(1, null, "ui_icon_sun", false, true, true, false, "one", new PixelRect(0, 0, 1, 1), 0),
+                    new PsdNode(2, null, "ui_icon_moon", false, true, true, false, "two", new PixelRect(0, 0, 1, 1), 1)
+                }), new PsdVisibilityState());
+                var options = new PsdImageExportOptions
+                    { ImageRoot = folder + "/Images", CommonRoot = folder + "/Common", Deduplicate = false };
+                using (var initial = PsdImageExportSession.Prepare(plan, null, options)) initial.Complete();
+                string indexPath = options.ImageRoot + "/.psd-image-index.json";
+                byte[] before = System.IO.File.ReadAllBytes(indexPath);
+                Write(50);
+                _window = PsdImageExportWindow.OpenForSelection(plan, options, _ => Assert.Fail("未经选择不得导出"), () => true);
+                _window.CreateGUI();
+                Assert.That(_window.PrepareInlineReview(), Is.True, _window.Error);
+                Assert.That(_window.Submit(), Is.False);
+                Assert.That(_window.Error, Does.Contain("2 张"));
+                foreach (int id in new[] { 1, 2 })
+                {
+                    var card = _window.rootVisualElement.Q("registeredImage_" + id);
+                    Assert.That(card.Q<Button>("keepRegisteredImage_" + id), Is.Not.Null);
+                    Assert.That(card.Q<Button>("publishRegisteredImage_" + id), Is.Not.Null);
+                }
+                Assert.That(System.IO.File.ReadAllBytes(indexPath), Is.EqualTo(before));
+                Assert.That(AssetDatabase.LoadMainAssetAtPath(PsdImageSettingsRepository.GetConfigPath(_guid)), Is.Null);
+            }
+            finally
+            {
+                if (_window != null) _window.Close();
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [Test]
         public void UnchangedPrefabRedirectShowsNoWriteWithoutSavingImageDraft()
         {
             var plan = Plan();
@@ -113,6 +164,45 @@ namespace PsdUiWorkbench.Tests
             Assert.That(_window.rootVisualElement.Q("node_2").ClassListContains("image-export-selected"), Is.True);
             Assert.That(original.NodeSettings.Nodes, Is.Empty);
             Assert.That(AssetDatabase.LoadMainAssetAtPath(PsdImageSettingsRepository.GetConfigPath(_guid)), Is.Null);
+        }
+
+        [Test]
+        public void ImageReviewDoesNotDecodeNameOrRecommendPlaceholderEvenWithIdenticalPixels()
+        {
+            string folder = "Assets/PsdUiWorkbench/Tests/PlaceholderReview_" + Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets/PsdUiWorkbench/Tests", System.IO.Path.GetFileName(folder));
+            try
+            {
+                string path = folder + "/source.bytes";
+                System.IO.File.WriteAllBytes(path, PsdImagePixelSourceFixture.Build(new[]
+                {
+                    new PsdImagePixelSourceFixture.Layer { Id = 1 },
+                    new PsdImagePixelSourceFixture.Layer { Id = 2 }
+                }));
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                _guid = AssetDatabase.AssetPathToGUID(path);
+                var plan = PsdPrefabPlanner.Build(new PsdDocumentSnapshot(_guid, 8, 8, new[]
+                {
+                    new PsdNode(1, null, "待换图", false, true, true, false, "one", new PixelRect(0, 0, 1, 1), 0),
+                    new PsdNode(2, null, "MoonIcon", false, true, true, false, "two", new PixelRect(0, 0, 1, 1), 1)
+                }), new PsdVisibilityState(), new PsdExportState(imagePlaceholderLayerIds: new[] { 1 }));
+                int exports = 0;
+                _window = PsdImageExportWindow.OpenForSelection(plan,
+                    new PsdImageExportOptions { ImageRoot = folder + "/Images", CommonRoot = folder + "/Images/Common" },
+                    _ => exports++, () => true, imageIds: PsdTextPrefabExport.GetImageLayerIds(plan));
+                _window.CreateGUI();
+                Assert.That(_window.PrepareInlineReview(), Is.True, _window.Error);
+                Assert.That(_window.ReviewPlan.Images.Keys, Is.EquivalentTo(new[] { 2 }));
+                Assert.That(_window.ReviewPlan.Groups, Is.Empty);
+                Assert.That(_window.rootVisualElement.Q("node_1"), Is.Null);
+                Assert.That(_window.Submit(), Is.True, _window.Error);
+                Assert.That(exports, Is.EqualTo(1));
+            }
+            finally
+            {
+                if (_window != null) _window.Close();
+                AssetDatabase.DeleteAsset(folder);
+            }
         }
 
         [TestCase(false)]
@@ -595,6 +685,16 @@ namespace PsdUiWorkbench.Tests
                 Assert.That(metrics.text, Does.Contain("匹配分 100.00%").And.Contain("整体 MAE 0.00000000")
                     .And.Contain("最大分块 MAE 0.00000000").And.Contain("阈值").And.Contain("上限"));
                 Assert.That(detail.text, Does.Contain(common));
+                Assert.That(_window.SaveSettings(), Is.True, _window.Error);
+                _window.Close();
+                // 打开窗口传入的草稿会覆盖同 ID 的已保存项，此处重新读取已确认的 Common 关系。
+                options.NodeSettings = PsdImageExportSettings.instance.Capture(_guid).NodeSettings;
+                _window = PsdImageExportWindow.OpenForSelection(plan, options, null, () => true, _ => sprite);
+                _window.CreateGUI();
+                Assert.That(_window.PrepareInlineReview(), Is.True, _window.Error);
+                Assert.That(_window.ReviewPlan.Groups.Single().MemberIds, Is.EqualTo(new[] { 1 }));
+                Assert.That(_window.rootVisualElement.Q("imageGroup_1").Q<Button>("reuseGroup_1"), Is.Null);
+                Assert.That(_window.CaptureOptions().NodeSettings.Get(1).VisualReuse?.IsAsset, Is.True);
             }
             finally
             {

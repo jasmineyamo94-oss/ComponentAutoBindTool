@@ -19,11 +19,14 @@ namespace PsdUiWorkbench.Infrastructure
         {
             if (plan.PrefabReuse.Sources.Count == 0) return;
             var sources = plan.PrefabReuse.Sources.Values.Where(s => transforms.ContainsKey(s.NodeId)).OrderBy(s => s.Key).ToArray();
+            var placeholders = plan.Nodes.Where(node => node.IsImagePlaceholder && transforms.ContainsKey(node.Id))
+                .Select(node => transforms[node.Id]).ToArray();
             foreach (var source in sources)
             {
                 var original = transforms[source.NodeId];
                 if (!original.GetComponentsInChildren<UnityEngine.UI.Image>(true).Any(image => image.sprite != null) &&
-                    original.GetComponentsInChildren<TMPro.TextMeshProUGUI>(true).Length == 0)
+                    original.GetComponentsInChildren<TMPro.TextMeshProUGUI>(true).Length == 0 &&
+                    !placeholders.Any(rect => rect == original || rect.IsChildOf(original)))
                     throw new InvalidOperationException($"复用源没有实际可导出的图像或文本（ID {source.NodeId}），已停止导出。");
             }
             if (sources.Length == 0) return;

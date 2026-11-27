@@ -66,6 +66,50 @@ namespace PsdUiWorkbench.Tests
         }
 
         [UnityTest]
+        public IEnumerator ScrollListMenuMarksOnlyTheGroupAndLeavesItsLogicalChildrenInPlace()
+        {
+            string guid = Guid.NewGuid().ToString("N");
+            string path = PsdVisibilityRepository.GetConfigPath(guid);
+            var window = ScriptableObject.CreateInstance<PsdWorkbenchWindow>();
+            try
+            {
+                window.ShowUtility();
+                window.position = new Rect(100, 100, 900, 550);
+                yield return null;
+                var session = window.Session;
+                var document = new PsdDocumentSnapshot(guid, 200, 300,
+                    new[] { Layer(1, group: true), Layer(2, 1), Layer(3, 1) });
+                session.Refresh(document);
+                var tree = window.rootVisualElement.Q<PsdLayerTree>();
+                tree.SetDocument(session, "滚动标记测试");
+                tree.ExpandAll();
+                yield return WaitForRows(tree, 1, 2, 3);
+
+                Assert.That(OpenMenu(tree, 2).MenuItems().OfType<DropdownMenuAction>().Any(action => action.name == "滚动列表"), Is.False);
+                Execute(OpenMenu(tree, 1), "滚动列表");
+                yield return WaitForRows(tree, 1, 2, 3);
+                Assert.That(Row(tree, 1).Q<Label>("exportBadge").text, Is.EqualTo("滚动列表"));
+                Assert.That(Row(tree, 1).Q<Label>("exportBadge").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(session.IsScrollList(1), Is.True);
+                Assert.That(session.IsScrollList(2), Is.False);
+                Assert.That(session.Document.Find(2).ParentId, Is.EqualTo(1));
+                var marked = OpenMenu(tree, 1);
+                Assert.That(marked.MenuItems().OfType<DropdownMenuAction>().Single(action => action.name == "滚动列表").status,
+                    Is.EqualTo(DropdownMenuAction.Status.Checked));
+                Execute(marked, "滚动列表");
+                yield return WaitForRows(tree, 1);
+                Assert.That(session.IsScrollList(1), Is.False);
+                Assert.That(Row(tree, 1).Q<Label>("exportBadge").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+            }
+            finally
+            {
+                window.Close();
+                var config = AssetDatabase.LoadMainAssetAtPath(path);
+                if (config != null) { Undo.ClearUndo(config); AssetDatabase.DeleteAsset(path); }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator RightClickBatchAndInheritedBadgesSurviveVirtualization()
         {
             var window = ScriptableObject.CreateInstance<TreeHostWindow>();

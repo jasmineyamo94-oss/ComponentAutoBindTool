@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -45,6 +46,93 @@ namespace PsdUiWorkbench.Tests
             Assert.Throws<ArgumentException>(() => new PsdTextSource(1, "A😀B", 0, 0, PsdTextAlignment.Left,
                 new[] {new PsdTextSourceSpan(0, 2, Style("Known")), new PsdTextSourceSpan(2, 2, Style("Known"))}));
             Assert.Throws<ArgumentException>(() => new PsdTextSource(1, "A\rB", 0, 0, PsdTextAlignment.Left, new[] {new PsdTextSourceSpan(0, 3, Style("Known"))}));
+        }
+
+        [Test]
+        public void MulticolorTextKeepsLiteralTmpTagsAndEscapeSequences()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("TMP 排版需要真实图形设备。");
+            var font = TMP_Settings.defaultFontAsset;
+            var root = new GameObject("Colors", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                const string raw = @"A<b>\n\u003Csize=200>\U0000003Cbr></b></noparse><br>B";
+                var bounds = new PixelRect(0, 0, 400, 100);
+                var white = new PsdTextStyle("Known", 30, false, 0, PsdTextColor.White, 0, PsdTextColor.White);
+                var green = new PsdTextStyle("Known", 30, false, 0, new PsdTextColor(0, 1, 0, 1), 0, PsdTextColor.White);
+                var source = new PsdTextSource(7, raw, 0, 30, PsdTextAlignment.Left,
+                    new[] { new PsdTextSourceSpan(0, 1, white), new PsdTextSourceSpan(1, raw.Length - 1, green) });
+                var plan = PsdTextLayoutPlanner.Build(source, bounds, new HashSet<string> { "Known" });
+                Assert.That(plan.Runs.Single().Text, Is.EqualTo(raw));
+                var rect = (RectTransform)root.transform;
+                rect.sizeDelta = new Vector2(bounds.Width, bounds.Height);
+                var text = PsdTmpTextBuilder.Build(rect, plan, _ => font, (_, _, _) => font.material).Single();
+                var characters = text.textInfo.characterInfo.Take(text.textInfo.characterCount).ToArray();
+                Assert.That(new string(characters.Select(c => c.character).ToArray()), Is.EqualTo(raw));
+                Assert.That(characters[0].color, Is.EqualTo(new Color32(255, 255, 255, 255)));
+                Assert.That(characters.Skip(1).All(c => c.color.Equals(new Color32(0, 255, 0, 255))), Is.True);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        [Test]
+        public void BuffDescriptionExportsOneEditableColoredTmpWithSameFontMissingGlyph()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("TMP 排版需要真实图形设备。");
+            const string original = "Assets/Psd/战斗-buff界面.psd";
+            const int id = 1978;
+            string folder = "Assets/PsdUiWorkbench/Tests/TmpDescription_" + Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets/PsdUiWorkbench/Tests", Path.GetFileName(folder));
+            string copy = folder + "/Description.psd";
+            try
+            {
+                File.Copy(original, copy);
+                AssetDatabase.ImportAsset(copy, ImportAssetOptions.ForceSynchronousImport);
+                AssetDatabase.SetImporterOverride<WorkbenchPsdImporter>(copy);
+                var importer = (WorkbenchPsdImporter)AssetImporter.GetAtPath(copy);
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Multiple;
+                importer.useMosaicMode = true;
+                importer.SaveAndReimport();
+                string guid = AssetDatabase.AssetPathToGUID(copy);
+                var document = new UnityPsdDocumentSource().Load(guid).Document;
+                var keep = new HashSet<int>();
+                for (var node = document.Find(id); node != null; node = node.ParentId is int parent ? document.Find(parent) : null)
+                    keep.Add(node.Id);
+                var names = new PsdNodeNameState(new Dictionary<int, string> { [id] = "TMTxt_DescriptionText" });
+                var result = PsdTextPrefabExport.ExportWithGeneratedTextAssets(guid, new PsdVisibilityState(), folder + "/Description.prefab",
+                    PsdTmpRenderingMode.OuterOutline, new PsdExportState(document.Nodes.Where(node => !keep.Contains(node.Id)).Select(node => node.Id)),
+                    names, new PsdPrefabReuseState(), null, null, null,
+                    new PsdGeneratedTextAssetFolders(folder + "/Fonts", folder + "/Materials"), true);
+                Assert.That(result.SkippedTextLayers, Is.Zero, result.Diagnostic);
+                Assert.That(result.Diagnostic, Does.Contain("TMTxt_DescriptionText").And.Contain("U+3002"));
+                Assert.That(result.TextComponents, Is.EqualTo(1));
+                Assert.That(result.ImageCount, Is.Zero, "文字不能回退到 Sprite。");
+
+                var root = PrefabUtility.LoadPrefabContents(result.AssetPath);
+                try
+                {
+                    var text = root.GetComponentsInChildren<TextMeshProUGUI>(true).Single();
+                    Assert.That(text.name, Is.EqualTo("TMTxt_DescriptionText"));
+                    Assert.That(text.richText, Is.True);
+                    Assert.That(text.text, Does.Contain("。"));
+                    Assert.That(text.font.name, Does.Contain("Toxia").IgnoreCase);
+                    Assert.That(text.font.characterLookupTable[0x3002].glyphIndex,
+                        Is.EqualTo(text.font.characterLookupTable['?'].glyphIndex));
+                    Assert.That(text.font.fallbackFontAssetTable, Is.Null.Or.Empty);
+                    text.ForceMeshUpdate(true, true);
+                    var chars = text.textInfo.characterInfo.Take(text.textInfo.characterCount).ToArray();
+                    Assert.That(new string(chars.Select(c => c.character).ToArray()),
+                        Is.EqualTo("Throw a Molotov \nexplodes on impa\ndealing fire dam\nand creating a f\nzone。"));
+                    Assert.That(chars.Where(c => c.isVisible).All(c => c.fontAsset == text.font), Is.True);
+                    int highlight = Array.FindIndex(chars, c => c.character == 'f');
+                    Assert.That(chars[highlight].color, Is.EqualTo(new Color32(248, 58, 12, 255)));
+                    Assert.That(chars[0].color, Is.EqualTo(new Color32(17, 32, 37, 255)));
+                    Assert.That(text.textInfo.lineCount, Is.EqualTo(5));
+                }
+                finally { PrefabUtility.UnloadPrefabContents(root); }
+            }
+            finally { AssetDatabase.DeleteAsset(folder); }
         }
 
         [TestCase(false)]
@@ -384,8 +472,10 @@ namespace PsdUiWorkbench.Tests
                 Assert.That(notice.fontSize, Is.EqualTo(34));
                 Assert.That(notice.characterSpacing, Is.EqualTo(5.5f));
                 Assert.That(notice.fontFeatures.Contains(kern), Is.False, "原稿两行均为 656 px，不能选择 637 px 的度量字偶距。");
-                Assert.That(quit.text, Does.EndWith("quit the game?"));
-                Assert.That(quit.fontFeatures.Contains(kern), Is.True, "发生字体和标点替换时保留原字偶距策略。");
+                Assert.That(quit.text, Does.EndWith("quit the game？"));
+                Assert.That(quit.font.characterLookupTable[0xFF1F].glyphIndex,
+                    Is.EqualTo(quit.font.characterLookupTable['?'].glyphIndex));
+                Assert.That(quit.fontFeatures.Contains(kern), Is.True, "非原字形不参与像素字偶距对照。");
                 Assert.That(File.ReadAllBytes(source), Is.EqualTo(sourceBytes));
             }
             finally { AssetDatabase.DeleteAsset(folder); }
@@ -423,7 +513,10 @@ namespace PsdUiWorkbench.Tests
                 TextMeshProUGUI Text(string name) => texts.Single(text => text.name == name);
                 Assert.That(Text("TMTxt_EmergencyEvacTitle").text, Is.EqualTo("Emergency Evac"));
                 Assert.That(Text("TMTxt_PromptTitle").text, Is.EqualTo("Prompt"));
-                Assert.That(Text("TMTxt_QuitConfirmMessage").text, Is.EqualTo("Are you sure you want to \nquit the game?"));
+                var confirm = Text("TMTxt_QuitConfirmMessage");
+                Assert.That(confirm.text, Is.EqualTo("Are you sure you want to \nquit the game？"));
+                Assert.That(confirm.font.characterLookupTable[0xFF1F].glyphIndex,
+                    Is.EqualTo(confirm.font.characterLookupTable['?'].glyphIndex));
                 Assert.That(Text("TMTxt_EvacuateNotice").text, Is.EqualTo("Battery fully charged Emergency Em\nBattery fully charged Emergency Em\n"));
                 var scene = EditorSceneManager.NewPreviewScene();
                 try
@@ -626,7 +719,7 @@ namespace PsdUiWorkbench.Tests
             AssetDatabase.CreateFolder(folder, "Fonts");
             AssetDatabase.CreateFolder(folder, "Materials");
             var folders = new PsdGeneratedTextAssetFolders(folder + "/Fonts", folder + "/Materials");
-            string guid = AssetDatabase.AssetPathToGUID("Assets/Psd/战斗-主菜单界面.psd");
+            string guid = AssetDatabase.AssetPathToGUID("Assets/Psd/战斗-主菜单界面（LevelMenuView）.psd");
             try
             {
                 AssetDatabase.CreateAsset(new Material(TMP_Settings.defaultFontAsset.material), folders.Fonts + "/Keep.mat");
@@ -740,6 +833,164 @@ namespace PsdUiWorkbench.Tests
         }
 
         [Test]
+        public void ExportedTmpDisablesRaycastsAndNamesMaterialsFromSavedStyle()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("TMP 排版需要真实图形设备。");
+            string folder = "Assets/PsdUiWorkbench/Tests/TmpStyles_" + Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets/PsdUiWorkbench/Tests", Path.GetFileName(folder));
+            try
+            {
+                var font = UnityEngine.Object.Instantiate(TMP_Settings.defaultFontAsset);
+                font.atlasPopulationMode = AtlasPopulationMode.Static;
+                font.normalStyle = font.boldStyle = 0;
+                AssetDatabase.CreateAsset(font, folder + "/Fixture Font.asset");
+                var samples = new[]
+                {
+                    (Name: "Plain", Text: "A", Width: 0f, Position: PsdTextStrokePosition.None, Face: PsdTextColor.White),
+                    (Name: "Outer", Text: "B", Width: 2f, Position: PsdTextStrokePosition.Outside, Face: PsdTextColor.White),
+                    (Name: "Near", Text: "C", Width: 2.01f, Position: PsdTextStrokePosition.Outside, Face: PsdTextColor.White),
+                    (Name: "Keep_Child", Text: "D", Width: 2f, Position: PsdTextStrokePosition.Center,
+                        Face: new PsdTextColor(1, 1, 1, 0.8f))
+                };
+                var plan = FixedImagePlan(folder, out var sprite, samples.Select((sample, i) =>
+                    new PsdNode(i + 1, null, sample.Name, false, true, true, false, "one",
+                        new PixelRect(4, 5 + i * 40, 80, 30), i)).ToArray());
+                var sources = samples.Select((sample, i) => new PsdTextSource(i + 1, sample.Text, 4, 24 + i * 40,
+                    PsdTextAlignment.Left, new[] { new PsdTextSourceSpan(0, 1, new PsdTextStyle("Known", 30, false, 0,
+                        sample.Face, sample.Width, new PsdTextColor(0, 0, 0, 0.8f), strokePosition: sample.Position)) }))
+                    .ToDictionary(source => source.LayerId);
+                using var assets = new PsdGeneratedTextAssets(new PsdGeneratedTextAssetFolders(folder + "/Fonts", folder + "/Materials"));
+                var result = PsdTmpPrefabExporter.ExportWithGeneratedTextAssets(plan, sources,
+                    new Dictionary<string, TMP_FontAsset> { ["Known"] = font }, null, folder + "/Styles.prefab",
+                    _ => sprite, PsdTmpRenderingMode.OuterOutline, null, null, null, null, assets, true);
+                assets.Complete();
+
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(result.AssetPath);
+                var texts = prefab.GetComponentsInChildren<TextMeshProUGUI>(true).ToDictionary(text => text.text);
+                Assert.That(texts.Count, Is.EqualTo(samples.Length), result.Diagnostic);
+                Assert.That(texts["A"].name, Is.EqualTo("Plain"));
+                Assert.That(texts["D"].transform.parent.name, Is.EqualTo("Keep_Child"));
+                Assert.That(texts.Values.All(text => !text.raycastTarget), Is.True);
+
+                var plain = texts["A"].fontSharedMaterial;
+                var outer = texts["B"].fontSharedMaterial;
+                var centered = texts["D"].fontSharedMaterial;
+                Assert.That(texts["C"].fontSharedMaterial, Is.EqualTo(outer), "近似描边仍应共享同一份材质。");
+                Assert.That(new[] { plain, outer, centered }.Distinct().Count(), Is.EqualTo(3));
+                Assert.That(plain.name, Does.Contain(" - Off T0 W0_0.35 - "));
+                Assert.That(outer.name, Does.Contain(" - Out T").And.Contain(" S000000CC "));
+                Assert.That(centered.name, Does.Contain(" - Ctr T").And.Contain(" FFFFFFFCC "));
+                foreach (var material in new[] { plain, outer, centered })
+                {
+                    string thickness = material.GetFloat("_OutlineWidth").ToString("R", CultureInfo.InvariantCulture);
+                    Assert.That(material.name, Does.StartWith(font.name.Split(' ')[0] + " ").And.Contain(" T" + thickness + " "));
+                    Assert.That(Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(material)), Is.EqualTo(material.name));
+                }
+            }
+            finally { AssetDatabase.DeleteAsset(folder); }
+        }
+
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public void ScrollListTmpReadbackKeepsConversionManifestAndNestedReuse(bool formal, bool reuse)
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("TMP 排版需要真实图形设备。");
+            string folder = "Assets/PsdUiWorkbench/Tests/ScrollListTmp_" + Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets/PsdUiWorkbench/Tests", Path.GetFileName(folder));
+            GameObject root = null;
+            var referenceScene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var font = UnityEngine.Object.Instantiate(TMP_Settings.defaultFontAsset);
+                font.atlasPopulationMode = AtlasPopulationMode.Static;
+                font.normalStyle = font.boldStyle = 0;
+                AssetDatabase.CreateAsset(font, folder + "/Fixture Font.asset");
+                var document = PsdPrefabTests.ScrollListDocument();
+                var reuseState = reuse
+                    ? new PsdPrefabReuseState(new[] { new PsdPrefabReuseSource(11, 1, "TextPart") }, nextKey: 2)
+                    : new PsdPrefabReuseState();
+                var plan = PsdPrefabPlanner.Build(document, new PsdVisibilityState(true, new[] { 13 }),
+                    new PsdExportState(scrollListLayerIds: new[] { 10 }), prefabReuse: reuseState);
+                var source = new PsdTextSource(12, "A", 100.5f, 118.5f, PsdTextAlignment.Left,
+                    new[] { new PsdTextSourceSpan(0, 1, new PsdTextStyle("Known", 30, false, 0,
+                        PsdTextColor.White, 0, PsdTextColor.White)) });
+                var sources = new Dictionary<int, PsdTextSource> { [12] = source };
+                var fonts = new Dictionary<string, TMP_FontAsset> { ["Known"] = font };
+                var sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+                PsdTmpPrefabExportResult result;
+                if (formal)
+                {
+                    using var assets = new PsdGeneratedTextAssets(
+                        new PsdGeneratedTextAssetFolders(folder + "/Fonts", folder + "/Materials"));
+                    result = PsdTmpPrefabExporter.ExportWithGeneratedTextAssets(plan, sources, fonts, null,
+                        folder + "/View.prefab", _ => sprite, PsdTmpRenderingMode.OuterOutline,
+                        null, null, null, null, assets, true);
+                    assets.Complete();
+                }
+                else
+                    result = PsdTmpPrefabExporter.Export(plan, sources, fonts, null, folder + "/View.prefab", _ => sprite);
+                root = PrefabUtility.LoadPrefabContents(result.AssetPath);
+                PsdPrefabTests.PrepareScrollListReadback(root, plan);
+                var scroll = root.GetComponentsInChildren<UnityEngine.UI.ScrollRect>(true).Single();
+                Assert.That(scroll.name, Is.EqualTo("OriginalList"));
+                Assert.That(scroll.transform.parent.name, Is.EqualTo("Content"));
+                Assert.That(scroll.content.childCount, Is.EqualTo(2));
+                Assert.That(scroll.content.Cast<Transform>().Select(child => child.name),
+                    Is.EqualTo(plan.Nodes.Where(node => node.ParentId == 10).Select(node => node.Name)));
+                var reference = PsdPrefabTests.CreateScrollListReference(referenceScene, ((RectTransform)scroll.transform).sizeDelta);
+                PsdPrefabTests.AssertScrollListTemplate(scroll, reference.GetComponent<UnityEngine.UI.ScrollRect>());
+                var text = root.GetComponentsInChildren<TextMeshProUGUI>(true).Single();
+                Assert.That(text.text, Is.EqualTo("A"));
+                Assert.That(text.font, Is.EqualTo(font));
+                Assert.That(text.raycastTarget, Is.False);
+                Assert.That(text.transform.IsChildOf(scroll.content), Is.True);
+                var label = root.GetComponentsInChildren<RectTransform>(true).Single(rect => rect.name == "BusinessLabel");
+                Assert.That(label.GetComponent<UnityEngine.UI.Image>(), Is.Null, "文字不能回退为图片或在装配时丢失。");
+                if (formal) Assert.That(text.transform, Is.EqualTo(label), "正式 TMP 仍应直接挂在原图层。");
+                foreach (var node in plan.Nodes)
+                {
+                    var rect = root.GetComponentsInChildren<RectTransform>(true).Single(candidate => candidate.name == node.Name);
+                    Assert.That(rect.gameObject.activeSelf, Is.EqualTo(node.ActiveSelf), node.Name);
+                    PsdPrefabTests.AssertScrollListPosition(root.transform, rect, node.Bounds, plan.Width, plan.Height);
+                }
+                Assert.That(root.GetComponentsInChildren<UnityEngine.UI.LayoutGroup>(true), Is.Empty);
+                Assert.That(root.GetComponentsInChildren<UnityEngine.UI.ContentSizeFitter>(true), Is.Empty);
+                if (reuse)
+                {
+                    var part = scroll.content.Find("BusinessGroup");
+                    Assert.That(PrefabUtility.IsPartOfPrefabInstance(part.gameObject), Is.True);
+                    Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(part.gameObject),
+                        Is.EqualTo(folder + "/View Parts/TextPart.prefab"));
+                    Assert.That(((RectTransform)part).anchorMin, Is.EqualTo(Vector2.up));
+                    Assert.That(((RectTransform)part).anchorMax, Is.EqualTo(Vector2.up));
+                }
+                if (formal)
+                {
+                    var manifest = result.Artifact.Manifest;
+                    Assert.That(manifest, Is.Not.Null);
+                    var listEntry = manifest.Entries.Single(entry => entry.LayerId == 10);
+                    Assert.That(PsdPrefabExporter.ResolveContainer(root.transform, listEntry.ContainerIndices), Is.EqualTo(scroll.transform));
+                    if (reuse)
+                        Assert.That(manifest.Entries.Any(entry => entry.LayerId == 11 || entry.LayerId == 12), Is.False,
+                            "嵌套子 Prefab 不能作为主 Prefab 的可写对象登记。");
+                    else
+                    {
+                        var textEntry = manifest.Entries.Single(entry => entry.LayerId == 12);
+                        Assert.That(PsdPrefabExporter.ResolveContainer(root.transform, textEntry.ContainerIndices), Is.EqualTo(label));
+                        Assert.That(label.parent.parent, Is.EqualTo(scroll.content));
+                    }
+                }
+            }
+            finally
+            {
+                if (root != null) PrefabUtility.UnloadPrefabContents(root);
+                EditorSceneManager.ClosePreviewScene(referenceScene);
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [Test]
         public void ExactGeneratedOutputRechecksAfterPngPrepareAndRollsBackItsImages()
         {
             string folder = "Assets/PsdUiWorkbench/Tests/SharedPngRace_" + Guid.NewGuid().ToString("N");
@@ -804,7 +1055,7 @@ namespace PsdUiWorkbench.Tests
             finally { AssetDatabase.DeleteAsset(folder); }
         }
 
-        private static PsdPrefabPlan FixedImagePlan(string folder, out Sprite sprite)
+        private static PsdPrefabPlan FixedImagePlan(string folder, out Sprite sprite, PsdNode[] nodes = null)
         {
             string path = folder + "/Source.png";
             var texture = new Texture2D(3, 2, TextureFormat.RGBA32, false);
@@ -825,7 +1076,7 @@ namespace PsdUiWorkbench.Tests
             importer.SaveAndReimport();
             sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
             var document = new PsdDocumentSnapshot(AssetDatabase.AssetPathToGUID(path), 100, 100,
-                new[] { new PsdNode(1, null, "SkillBackground", false, true, true, false, "one", new PixelRect(4, 5, 3, 2), 0) });
+                nodes ?? new[] { new PsdNode(1, null, "SkillBackground", false, true, true, false, "one", new PixelRect(4, 5, 3, 2), 0) });
             return PsdPrefabPlanner.Build(document, new PsdVisibilityState());
         }
 

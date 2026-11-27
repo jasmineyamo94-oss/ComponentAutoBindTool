@@ -84,7 +84,7 @@ namespace PsdUiWorkbench.Tests
         }
 
         private void Open(bool hiddenSameName = false, bool usePng = true, bool deduplicate = true, bool secondGroup = false,
-            Action<PsdImageExportOptions> export = null, Action<IReadOnlyList<int>, int> locate = null)
+            Action<PsdImageExportOptions> export = null, Action<IReadOnlyList<int>, int> locate = null, bool incompatible = false)
         {
             var nodes = new[]
             {
@@ -100,7 +100,9 @@ namespace PsdUiWorkbench.Tests
                 NodeSettings = new PsdImageExportState(new[]
                 {
                     new KeyValuePair<int, PsdImageNodeSettings>(1, new PsdImageNodeSettings("ui_icon_energy", PsdImageNineSliceMode.Disabled)),
-                    new KeyValuePair<int, PsdImageNodeSettings>(2, new PsdImageNodeSettings("ui_icon_energy", PsdImageNineSliceMode.Disabled)),
+                    new KeyValuePair<int, PsdImageNodeSettings>(2, new PsdImageNodeSettings("ui_icon_energy",
+                        incompatible ? PsdImageNineSliceMode.Manual : PsdImageNineSliceMode.Disabled,
+                        incompatible ? new PsdImageBorder(1, 0, 0, 0) : default)),
                     new KeyValuePair<int, PsdImageNodeSettings>(3, new PsdImageNodeSettings(hiddenSameName ? "ui_icon_energy" : "ui_icon_hidden",
                         secondGroup ? PsdImageNineSliceMode.Manual : PsdImageNineSliceMode.Disabled, secondGroup ? new PsdImageBorder(1, 1, 1, 1) : default)),
                     new KeyValuePair<int, PsdImageNodeSettings>(4, new PsdImageNodeSettings(secondGroup ? "ui_icon_hidden" : "ui_icon_other",
@@ -110,6 +112,37 @@ namespace PsdUiWorkbench.Tests
                 () => _current, id => id == "first" ? _first : _second, secondGroup ? new[] { 1, 2, 3, 4 } : new[] { 1, 2 },
                 locateNodes: locate);
             _parent.CreateGUI();
+        }
+
+        [Test]
+        public void FullReuseAppearsAfterSeparatingAndClickRestoresSharedGroup()
+        {
+            Open();
+            Assert.That(_parent.PrepareInlineReview(), Is.True, _parent.Error);
+            var root = _parent.rootVisualElement;
+            var button = root.Q<Button>("reuseGroup_1");
+            Assert.That(button.ClassListContains("image-export-hidden"), Is.True, "无需重复合并默认已共用的组。");
+            Assert.That(_parent.SeparateGroup(1), Is.True, _parent.Error);
+            Assert.That(button.ClassListContains("image-export-hidden"), Is.False);
+            using (var click = NavigationSubmitEvent.GetPooled())
+            {
+                click.target = button;
+                button.SendEvent(click);
+            }
+            Assert.That(root.Q<DropdownField>("reviewSource_2").value, Is.EqualTo("引用 ID 1"));
+            Assert.That(button.ClassListContains("image-export-hidden"), Is.True);
+            Assert.That(_parent.Error, Is.Empty);
+        }
+
+        [Test]
+        public void FullReuseIsHiddenForIncompatibleGroupAndExplainsWhy()
+        {
+            Open(incompatible: true);
+            Assert.That(_parent.PrepareInlineReview(), Is.True, _parent.Error);
+            var root = _parent.rootVisualElement;
+            Assert.That(_parent.ReviewPlan.Groups.Single().MemberIds.Count, Is.EqualTo(2));
+            Assert.That(root.Q<Button>("reuseGroup_1").ClassListContains("image-export-hidden"), Is.True);
+            Assert.That(root.Q<Label>("reuseGroupReason_1").text, Does.Contain("九宫格"));
         }
 
         [Test]

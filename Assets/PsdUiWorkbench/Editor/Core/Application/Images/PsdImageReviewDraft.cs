@@ -275,18 +275,68 @@ namespace PsdUiWorkbench.Core
             return true;
         }
 
+        internal (int? SourceId, string Issue) FullReuseAvailability(PsdImageReuseReviewGroup group)
+        {
+            if (_plan == null || group.MemberIds.Count < 2) return (null, "");
+            var ordinary = group.MemberIds.Where(id => !_specials.ContainsKey(id)).ToArray();
+            if (ordinary.Length < 2) return (null, "不足两张可合并的图片；保留已有的公共图和特殊九宫格引用。");
+            if (ordinary.Any(source => !LocalSourceOf(source).HasValue && !IsBlocked(source) &&
+                ordinary.All(id => id == source || (LocalSourceOf(id) == source && !IsBlocked(id)))))
+                return (null, "可合并图片已共用同一来源。");
+
+            bool chain = false;
+            foreach (int source in ordinary.OrderBy(id => LocalSourceOf(id).HasValue))
+            {
+                var issue = GroupSourceIssue(group, source, ordinary);
+                if (issue == GroupReuseIssue.None) return (source, "");
+                chain |= issue == GroupReuseIssue.ReferenceChain;
+            }
+            return (null, chain ? GroupReuseIssueText(GroupReuseIssue.ReferenceChain) : GroupReuseIssueText(GroupReuseIssue.Incompatible));
+        }
+
+        internal string ChooseGroupSourceIssue(int sourceId, bool includeIndependent)
+        {
+            var group = _plan?.Groups.FirstOrDefault(item => item.MemberIds.Contains(sourceId));
+            return GroupReuseIssueText(GroupSourceIssue(group, sourceId, GroupSourceMembers(group, sourceId, includeIndependent)));
+        }
+
+        private enum GroupReuseIssue { None, NoGroup, SpecialSource, Incompatible, ReferenceChain }
+
+        private static string GroupReuseIssueText(GroupReuseIssue issue) => issue switch
+        {
+            GroupReuseIssue.NoGroup => "该图层不在当前复用组中。",
+            GroupReuseIssue.SpecialSource => "该图层已引用公共图或特殊九宫格，不能作为组内源。",
+            GroupReuseIssue.Incompatible => "没有可供本组共用的来源：原始尺寸、导出尺寸或九宫格设置不一致。",
+            GroupReuseIssue.ReferenceChain => "现有引用会形成引用链；请先解除相关引用。",
+            _ => ""
+        };
+
+        private int[] GroupSourceMembers(PsdImageReuseReviewGroup group, int sourceId, bool includeIndependent) =>
+            group?.MemberIds.Where(id => id == sourceId ||
+                (!_specials.ContainsKey(id) && (includeIndependent || !_independent.Contains(id)))).ToArray() ?? Array.Empty<int>();
+
+        private GroupReuseIssue GroupSourceIssue(PsdImageReuseReviewGroup group, int sourceId, int[] members)
+        {
+            if (group == null) return GroupReuseIssue.NoGroup;
+            if (_specials.ContainsKey(sourceId)) return GroupReuseIssue.SpecialSource;
+            if (members.Any(id => id != sourceId && !Compatible(id, sourceId))) return GroupReuseIssue.Incompatible;
+            // 保留原有的组外引用和特殊引用检查，预检和实际变更共用同一规则。
+            var allNodes = _settings.Nodes.Keys.Concat(_sources.Keys).Concat(_specials.Keys).Distinct();
+            foreach (int id in allNodes)
+            {
+                int? source = LocalSourceOf(id);
+                if (source.HasValue && members.Contains(source.Value) &&
+                    (!group.MemberIds.Contains(id) || (!members.Contains(id) && source.Value != sourceId)))
+                    return GroupReuseIssue.ReferenceChain;
+            }
+            return GroupReuseIssue.None;
+        }
+
         public bool ChooseGroupSource(int sourceId, bool includeIndependent = false)
         {
             var group = _plan?.Groups.FirstOrDefault(item => item.MemberIds.Contains(sourceId));
-            if (group == null || _specials.ContainsKey(sourceId)) return false;
-            var members = group.MemberIds.Where(id => id == sourceId ||
-                (!_specials.ContainsKey(id) && (includeIndependent || !_independent.Contains(id)))).ToArray();
-            if (members.Any(id => id != sourceId && !Compatible(id, sourceId))) return false;
-            // 组外消费者必须先分离，否则批量操作也会制造引用链。
-            var allNodes = _settings.Nodes.Keys.Concat(_sources.Keys).Concat(_specials.Keys).Distinct();
-            if (allNodes.Any(id => LocalSourceOf(id).HasValue && members.Contains(LocalSourceOf(id).Value) &&
-                (!group.MemberIds.Contains(id) ||
-                 (!members.Contains(id) && LocalSourceOf(id).Value != sourceId)))) return false;
+            var members = GroupSourceMembers(group, sourceId, includeIndependent);
+            if (GroupSourceIssue(group, sourceId, members) != GroupReuseIssue.None) return false;
             foreach (int id in members)
             {
                 _specials.Remove(id);

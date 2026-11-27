@@ -14,5 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: PsdUiWorkbench.Infrastructure::PsdUiWorkbench.Infrastructure.PsdVisibilityConfig
   _assetGuid: 6430e6fe9d949c846a2738971387f071
   _documentVisible: 1
-  _hiddenLayerIds: 
-  _excludedExportLayerIds: 2406000047070000
+  _hiddenLayerIds: 2406000047070000b9070000710800007a0800007e080000850800008f080000
+  _excludedExportLayerIds: 2406000047070000b9070000710800007a0800007e080000850800008f080000
+  _imagePlaceholderLayerIds: b5070000b8070000bd0700007508000088080000
+  _scrollListLayerIds: 7f080000

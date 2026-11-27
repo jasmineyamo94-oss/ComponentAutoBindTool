@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using PsdUiWorkbench.Core;
 using TMPro;
 using UnityEngine;
@@ -18,11 +19,12 @@ namespace PsdUiWorkbench.Infrastructure
 
         public static IReadOnlyList<TextMeshProUGUI> Build(RectTransform root, PsdTextLayoutPlan plan,
             Func<PsdTextRunPlan, TMP_FontAsset> resolveFont, Func<PsdTextRunPlan, TMP_FontAsset, float, Material> resolveMaterial,
-            bool matchSourceAdvance = false, bool useComponentFillRgb = false)
+            bool matchSourceAdvance = false, bool useComponentFillRgb = false, bool useSourceWidthEvidence = true)
         {
             if (root == null || plan == null || resolveFont == null || resolveMaterial == null) throw new ArgumentNullException();
             if (plan.Runs.Count != 1 || plan.Runs[0].IsPlaceholder)
                 throw new InvalidOperationException("每个文本层必须使用一个完整文本段，不允许占位或拆分 TMP。");
+            float? referenceWidth = useSourceWidthEvidence ? plan.ReferenceWidth : null;
             var texts = new List<TextMeshProUGUI>();
             var measurementMaterials = new List<Material>();
             float advance = 0;
@@ -40,8 +42,11 @@ namespace PsdUiWorkbench.Infrastructure
                     var text = go.AddComponent<TextMeshProUGUI>(); texts.Add(text);
                     var measurementMaterial = new Material(font.material); measurementMaterials.Add(measurementMaterial);
                     // 先给同图集的独立材质，再赋字体；字体 setter 会立即读取并初始化材质。
-                    text.fontSharedMaterial = measurementMaterial; text.font = font; text.text = run.Text;
-                    text.richText = false; text.fontSize = run.Style.FontSize; text.fontStyle = run.Style.FauxBold ? FontStyles.Bold : FontStyles.Normal;
+                    text.fontSharedMaterial = measurementMaterial; text.font = font;
+                    text.richText = run.ColorSpans.Count != 0;
+                    if (text.richText) text.parseCtrlCharacters = false;
+                    text.text = text.richText ? BuildColoredText(run) : run.Text;
+                    text.fontSize = run.Style.FontSize; text.fontStyle = run.Style.FauxBold ? FontStyles.Bold : FontStyles.Normal;
                     // 补偿共享字库自身的 boldSpacing，不修改 Font Asset。
                     text.characterSpacing = run.Style.Tracking / 10 + (run.Style.FauxBold ? CandidateBoldAdvance - font.boldSpacing : 0);
                     text.fontFeatures = run.Style.UseKerning ? new List<OTL_FeatureTag> { OTL_FeatureTag.kern } : new List<OTL_FeatureTag>();
@@ -71,9 +76,8 @@ namespace PsdUiWorkbench.Infrastructure
                 }
                 // AutoKerning 不是 TMP kern 的等价模式；只比较两个离散排版方案，
                 // 以源排版框宽度校验，不修改 Tracking、字号、字重或字形缩放。
-                if (plan.ReferenceWidth.HasValue && plan.Runs.All(r => !r.IsPlaceholder) && plan.Runs.Any(r => r.Style.UseKerning))
+                if (referenceWidth is float reference && plan.Runs.All(r => !r.IsPlaceholder) && plan.Runs.Any(r => r.Style.UseKerning))
                 {
-                    float reference = plan.ReferenceWidth.Value;
                     float unkerned = 0;
                     foreach (var text in texts)
                     {
@@ -97,9 +101,9 @@ namespace PsdUiWorkbench.Infrastructure
                         advance += last.xAdvance - first.origin;
                     }
                 }
-                if (matchSourceAdvance && plan.ReferenceWidth.HasValue && plan.Runs.Count == 1 &&
+                if (matchSourceAdvance && referenceWidth is float advanceReference && plan.Runs.Count == 1 &&
                     !plan.Runs[0].IsPlaceholder && plan.Runs[0].Style.FauxBold &&
-                    PsdTextAdvanceCorrection.TryGetSpacingDelta(plan.ReferenceWidth.Value, advance, texts[0].fontSize,
+                    PsdTextAdvanceCorrection.TryGetSpacingDelta(advanceReference, advance, texts[0].fontSize,
                         texts[0].textInfo.characterCount, out float spacingDelta))
                 {
                     var text = texts[0];
@@ -144,6 +148,25 @@ namespace PsdUiWorkbench.Infrastructure
             }
         }
 
+        private static string BuildColoredText(PsdTextRunPlan run)
+        {
+            var result = new StringBuilder(run.Text.Length);
+            foreach (var span in run.ColorSpans)
+            {
+                var color = span.Color;
+                result.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(new Color(color.R, color.G, color.B))).Append('>');
+                for (int i = span.Start; i < span.Start + span.Length; i++)
+                {
+                    // TMP 会先解码 \u / \U；把原反斜杠编码为单个字符，避免再次解释后续字面文本。
+                    if (run.Text[i] == '\\') result.Append(@"\u005C");
+                    else if (run.Text[i] == '<') result.Append("<noparse><</noparse>");
+                    else result.Append(run.Text[i]);
+                }
+                result.Append("</color>");
+            }
+            return result.ToString();
+        }
+
         // 将旧子节点的字形坐标折算到图层矩形；不移动图层，也不修改共享字库或材质。
         internal static TextMeshProUGUI TryMoveToLayer(RectTransform layer, TextMeshProUGUI child)
         {
@@ -160,6 +183,7 @@ namespace PsdUiWorkbench.Infrastructure
             try
             {
                 UnityEditor.EditorUtility.CopySerialized(child, direct);
+                direct.raycastTarget = false;
                 direct.alignment = child.alignment == TextAlignmentOptions.Baseline
                     ? TextAlignmentOptions.Capline : TextAlignmentOptions.CaplineLeft;
                 direct.UpdateMeshPadding();

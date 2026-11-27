@@ -119,14 +119,29 @@ namespace PsdUiWorkbench.Core
         }
     }
 
+    public readonly struct PsdTextColorSpan
+    {
+        public int Start { get; }
+        public int Length { get; }
+        public PsdTextColor Color { get; }
+
+        internal PsdTextColorSpan(int start, int length, PsdTextColor color)
+        {
+            Start = start; Length = length; Color = color;
+        }
+    }
+
     public sealed class PsdTextRunPlan
     {
         public string Text { get; }
         public PsdTextStyle Style { get; }
         public bool IsPlaceholder { get; }
-        internal PsdTextRunPlan(string text, PsdTextStyle style, bool placeholder)
+        // 为空时沿用整层颜色；否则范围对应未插入 TMP 标签的源文本。
+        public IReadOnlyList<PsdTextColorSpan> ColorSpans { get; }
+        internal PsdTextRunPlan(string text, PsdTextStyle style, bool placeholder, PsdTextColorSpan[] colorSpans = null)
         {
             Text = text; Style = style; IsPlaceholder = placeholder;
+            ColorSpans = colorSpans == null ? Array.Empty<PsdTextColorSpan>() : Array.AsReadOnly(colorSpans);
         }
     }
 

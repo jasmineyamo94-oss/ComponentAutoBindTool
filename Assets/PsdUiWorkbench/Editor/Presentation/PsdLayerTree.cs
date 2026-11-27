@@ -58,6 +58,8 @@ namespace PsdUiWorkbench.Presentation
         public event Action<int?, bool> VisibilityChanged;
         public event Action<IReadOnlyList<int>, bool> NodesVisibilityChanged;
         public event Action<IReadOnlyList<int>, bool> NodesExportChanged;
+        public event Action<IReadOnlyList<int>, bool> ImagePlaceholdersChanged;
+        public event Action<int, bool> ScrollListChanged;
         public event Action<IReadOnlyList<int>, bool> AiNamingRequested;
         public event Action<IReadOnlyList<int>> NamesResetRequested;
         public event Action<IReadOnlyList<int>, bool> NamesPinnedChanged;
@@ -192,10 +194,15 @@ namespace PsdUiWorkbench.Presentation
         {
             bool own = node != null && !_session.IsNodeExportEnabled(node.Id);
             var ancestor = node != null ? _session.GetExportExcludedAncestor(node.Id) : null;
-            badge.style.display = own || ancestor.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
+            bool placeholder = node != null && _session.IsImagePlaceholder(node.Id) && !own && !ancestor.HasValue;
+            bool scrollList = node != null && _session.IsScrollList(node.Id) && _session.CanSetScrollList(node.Id);
+            badge.text = scrollList ? "滚动列表" : placeholder ? "占位" : "不导出";
+            badge.style.display = own || ancestor.HasValue || placeholder || scrollList ? DisplayStyle.Flex : DisplayStyle.None;
             badge.EnableInClassList("layer-export-inherited", !own && ancestor.HasValue);
-            badge.tooltip = own ? "此节点不导出；不影响 Workbench 预览显示。" : ancestor.HasValue ?
-                "受上级分组排除：" + _session.GetNodeName(ancestor.Value) + "；保留自身导出设置。" : null;
+            badge.tooltip = scrollList ? "此节点导出为 Scroll View，直接子节点放入 Viewport/Content。再次选择右键菜单的「滚动列表」可取消。" :
+                placeholder ? "保留空 Image，不导出图片；不影响 Workbench 预览显示。" :
+                own ? "此节点不导出；不影响 Workbench 预览显示。" : ancestor.HasValue ?
+                    "受上级分组排除：" + _session.GetNodeName(ancestor.Value) + "；保留自身导出设置。" : null;
         }
         private void BindAnnotationBadge(Label badge, PsdNode node)
         {
@@ -439,6 +446,19 @@ namespace PsdUiWorkbench.Presentation
                 exportIds.Any(candidate => !_session.IsNodeExportEnabled(candidate)) ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
             AppendNodeAction(menu, "设为不导出", () => NodesExportChanged?.Invoke(exportIds, false),
                 exportIds.Any(_session.IsNodeExportEnabled) ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
+            var placeholders = selected.Where(candidate => _session.CanSetImagePlaceholder(candidate) &&
+                !_session.IsImagePlaceholder(candidate)).ToArray();
+            var marked = selected.Where(_session.IsImagePlaceholder).ToArray();
+            AppendNodeAction(menu, "仅保留 Image 占位", () => ImagePlaceholdersChanged?.Invoke(placeholders, true),
+                placeholders.Length > 0 ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
+            AppendNodeAction(menu, "取消 Image 占位", () => ImagePlaceholdersChanged?.Invoke(marked, false),
+                marked.Length > 0 ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
+            if (selected.Length == 1 && (_session.IsScrollList(id) || _session.CanSetScrollList(id)))
+            {
+                bool enabled = _session.IsScrollList(id);
+                AppendNodeAction(menu, "滚动列表", () => ScrollListChanged?.Invoke(id, !enabled),
+                    enabled ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal);
+            }
             menu.AppendSeparator();
             AppendNodeAction(menu, selected.Length > 1 ? "批量重命名…" : "重命名…", () => RenameRequested?.Invoke(selected),
                 RenameRequested != null && selected.Length > 0 ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);

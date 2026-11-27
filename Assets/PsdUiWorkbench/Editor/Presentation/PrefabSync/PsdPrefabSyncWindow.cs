@@ -87,6 +87,7 @@ namespace PsdUiWorkbench.Presentation
         private IReadOnlyList<PsdSyncEntry> _missingPairs = Array.Empty<PsdSyncEntry>();
         private bool _repairLostPairsOnly;
         private int _prefabTopologyCount;
+        private readonly HashSet<long> _scrollListWrappers = new HashSet<long>();
         private string _canvasContentIssue;
         private CompareTree _sourceTree, _prefabTree, _focusedTree;
         private CompareNode _focusedNode;
@@ -97,7 +98,7 @@ namespace PsdUiWorkbench.Presentation
         {
             public int LayerId;
             public long Original, Target;
-            public bool Approved;
+            public bool Approved, ManuallySelected;
             public string Name, OriginalPath, Evidence;
         }
         private readonly List<PairDraft> _suggestions = new List<PairDraft>();
@@ -343,6 +344,7 @@ namespace PsdUiWorkbench.Presentation
             _missingPairs = Array.Empty<PsdSyncEntry>();
             _repairLostPairsOnly = false;
             _prefabTopologyCount = 0;
+            _scrollListWrappers.Clear();
             _canvasContentIssue = null;
             _sourceTree.Roots = _prefabTree.Roots = Array.Empty<CompareNode>();
             _focusedNode = null;
@@ -383,6 +385,7 @@ namespace PsdUiWorkbench.Presentation
                     _hierarchy = hierarchy;
                     if (!_lostAllPairs)
                     {
+                        _scrollListWrappers.UnionWith(PsdPrefabSyncSnapshotReader.ScrollListWrapperIds(version, _current));
                         try { _prefabGroups = PsdPrefabSyncPatcher.PlanGroups(_current, _snapshot, _currentPlan).ToDictionary(group => group.LayerId); }
                         catch (InvalidOperationException exception)
                         {
@@ -689,6 +692,7 @@ namespace PsdUiWorkbench.Presentation
                     _treePick = null;
                     entry.Approved = false;
                     entry.Target = evt.newValue?.FileId ?? 0;
+                    entry.ManuallySelected = true;
                     entry.Evidence = "手选";
                     title.text = entry.Name + " · " + entry.Evidence;
                     accept.SetValueWithoutNotify(false);
@@ -933,7 +937,8 @@ namespace PsdUiWorkbench.Presentation
                     designatedContent && node.IsLogicalRootStretch;
                 var children = node.Children.Select(Mapped).ToArray();
                 bool hasDirectDiff = children.Any(id => id.HasValue && differences[id.Value].Any());
-                if (node.FileId != 0 && node.Children.Count != 0 && (newGroup || ((root || existing.HasValue) && hasDirectDiff)))
+                if (node.FileId != 0 && !_scrollListWrappers.Contains(node.FileId) && node.Children.Count != 0 &&
+                    (newGroup || ((root || existing.HasValue) && hasDirectDiff)))
                 {
                     var draft = new StructureDraft
                     {
@@ -1855,6 +1860,7 @@ namespace PsdUiWorkbench.Presentation
                     var pair = _treePick;
                     _treePick = null;
                     pair.Target = clicked.FileId;
+                    pair.ManuallySelected = true;
                     pair.Evidence = "右树手选";
                     pair.Approved = false;
                     RenderMapping();
@@ -1917,6 +1923,8 @@ namespace PsdUiWorkbench.Presentation
             var baseline = version.Entries.ToDictionary(entry => entry.LayerId);
             var differences = _differences.Where(row => row.Status != PsdSyncStatus.Consistent).ToLookup(row => row.LayerId);
             var stagedFieldLayers = _draftFields.Values.Select(item => item.Field.LayerId).ToHashSet();
+            var scrollLayers = (_choicePlan ?? _batchPlan ?? _currentPlan).Nodes.Where(node => node.IsScrollList)
+                .Select(node => node.Id).ToHashSet();
             var sourceChildren = _snapshot.Nodes.ToLookup(node => node.ParentId);
             var displayDifferences = DisplayDifferences().Where(row => row.Status != PsdSyncStatus.Consistent && !IsGroupedDifference(row))
                 .ToLookup(row => row.LayerId);
@@ -1933,10 +1941,16 @@ namespace PsdUiWorkbench.Presentation
             }
             string DifferenceSummary(PsdSyncDifference diff)
             {
+                if ((diff.Field == PsdSyncField.Position || diff.Field == PsdSyncField.ScrollList) &&
+                    diff.Prefab?.StartsWith("无法核实位置", StringComparison.Ordinal) == true)
+                    return "无法核实位置";
                 if (diff.Field == PsdSyncField.Order)
                     return diff.Status == PsdSyncStatus.Unbased ? "顺序待核对" : "顺序 · " + StatusName(diff.Status);
                 if (diff.Status is PsdSyncStatus.Conflict or PsdSyncStatus.Unmapped or PsdSyncStatus.Unbased)
                     return FieldName(diff.Field) + " · " + StatusName(diff.Status);
+                if (diff.Field == PsdSyncField.Position && diff.Status == PsdSyncStatus.PrefabOnly &&
+                    diff.Prefab?.StartsWith("画布：", StringComparison.Ordinal) == true)
+                    return "位置：" + diff.Prefab;
                 bool targetFirst = diff.Status == PsdSyncStatus.SourceOnly;
                 string from = targetFirst ? ValueLabel(diff.Field, diff.Prefab, true) : ValueLabel(diff.Field, diff.Workbench, false);
                 string to = targetFirst ? ValueLabel(diff.Field, diff.Proposed ?? diff.Workbench, false) : ValueLabel(diff.Field, diff.Prefab, true);
@@ -2037,6 +2051,7 @@ namespace PsdUiWorkbench.Presentation
                 var node = Make(entry?.Workbench?.Name ?? layer.Name, parent, entry,
                     entry?.FileId ?? projectedGroup?.FileId ?? 0, layer.IsGroup, kind);
                 node.LayerId = layer.Id;
+                if (scrollLayers.Contains(layer.Id) && node.Tone == TreeTone.None) MarkNeutral(node, "滚动列表");
                 var fields = differences[layer.Id].Where(diff => diff.CanApply || CanConfirmEquivalent(diff)).ToArray();
                 if (fields.Length != 0 && !ButtonOwnsLayer(layer.Id))
                     node.ActionText = fields.Length == 1 && !NeedsAcknowledgement(fields[0])
@@ -2107,6 +2122,7 @@ namespace PsdUiWorkbench.Presentation
                 node.AssetPath = item.Path;
                 node.Tooltip += "\nPrefab 路径：" + item.Path;
                 if (aligned && item == exportContent) MarkNeutral(node, "导出容器");
+                if (_scrollListWrappers.Contains(item.FileId) && node.Tone == TreeTone.None) MarkNeutral(node, "滚动列表模板");
                 if (item.FileId != 0)
                 {
                     currentIds.Add(item.FileId);
@@ -2231,7 +2247,7 @@ namespace PsdUiWorkbench.Presentation
             CompareNode removed = null;
             string historicalScope = historyById[version.ContentFileId].FirstOrDefault()?.HierarchyPath;
             foreach (var previous in exported.Where(item => !lostAllPairs && !currentIds.Contains(item.FileId) &&
-                !byFile.ContainsKey(item.FileId) && (version.ContentFileId == 0 ||
+                !byFile.ContainsKey(item.FileId) && !_scrollListWrappers.Contains(item.FileId) && (version.ContentFileId == 0 ||
                     historicalScope != null && item.HierarchyPath?.StartsWith(historicalScope + "/", StringComparison.Ordinal) == true)))
             {
                 if (removed == null)
@@ -2276,11 +2292,16 @@ namespace PsdUiWorkbench.Presentation
                 SetMark(node, TreeTone.Source, before?.Psd != null || before?.Workbench != null ? "源侧已删除" : "源侧缺失");
             else if (changed.Any(row => row.Status == PsdSyncStatus.Conflict))
                 SetMark(node, TreeTone.Conflict, "冲突");
+            else if (changed.Any(row => (row.Field == PsdSyncField.ScrollList || row.Field == PsdSyncField.Position) &&
+                row.Prefab?.StartsWith("无法核实位置", StringComparison.Ordinal) == true))
+                SetMark(node, TreeTone.Unpaired, "无法核实位置");
             else if (changed.Any(row => row.Status == PsdSyncStatus.Unmapped))
                 SetMark(node, TreeTone.Unpaired, "未配对");
             else if (changed.Any(row => row.Status == PsdSyncStatus.Unbased))
                 SetMark(node, TreeTone.Unpaired, changed.All(row => row.Field == PsdSyncField.Order)
                     ? "顺序待核对" : "无基线");
+            else if (changed.Any(row => row.Field == PsdSyncField.ScrollList))
+                SetMark(node, TreeTone.Change, "滚动结构变化");
             else if (changed.Any(row => row.Field == PsdSyncField.Parent || row.Field == PsdSyncField.Order))
                 SetMark(node, TreeTone.Change, "结构变化");
             else if (changed.All(row => row.Status == PsdSyncStatus.SourceOnly))
@@ -2386,7 +2407,7 @@ namespace PsdUiWorkbench.Presentation
 
         private bool CanConfirmEquivalent(PsdSyncDifference difference)
         {
-            if (ButtonOwnsLayer(difference.LayerId)) return false;
+            if (difference.Field == PsdSyncField.ScrollList || ButtonOwnsLayer(difference.LayerId)) return false;
             if (difference.Status != PsdSyncStatus.Unbased || difference.CanApply ||
                 difference.Field == PsdSyncField.Parent || difference.Field == PsdSyncField.Order) return false;
             string key = Key(difference);
@@ -2399,7 +2420,8 @@ namespace PsdUiWorkbench.Presentation
             PsdSyncEntry current, PsdSyncEntry baseline)
         {
             if (current == null || difference.Status != PsdSyncStatus.Unbased || difference.CanApply ||
-                difference.Field == PsdSyncField.Parent || difference.Field == PsdSyncField.Order) return false;
+                difference.Field == PsdSyncField.Parent || difference.Field == PsdSyncField.Order ||
+                difference.Field == PsdSyncField.ScrollList) return false;
             if (difference.Field == PsdSyncField.Position && !PsdPrefabSyncSnapshotReader.PositionFramesMatch(entries, current))
                 return false;
             try
@@ -2483,6 +2505,9 @@ namespace PsdUiWorkbench.Presentation
                 string key = Key(difference);
                 bool equivalent = CanConfirmEquivalent(difference);
                 bool supported = !ButtonOwnsLayer(difference.LayerId) && (difference.CanApply || equivalent);
+                bool canKeepPosition = difference.Field == PsdSyncField.Position && difference.Status == PsdSyncStatus.PrefabOnly &&
+                    !ButtonOwnsLayer(difference.LayerId) && _current is PrefabSyncReadResult read &&
+                    _differences.Contains(difference) && read.KeepPositionCandidates.ContainsKey(difference.LayerId);
                 var row = new VisualElement();
                 row.AddToClassList("sync-field");
                 var heading = new Label(difference.Field == PsdSyncField.Order && difference.Status == PsdSyncStatus.Unbased
@@ -2502,7 +2527,8 @@ namespace PsdUiWorkbench.Presentation
                 AddColumn(references, "PSD 原值", difference.Psd);
                 reference.Add(references);
                 row.Add(reference);
-                var proposed = new Label(equivalent ? "仅确认当前字段等价并建立基线，不修改 Prefab。" : "拟采用：" + (difference.Proposed ?? "无可执行决议"));
+                var proposed = new Label(canKeepPosition ? "仅保存审核记录，不改变两边的位置。" :
+                    equivalent ? "仅确认当前字段等价并建立基线，不修改 Prefab。" : "拟采用：" + (difference.Proposed ?? "无可执行决议"));
                 proposed.AddToClassList("sync-note");
                 row.Add(proposed);
                 if (_reviewAgain.TryGetValue(key, out var prior)) row.Add(StructureNote("需重新审核：" + prior.Reason));
@@ -2536,9 +2562,23 @@ namespace PsdUiWorkbench.Presentation
                     });
                     row.Add(acknowledgement);
                 }
-                if (!supported)
+                if (canKeepPosition)
                 {
-                    string text = difference.Field == PsdSyncField.Parent || difference.Field == PsdSyncField.Order
+                    var keep = new Button(() => KeepPrefabPosition(difference.LayerId))
+                    {
+                        name = "keepPrefabPosition_" + difference.LayerId.ToString(CultureInfo.InvariantCulture),
+                        text = "保留 Prefab 位置",
+                        tooltip = "仅保存审核记录；任一侧位置或配对改变后会重新提示。"
+                    };
+                    keep.SetEnabled(!_stale && !_busy && _token != null);
+                    row.Add(keep);
+                    if (HasDraftBeforeKeepingPosition()) row.Add(StructureNote("请先确认或取消当前预览，再保留位置。"));
+                }
+                else if (!supported)
+                {
+                    string text = difference.Field == PsdSyncField.ScrollList
+                        ? "只读：不会自动给已有 Prefab 加、删或重建滚动组件。要按当前标记重新生成，可另存为副本。"
+                        : difference.Field == PsdSyncField.Parent || difference.Field == PsdSyncField.Order
                         ? "层级和顺序不能当字段提交：请使用右树容器行的结构操作。"
                         : difference.Status == PsdSyncStatus.Consistent ? "字段已一致，无需提交；不会自动接受其他字段。"
                         : difference.Status == PsdSyncStatus.PrefabOnly ? "仅 Prefab 发生变化：本批保留此值，不写回 PSD / Workbench，也不自动覆盖。"
@@ -2551,6 +2591,36 @@ namespace PsdUiWorkbench.Presentation
                 }
                 if (supported) row.Add(choose);
                 host.Add(row);
+            }
+        }
+
+        private bool HasDraftBeforeKeepingPosition() => _draftFields.Count != 0 || _reviewAgain.Count != 0 ||
+            _structureQueue.Count != 0 || _structureDraft != null || _choicePreview != null || _prefabGroup != null ||
+            _buttonPending != null || _buttonDraft != null || _treePick != null ||
+            _suggestions.Any(row => row.Approved || row.ManuallySelected) ||
+            CanPromoteExistingCandidate() && Q<Toggle>("makePrimary").value;
+
+        private void KeepPrefabPosition(int layerId)
+        {
+            if (_busy || _stale || _token == null || !(_current is PrefabSyncReadResult read) ||
+                !read.KeepPositionCandidates.TryGetValue(layerId, out var expected)) return;
+            if (HasDraftBeforeKeepingPosition())
+            {
+                SetMessage("请先保存或放弃已有的预览或配对草稿，再保留 Prefab 位置。", true);
+                return;
+            }
+            try
+            {
+                var token = _token;
+                PsdPrefabSyncRepository.KeepPrefabPosition(_snapshot, _effective, _currentPlan, _structure, _versionGuid,
+                    expected, () => token.Matches(this, true, true));
+                RefreshComparison();
+                SetMessage(_stale ? "已保存位置审核记录，但重新读取失败。" : "已保留 Prefab 位置；只保存了审核记录。", _stale);
+            }
+            catch (Exception exception) when (exception is InvalidOperationException || exception is IOException || exception is ArgumentException)
+            {
+                CheckFreshness();
+                SetMessage("未保存位置审核记录：" + exception.Message, true);
             }
         }
 
@@ -2763,6 +2833,7 @@ namespace PsdUiWorkbench.Presentation
                 case PsdSyncField.Position: return "位置";
                 case PsdSyncField.Parent: return "父级";
                 case PsdSyncField.Order: return "顺序";
+                case PsdSyncField.ScrollList: return "滚动列表";
                 default: return field.ToString();
             }
         }

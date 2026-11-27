@@ -1,0 +1,6644 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a3833bc3c91aa8448d85c6b464d89d9, type: 3}
+  m_Name: 6430e6fe9d949c846a2738971387f071
+  m_EditorClassIdentifier: PsdUiWorkbench.Infrastructure::PsdUiWorkbench.Infrastructure.PsdPrefabSyncConfig
+  PsdGuid: 6430e6fe9d949c846a2738971387f071
+  PrimaryPrefabGuid: 44e3aa4796f02f5438194e88433bd76c
+  OriginalStem: 
+  ManagedStem: 
+  Versions:
+  - PrefabGuid: abd698b14d1caa64b8c9662220b43490
+    ContentFileId: 3311520619232293410
+    CanvasAliasGroupKey: 
+    ExportInputStamp: BBE21EF466C8EB86A8B12224F14370FD645A91A0AAD4324E9EDA5630793D22B6
+    ExportArtifactHash: 58552150E34D9164300651415974CEB2880827FF000136334C7248169F1EA336
+    ExportDependencyHash: 27f0e2996afb7b1289ca49fce127525c
+    Entries:
+    - LayerId: 812
+      FileId: 3924033344794602969
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 140"
+        Visible: 1
+        HasPosition: 1
+        X: 1
+        Y: 850
+        ParentId: 0
+        Order: 4
+      WorkbenchData:
+        Name: TitleHeader
+        Visible: 1
+        HasPosition: 1
+        X: 1
+        Y: 850
+        ParentId: 0
+        Order: 4
+      PrefabData:
+        Name: TitleHeader
+        Visible: 1
+        HasPosition: 1
+        X: 1
+        Y: 850
+        ParentId: 0
+        Order: 4
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 814
+      FileId: 2740567491425721973
+      PresentColumns: 7
+      PsdData:
+        Name: Artifact Enhancement
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: 3.5
+        ParentId: 812
+        Order: 1
+      WorkbenchData:
+        Name: TMTxt_TitleText
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: 3.5
+        ParentId: 812
+        Order: 1
+      PrefabData:
+        Name: TMTxt_TitleText
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: 3.5
+        ParentId: 812
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 818
+      FileId: 5847681079431329517
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 1"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 5
+        ParentId: 812
+        Order: 0
+      WorkbenchData:
+        Name: Img_TitleOrnament
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 5
+        ParentId: 812
+        Order: 0
+      PrefabData:
+        Name: Img_TitleOrnament
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 5
+        ParentId: 812
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 828
+      FileId: 117576236647742436
+      PresentColumns: 7
+      PsdData:
+        Name: Reroll
+        Visible: 1
+        HasPosition: 1
+        X: 40.5
+        Y: -27.5
+        ParentId: 1131
+        Order: 1
+      WorkbenchData:
+        Name: TMTxt_RerollLabel
+        Visible: 1
+        HasPosition: 1
+        X: 40.5
+        Y: -27.5
+        ParentId: 1131
+        Order: 1
+      PrefabData:
+        Name: TMTxt_RerollLabel
+        Visible: 1
+        HasPosition: 1
+        X: 40.5
+        Y: -27.5
+        ParentId: 1131
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 832
+      FileId: 7832942996409067128
+      PresentColumns: 7
+      PsdData:
+        Name: 'Remaining Uses: 2'
+        Visible: 1
+        HasPosition: 1
+        X: -24.5
+        Y: 72
+        ParentId: 1131
+        Order: 3
+      WorkbenchData:
+        Name: TMTxt_RerollRemainingUses
+        Visible: 1
+        HasPosition: 1
+        X: -24.5
+        Y: 72
+        ParentId: 1131
+        Order: 3
+      PrefabData:
+        Name: TMTxt_RerollRemainingUses
+        Visible: 1
+        HasPosition: 1
+        X: -24.5
+        Y: 72
+        ParentId: 1131
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 834
+      FileId: 2982093340915424176
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 770"
+        Visible: 1
+        HasPosition: 1
+        X: -33
+        Y: 0
+        ParentId: 812
+        Order: 2
+      WorkbenchData:
+        Name: Img_TitleGlow
+        Visible: 1
+        HasPosition: 1
+        X: -33
+        Y: 0
+        ParentId: 812
+        Order: 2
+      PrefabData:
+        Name: Img_TitleGlow
+        Visible: 1
+        HasPosition: 1
+        X: -33
+        Y: 0
+        ParentId: 812
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 962
+      FileId: 380446254508642045
+      PresentColumns: 7
+      PsdData:
+        Name: View Monster Traits
+        Visible: 1
+        HasPosition: 1
+        X: -21.5
+        Y: 5
+        ParentId: 970
+        Order: 0
+      WorkbenchData:
+        Name: TMTxt_TraitsToggleLabel
+        Visible: 1
+        HasPosition: 1
+        X: -21.5
+        Y: 5
+        ParentId: 970
+        Order: 0
+      PrefabData:
+        Name: TMTxt_TraitsToggleLabel
+        Visible: 1
+        HasPosition: 1
+        X: -21.5
+        Y: 5
+        ParentId: 970
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 963
+      FileId: 7897032616623039114
+      PresentColumns: 7
+      PsdData:
+        Name: "\u5706\u89D2\u77E9\u5F62 1"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -17.5
+        ParentId: 970
+        Order: 1
+      WorkbenchData:
+        Name: Img_TraitsUnderline
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -17.5
+        ParentId: 970
+        Order: 1
+      PrefabData:
+        Name: Img_TraitsUnderline
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -17.5
+        ParentId: 970
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 968
+      FileId: 3912479828897233716
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 145"
+        Visible: 1
+        HasPosition: 1
+        X: 168.5
+        Y: 5.5
+        ParentId: 970
+        Order: 2
+      WorkbenchData:
+        Name: Img_TraitsArrowIcon
+        Visible: 1
+        HasPosition: 1
+        X: 168.5
+        Y: 5.5
+        ParentId: 970
+        Order: 2
+      PrefabData:
+        Name: Img_TraitsArrowIcon
+        Visible: 1
+        HasPosition: 1
+        X: 168.5
+        Y: 5.5
+        ParentId: 970
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 970
+      FileId: 4616414548330517507
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 146"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -1051
+        ParentId: 0
+        Order: 2
+      WorkbenchData:
+        Name: TraitsFooter
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -1051
+        ParentId: 0
+        Order: 2
+      PrefabData:
+        Name: TraitsFooter
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -1051
+        ParentId: 0
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1129
+      FileId: 7393594267109927606
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 761"
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -28.5
+        ParentId: 1131
+        Order: 0
+      WorkbenchData:
+        Name: Img_RerollButtonBackground
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -28.5
+        ParentId: 1131
+        Order: 0
+      PrefabData:
+        Name: Img_RerollButtonBackground
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -28.5
+        ParentId: 1131
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1131
+      FileId: 8002853515950895743
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 127"
+        Visible: 1
+        HasPosition: 1
+        X: -235.5
+        Y: -0.5
+        ParentId: 1138
+        Order: 0
+      WorkbenchData:
+        Name: Btn_RerollButton
+        Visible: 1
+        HasPosition: 1
+        X: -235.5
+        Y: -0.5
+        ParentId: 1138
+        Order: 0
+      PrefabData:
+        Name: Btn_RerollButton
+        Visible: 1
+        HasPosition: 1
+        X: -235.5
+        Y: -0.5
+        ParentId: 1138
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1135
+      FileId: 3569264717689361933
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 516"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -29
+        ParentId: 1137
+        Order: 0
+      WorkbenchData:
+        Name: Img_TakeAllButtonBackground
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -29
+        ParentId: 1137
+        Order: 0
+      PrefabData:
+        Name: Img_TakeAllButtonBackground
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -29
+        ParentId: 1137
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1136
+      FileId: 1102005927232272724
+      PresentColumns: 7
+      PsdData:
+        Name: Take All
+        Visible: 1
+        HasPosition: 1
+        X: 34
+        Y: -28.5
+        ParentId: 1137
+        Order: 4
+      WorkbenchData:
+        Name: TMTxt_TakeAllLabel
+        Visible: 1
+        HasPosition: 1
+        X: 34
+        Y: -28.5
+        ParentId: 1137
+        Order: 4
+      PrefabData:
+        Name: TMTxt_TakeAllLabel
+        Visible: 1
+        HasPosition: 1
+        X: 34
+        Y: -28.5
+        ParentId: 1137
+        Order: 4
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1137
+      FileId: 8312192055176130685
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 126"
+        Visible: 1
+        HasPosition: 1
+        X: 237
+        Y: 0.5
+        ParentId: 1138
+        Order: 1
+      WorkbenchData:
+        Name: Btn_TakeAllButton
+        Visible: 1
+        HasPosition: 1
+        X: 237
+        Y: 0.5
+        ParentId: 1138
+        Order: 1
+      PrefabData:
+        Name: Btn_TakeAllButton
+        Visible: 1
+        HasPosition: 1
+        X: 237
+        Y: 0.5
+        ParentId: 1138
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1138
+      FileId: 4145819310433547604
+      PresentColumns: 7
+      PsdData:
+        Name: "\u6309\u94AE"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -292
+        ParentId: 0
+        Order: 3
+      WorkbenchData:
+        Name: ActionBar
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -292
+        ParentId: 0
+        Order: 3
+      PrefabData:
+        Name: ActionBar
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -292
+        ParentId: 0
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1139
+      FileId: 8338792079337187849
+      PresentColumns: 7
+      PsdData:
+        Name: 'Remaining Uses: 1'
+        Visible: 1
+        HasPosition: 1
+        X: -25.5
+        Y: 71
+        ParentId: 1137
+        Order: 2
+      WorkbenchData:
+        Name: TMTxt_TakeAllRemainingUses
+        Visible: 1
+        HasPosition: 1
+        X: -25.5
+        Y: 71
+        ParentId: 1137
+        Order: 2
+      PrefabData:
+        Name: TMTxt_TakeAllRemainingUses
+        Visible: 1
+        HasPosition: 1
+        X: -25.5
+        Y: 71
+        ParentId: 1137
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1140
+      FileId: 217375460331583793
+      PresentColumns: 7
+      PsdData:
+        Name: +3
+        Visible: 1
+        HasPosition: 1
+        X: 163.5
+        Y: 74.5
+        ParentId: 1131
+        Order: 4
+      WorkbenchData:
+        Name: TMTxt_RerollUsesBonus
+        Visible: 1
+        HasPosition: 1
+        X: 163.5
+        Y: 74.5
+        ParentId: 1131
+        Order: 4
+      PrefabData:
+        Name: TMTxt_RerollUsesBonus
+        Visible: 1
+        HasPosition: 1
+        X: 163.5
+        Y: 74.5
+        ParentId: 1131
+        Order: 4
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1144
+      FileId: 5589839587866613395
+      PresentColumns: 7
+      PsdData:
+        Name: +3
+        Visible: 1
+        HasPosition: 1
+        X: 162
+        Y: 74.5
+        ParentId: 1137
+        Order: 3
+      WorkbenchData:
+        Name: TMTxt_TakeAllUsesBonus
+        Visible: 1
+        HasPosition: 1
+        X: 162
+        Y: 74.5
+        ParentId: 1137
+        Order: 3
+      PrefabData:
+        Name: TMTxt_TakeAllUsesBonus
+        Visible: 1
+        HasPosition: 1
+        X: 162
+        Y: 74.5
+        ParentId: 1137
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1493
+      FileId: 4039193063969632872
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 520"
+        Visible: 1
+        HasPosition: 1
+        X: -86.5
+        Y: -22.5
+        ParentId: 1131
+        Order: 2
+      WorkbenchData:
+        Name: Img_RerollButtonIcon
+        Visible: 1
+        HasPosition: 1
+        X: -86.5
+        Y: -22.5
+        ParentId: 1131
+        Order: 2
+      PrefabData:
+        Name: Img_RerollButtonIcon
+        Visible: 1
+        HasPosition: 1
+        X: -86.5
+        Y: -22.5
+        ParentId: 1131
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1498
+      FileId: 2222832091990583142
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 520"
+        Visible: 1
+        HasPosition: 1
+        X: -94
+        Y: -24.5
+        ParentId: 1137
+        Order: 1
+      WorkbenchData:
+        Name: Img_TakeAllButtonIcon
+        Visible: 1
+        HasPosition: 1
+        X: -94
+        Y: -24.5
+        ParentId: 1137
+        Order: 1
+      PrefabData:
+        Name: Img_TakeAllButtonIcon
+        Visible: 1
+        HasPosition: 1
+        X: -94
+        Y: -24.5
+        ParentId: 1137
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1562
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7EC4 1472"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 59
+        ParentId: 1572
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1563
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Molotov IV
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 67
+        ParentId: 1572
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1565
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u56FE\u5C42 8203"
+        Visible: 1
+        HasPosition: 1
+        X: 27
+        Y: 251.5
+        ParentId: 1572
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1566
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u5706\u89D2\u77E9\u5F62 1"
+        Visible: 1
+        HasPosition: 1
+        X: 53
+        Y: -116.5
+        ParentId: 1572
+        Order: 3
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1567
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Throw a Molotov  explodes on impa dealing fire dam and creating
+        Visible: 1
+        HasPosition: 1
+        X: 3.5
+        Y: -98
+        ParentId: 1572
+        Order: 4
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1570
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u8272\u9636 527"
+        Visible: 1
+        HasPosition: 1
+        X: 3
+        Y: -322
+        ParentId: 1572
+        Order: 5
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1571
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Good
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -346.5
+        ParentId: 1572
+        Order: 6
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1572
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7EFF"
+        Visible: 1
+        HasPosition: 1
+        X: -356
+        Y: 306.5
+        ParentId: 0
+        Order: 5
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1853
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7EC4 1472"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 59
+        ParentId: 1863
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1854
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Molotov IV
+        Visible: 1
+        HasPosition: 1
+        X: 1
+        Y: 66
+        ParentId: 1863
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1856
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u56FE\u5C42 8189"
+        Visible: 1
+        HasPosition: 1
+        X: 27.5
+        Y: 250.5
+        ParentId: 1863
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1857
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u5706\u89D2\u77E9\u5F62 1"
+        Visible: 1
+        HasPosition: 1
+        X: 53.5
+        Y: -117.5
+        ParentId: 1863
+        Order: 3
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1858
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Throw a Molotov  explodes on impa dealing fire dam and creating
+        Visible: 1
+        HasPosition: 1
+        X: 4
+        Y: -99
+        ParentId: 1863
+        Order: 4
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1861
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u8272\u9636 527"
+        Visible: 1
+        HasPosition: 1
+        X: 2.5
+        Y: -323
+        ParentId: 1863
+        Order: 5
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1862
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Good
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -347.5
+        ParentId: 1863
+        Order: 6
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1863
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7D2B"
+        Visible: 1
+        HasPosition: 1
+        X: 356.5
+        Y: 308.5
+        ParentId: 0
+        Order: 7
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1973
+      FileId: 2747893867380304717
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 1472"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 58.5
+        ParentId: 1983
+        Order: 0
+      WorkbenchData:
+        Name: Img_CardFrame
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 58.5
+        ParentId: 1983
+        Order: 0
+      PrefabData:
+        Name: Img_CardFrame
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 58.5
+        ParentId: 1983
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1974
+      FileId: 5571448938770756479
+      PresentColumns: 7
+      PsdData:
+        Name: Molotov IV
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 66.5
+        ParentId: 1983
+        Order: 1
+      WorkbenchData:
+        Name: TMTxt_ArtifactTitle
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 66.5
+        ParentId: 1983
+        Order: 1
+      PrefabData:
+        Name: TMTxt_ArtifactTitle
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 66.5
+        ParentId: 1983
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1976
+      FileId: 4956676554049073706
+      PresentColumns: 7
+      PsdData:
+        Name: "\u56FE\u5C42 8190"
+        Visible: 1
+        HasPosition: 1
+        X: 26
+        Y: 251
+        ParentId: 1983
+        Order: 2
+      WorkbenchData:
+        Name: Img_ArtifactIcon
+        Visible: 1
+        HasPosition: 1
+        X: 26
+        Y: 251
+        ParentId: 1983
+        Order: 2
+      PrefabData:
+        Name: Img_ArtifactIcon
+        Visible: 1
+        HasPosition: 1
+        X: 26
+        Y: 251
+        ParentId: 1983
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1977
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u5706\u89D2\u77E9\u5F62 1"
+        Visible: 1
+        HasPosition: 1
+        X: 53
+        Y: -117
+        ParentId: 1983
+        Order: 3
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1978
+      FileId: 9058846129375577236
+      PresentColumns: 7
+      PsdData:
+        Name: Throw a Molotov  explodes on impa dealing fire dam and creating
+        Visible: 1
+        HasPosition: 1
+        X: 3.5
+        Y: -98.5
+        ParentId: 1983
+        Order: 4
+      WorkbenchData:
+        Name: TMTxt_DescriptionText
+        Visible: 1
+        HasPosition: 1
+        X: 3.5
+        Y: -98.5
+        ParentId: 1983
+        Order: 3
+      PrefabData:
+        Name: TMTxt_DescriptionText
+        Visible: 1
+        HasPosition: 1
+        X: 3.5
+        Y: -98.5
+        ParentId: 1983
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1981
+      FileId: 8663365731301054856
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u9636 527"
+        Visible: 1
+        HasPosition: 1
+        X: 3
+        Y: -322.5
+        ParentId: 1983
+        Order: 5
+      WorkbenchData:
+        Name: Img_RarityFlame
+        Visible: 1
+        HasPosition: 1
+        X: 3
+        Y: -322.5
+        ParentId: 1983
+        Order: 4
+      PrefabData:
+        Name: Img_RarityFlame
+        Visible: 1
+        HasPosition: 1
+        X: 3
+        Y: -322.5
+        ParentId: 1983
+        Order: 4
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1982
+      FileId: 5193806950807413507
+      PresentColumns: 7
+      PsdData:
+        Name: Good
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -347
+        ParentId: 1983
+        Order: 6
+      WorkbenchData:
+        Name: TMTxt_RarityLabel
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -347
+        ParentId: 1983
+        Order: 5
+      PrefabData:
+        Name: TMTxt_RarityLabel
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -347
+        ParentId: 1983
+        Order: 5
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1983
+      FileId: 5955410547283341721
+      PresentColumns: 7
+      PsdData:
+        Name: "\u84DD"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 308
+        ParentId: 0
+        Order: 6
+      WorkbenchData:
+        Name: ArtifactCard
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 308
+        ParentId: 0
+        Order: 5
+      PrefabData:
+        Name: ArtifactCard
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 308
+        ParentId: 0
+        Order: 5
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2159
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u56FE\u5C42 154 \u62F7\u8D1D 2"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2161
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2160
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u50F5\u5C382 \u62F7\u8D1D"
+        Visible: 1
+        HasPosition: 1
+        X: 1.5
+        Y: -1
+        ParentId: 2161
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2161
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: 2
+        Visible: 1
+        HasPosition: 1
+        X: -378
+        Y: -1.5
+        ParentId: 2175
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2163
+      FileId: 3177657994999783347
+      PresentColumns: 7
+      PsdData:
+        Name: "\u56FE\u5C42 154 \u62F7\u8D1D 21"
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -1.5
+        ParentId: 2166
+        Order: 0
+      WorkbenchData:
+        Name: CardFrameGlow
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -1.5
+        ParentId: 2166
+        Order: 0
+      PrefabData:
+        Name: CardFrameGlow
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -1.5
+        ParentId: 2166
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2164
+      FileId: 5666600206841569780
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 768"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 3.5
+        ParentId: 2166
+        Order: 1
+      WorkbenchData:
+        Name: MonsterShadow
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 3.5
+        ParentId: 2166
+        Order: 1
+      PrefabData:
+        Name: MonsterShadow
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 3.5
+        ParentId: 2166
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2165
+      FileId: 4815168033418297933
+      PresentColumns: 7
+      PsdData:
+        Name: "\u50F5\u5C384 \u62F7\u8D1D"
+        Visible: 1
+        HasPosition: 1
+        X: -7
+        Y: -3
+        ParentId: 2166
+        Order: 2
+      WorkbenchData:
+        Name: Img_MonsterArt
+        Visible: 1
+        HasPosition: 1
+        X: -7
+        Y: -3
+        ParentId: 2166
+        Order: 2
+      PrefabData:
+        Name: Img_MonsterArt
+        Visible: 1
+        HasPosition: 1
+        X: -7
+        Y: -3
+        ParentId: 2166
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2166
+      FileId: 4433159753634924001
+      PresentColumns: 7
+      PsdData:
+        Name: 4
+        Visible: 1
+        HasPosition: 1
+        X: -120.5
+        Y: 0
+        ParentId: 2175
+        Order: 1
+      WorkbenchData:
+        Name: MonsterCard
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2175
+        Order: 0
+      PrefabData:
+        Name: MonsterCard
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2175
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2168
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u56FE\u5C42 154 \u62F7\u8D1D 22"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2170
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2169
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u50F5\u5C385 \u62F7\u8D1D"
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 13.5
+        ParentId: 2170
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2170
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: 5
+        Visible: 1
+        HasPosition: 1
+        X: 130
+        Y: -1.5
+        ParentId: 2175
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2172
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u56FE\u5C42 154 \u62F7\u8D1D 23"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2174
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2173
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u50F5\u5C383 \u62F7\u8D1D"
+        Visible: 1
+        HasPosition: 1
+        X: 3.5
+        Y: 0
+        ParentId: 2174
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2174
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: 3
+        Visible: 1
+        HasPosition: 1
+        X: 378
+        Y: -1.5
+        ParentId: 2175
+        Order: 3
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2175
+      FileId: 7245885219983542630
+      PresentColumns: 7
+      PsdData:
+        Name: "\u602A\u7269"
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: -713
+        ParentId: 0
+        Order: 0
+      WorkbenchData:
+        Name: MonsterSection
+        Visible: 1
+        HasPosition: 1
+        X: -120
+        Y: -713
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: MonsterSection
+        Visible: 1
+        HasPosition: 1
+        X: -120
+        Y: -713
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2178
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 1"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2181
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2179
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u8272\u9636 11"
+        Visible: 1
+        HasPosition: 1
+        X: -92
+        Y: -0.5
+        ParentId: 2181
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2180
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: +50%
+        Visible: 1
+        HasPosition: 1
+        X: -6
+        Y: -0.5
+        ParentId: 2181
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2181
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7EC4 144"
+        Visible: 1
+        HasPosition: 1
+        X: -202
+        Y: 0
+        ParentId: 2192
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2183
+      FileId: 862092184239625504
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 1"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2186
+        Order: 0
+      WorkbenchData:
+        Name: StatEntryBackground
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2186
+        Order: 0
+      PrefabData:
+        Name: StatEntryBackground
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2186
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2184
+      FileId: 4626110217067243346
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u9636 11"
+        Visible: 1
+        HasPosition: 1
+        X: -92
+        Y: -0.5
+        ParentId: 2186
+        Order: 1
+      WorkbenchData:
+        Name: Img_StatFireIcon
+        Visible: 1
+        HasPosition: 1
+        X: -92
+        Y: -0.5
+        ParentId: 2186
+        Order: 1
+      PrefabData:
+        Name: Img_StatFireIcon
+        Visible: 1
+        HasPosition: 1
+        X: -92
+        Y: -0.5
+        ParentId: 2186
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2185
+      FileId: 1969287575353693850
+      PresentColumns: 7
+      PsdData:
+        Name: -50%
+        Visible: 1
+        HasPosition: 1
+        X: -5
+        Y: -0.5
+        ParentId: 2186
+        Order: 2
+      WorkbenchData:
+        Name: TMTxt_StatValueDebuffFirst
+        Visible: 1
+        HasPosition: 1
+        X: -5
+        Y: -0.5
+        ParentId: 2186
+        Order: 2
+      PrefabData:
+        Name: TMTxt_StatValueDebuffFirst
+        Visible: 1
+        HasPosition: 1
+        X: -5
+        Y: -0.5
+        ParentId: 2186
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2186
+      FileId: 7812893577835775598
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 144"
+        Visible: 1
+        HasPosition: 1
+        X: -5
+        Y: 0
+        ParentId: 2192
+        Order: 1
+      WorkbenchData:
+        Name: StatEntryDebuffFirst
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2192
+        Order: 0
+      PrefabData:
+        Name: StatEntryDebuffFirst
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2192
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2188
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 1"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2191
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2189
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u8272\u9636 11"
+        Visible: 1
+        HasPosition: 1
+        X: -92
+        Y: -0.5
+        ParentId: 2191
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2190
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: -50%
+        Visible: 1
+        HasPosition: 1
+        X: -2
+        Y: -0.5
+        ParentId: 2191
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2191
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7EC4 144"
+        Visible: 1
+        HasPosition: 1
+        X: 202
+        Y: 0
+        ParentId: 2192
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2192
+      FileId: 5649620221525172610
+      PresentColumns: 7
+      PsdData:
+        Name: "\u5C5E\u6027"
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: -506
+        ParentId: 0
+        Order: 1
+      WorkbenchData:
+        Name: StatsSection
+        Visible: 1
+        HasPosition: 1
+        X: -4.5
+        Y: -506
+        ParentId: 0
+        Order: 1
+      PrefabData:
+        Name: StatsSection
+        Visible: 1
+        HasPosition: 1
+        X: -4.5
+        Y: -506
+        ParentId: 0
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    ObjectsAtExport:
+    - FileId: 3438630911817363290
+      HierarchyPath: LevelStrengthenView
+    - FileId: 3311520619232293410
+      HierarchyPath: LevelStrengthenView/Content
+    - FileId: 7245885219983542630
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection
+    - FileId: 4433159753634924001
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/MonsterCard
+    - FileId: 3177657994999783347
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/MonsterCard/CardFrameGlow
+    - FileId: 5666600206841569780
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/MonsterCard/MonsterShadow
+    - FileId: 4815168033418297933
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/MonsterCard/Img_MonsterArt
+    - FileId: 5649620221525172610
+      HierarchyPath: LevelStrengthenView/Content/StatsSection
+    - FileId: 7812893577835775598
+      HierarchyPath: LevelStrengthenView/Content/StatsSection/StatEntryDebuffFirst
+    - FileId: 862092184239625504
+      HierarchyPath: LevelStrengthenView/Content/StatsSection/StatEntryDebuffFirst/StatEntryBackground
+    - FileId: 4626110217067243346
+      HierarchyPath: LevelStrengthenView/Content/StatsSection/StatEntryDebuffFirst/Img_StatFireIcon
+    - FileId: 1969287575353693850
+      HierarchyPath: LevelStrengthenView/Content/StatsSection/StatEntryDebuffFirst/TMTxt_StatValueDebuffFirst
+    - FileId: 4616414548330517507
+      HierarchyPath: LevelStrengthenView/Content/TraitsFooter
+    - FileId: 380446254508642045
+      HierarchyPath: LevelStrengthenView/Content/TraitsFooter/TMTxt_TraitsToggleLabel
+    - FileId: 7897032616623039114
+      HierarchyPath: LevelStrengthenView/Content/TraitsFooter/Img_TraitsUnderline
+    - FileId: 3912479828897233716
+      HierarchyPath: LevelStrengthenView/Content/TraitsFooter/Img_TraitsArrowIcon
+    - FileId: 4145819310433547604
+      HierarchyPath: LevelStrengthenView/Content/ActionBar
+    - FileId: 8002853515950895743
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton
+    - FileId: 7393594267109927606
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton/Img_RerollButtonBackground
+    - FileId: 117576236647742436
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton/TMTxt_RerollLabel
+    - FileId: 4039193063969632872
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton/Img_RerollButtonIcon
+    - FileId: 7832942996409067128
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton/TMTxt_RerollRemainingUses
+    - FileId: 217375460331583793
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton/TMTxt_RerollUsesBonus
+    - FileId: 8312192055176130685
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton
+    - FileId: 3569264717689361933
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton/Img_TakeAllButtonBackground
+    - FileId: 2222832091990583142
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton/Img_TakeAllButtonIcon
+    - FileId: 8338792079337187849
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton/TMTxt_TakeAllRemainingUses
+    - FileId: 5589839587866613395
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton/TMTxt_TakeAllUsesBonus
+    - FileId: 1102005927232272724
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton/TMTxt_TakeAllLabel
+    - FileId: 3924033344794602969
+      HierarchyPath: LevelStrengthenView/Content/TitleHeader
+    - FileId: 5847681079431329517
+      HierarchyPath: LevelStrengthenView/Content/TitleHeader/Img_TitleOrnament
+    - FileId: 2740567491425721973
+      HierarchyPath: LevelStrengthenView/Content/TitleHeader/TMTxt_TitleText
+    - FileId: 2982093340915424176
+      HierarchyPath: LevelStrengthenView/Content/TitleHeader/Img_TitleGlow
+    - FileId: 5955410547283341721
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard
+    - FileId: 2747893867380304717
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/Img_CardFrame
+    - FileId: 5571448938770756479
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/TMTxt_ArtifactTitle
+    - FileId: 4956676554049073706
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/Img_ArtifactIcon
+    - FileId: 9058846129375577236
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/TMTxt_DescriptionText
+    - FileId: 8663365731301054856
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/Img_RarityFlame
+    - FileId: 5193806950807413507
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/TMTxt_RarityLabel
+    WorkbenchGroups: []
+    ImageParentGroups: []
+    ScrollListGroups: []
+    ScrollListInputOnlyLayerIds: 
+    KeptPrefabPositions: []
+  - PrefabGuid: 8c66b7bf8fe96ac45a3656812be57af4
+    ContentFileId: 6591275660235075466
+    CanvasAliasGroupKey: 
+    ExportInputStamp: E987F22F39B0AD24B1C51576EF47803866531C4811FCA15A946E740A362BEF72
+    ExportArtifactHash: 2CF16C036D76D10665FE155E15254C63A27AA52E1F4C02739DA9C23FABB5941E
+    ExportDependencyHash: 2a65d669a82e0a0295f7fd81740e1853
+    Entries:
+    - LayerId: 812
+      FileId: 8278021658078576595
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 140"
+        Visible: 1
+        HasPosition: 1
+        X: 1
+        Y: 850
+        ParentId: 0
+        Order: 4
+      WorkbenchData:
+        Name: TitleHeader
+        Visible: 1
+        HasPosition: 1
+        X: 1
+        Y: 850
+        ParentId: 0
+        Order: 4
+      PrefabData:
+        Name: TitleHeader
+        Visible: 1
+        HasPosition: 1
+        X: 1
+        Y: 850
+        ParentId: 0
+        Order: 4
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 814
+      FileId: 6179444656135351126
+      PresentColumns: 7
+      PsdData:
+        Name: Artifact Enhancement
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: 3.5
+        ParentId: 812
+        Order: 1
+      WorkbenchData:
+        Name: TMTxt_TitleText
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: 3.5
+        ParentId: 812
+        Order: 1
+      PrefabData:
+        Name: TMTxt_TitleText
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: 3.5
+        ParentId: 812
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 818
+      FileId: 2402979423808374546
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 1"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 5
+        ParentId: 812
+        Order: 0
+      WorkbenchData:
+        Name: Img_TitleOrnament
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 5
+        ParentId: 812
+        Order: 0
+      PrefabData:
+        Name: Img_TitleOrnament
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 5
+        ParentId: 812
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 828
+      FileId: 7388000509286876109
+      PresentColumns: 7
+      PsdData:
+        Name: Reroll
+        Visible: 1
+        HasPosition: 1
+        X: 40.5
+        Y: -27.5
+        ParentId: 1131
+        Order: 1
+      WorkbenchData:
+        Name: TMTxt_RerollLabel
+        Visible: 1
+        HasPosition: 1
+        X: 40.5
+        Y: -27.5
+        ParentId: 1131
+        Order: 1
+      PrefabData:
+        Name: TMTxt_RerollLabel
+        Visible: 1
+        HasPosition: 1
+        X: 40.5
+        Y: -27.5
+        ParentId: 1131
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 832
+      FileId: 7122247084293608120
+      PresentColumns: 7
+      PsdData:
+        Name: 'Remaining Uses: 2'
+        Visible: 1
+        HasPosition: 1
+        X: -24.5
+        Y: 72
+        ParentId: 1131
+        Order: 3
+      WorkbenchData:
+        Name: TMTxt_RerollRemainingUses
+        Visible: 1
+        HasPosition: 1
+        X: -24.5
+        Y: 72
+        ParentId: 1131
+        Order: 3
+      PrefabData:
+        Name: TMTxt_RerollRemainingUses
+        Visible: 1
+        HasPosition: 1
+        X: -24.5
+        Y: 72
+        ParentId: 1131
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 834
+      FileId: 5000627272233497586
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 770"
+        Visible: 1
+        HasPosition: 1
+        X: -33
+        Y: 0
+        ParentId: 812
+        Order: 2
+      WorkbenchData:
+        Name: Img_TitleGlow
+        Visible: 1
+        HasPosition: 1
+        X: -33
+        Y: 0
+        ParentId: 812
+        Order: 2
+      PrefabData:
+        Name: Img_TitleGlow
+        Visible: 1
+        HasPosition: 1
+        X: -33
+        Y: 0
+        ParentId: 812
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 962
+      FileId: 4888177018740759204
+      PresentColumns: 7
+      PsdData:
+        Name: View Monster Traits
+        Visible: 1
+        HasPosition: 1
+        X: -21.5
+        Y: 5
+        ParentId: 970
+        Order: 0
+      WorkbenchData:
+        Name: TMTxt_TraitsToggleLabel
+        Visible: 1
+        HasPosition: 1
+        X: -21.5
+        Y: 5
+        ParentId: 970
+        Order: 0
+      PrefabData:
+        Name: TMTxt_TraitsToggleLabel
+        Visible: 1
+        HasPosition: 1
+        X: -21.5
+        Y: 5
+        ParentId: 970
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 963
+      FileId: 2490596001398378012
+      PresentColumns: 7
+      PsdData:
+        Name: "\u5706\u89D2\u77E9\u5F62 1"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -17.5
+        ParentId: 970
+        Order: 1
+      WorkbenchData:
+        Name: Img_TraitsUnderline
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -17.5
+        ParentId: 970
+        Order: 1
+      PrefabData:
+        Name: Img_TraitsUnderline
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -17.5
+        ParentId: 970
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 968
+      FileId: 8601048214086883308
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 145"
+        Visible: 1
+        HasPosition: 1
+        X: 168.5
+        Y: 5.5
+        ParentId: 970
+        Order: 2
+      WorkbenchData:
+        Name: Img_TraitsArrowIcon
+        Visible: 1
+        HasPosition: 1
+        X: 168.5
+        Y: 5.5
+        ParentId: 970
+        Order: 2
+      PrefabData:
+        Name: Img_TraitsArrowIcon
+        Visible: 1
+        HasPosition: 1
+        X: 168.5
+        Y: 5.5
+        ParentId: 970
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 970
+      FileId: 4928741466278568095
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 146"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -1051
+        ParentId: 0
+        Order: 2
+      WorkbenchData:
+        Name: TraitsFooter
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -1051
+        ParentId: 0
+        Order: 2
+      PrefabData:
+        Name: TraitsFooter
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -1051
+        ParentId: 0
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1129
+      FileId: 4525923570676330305
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 761"
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -28.5
+        ParentId: 1131
+        Order: 0
+      WorkbenchData:
+        Name: Img_RerollButtonBackground
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -28.5
+        ParentId: 1131
+        Order: 0
+      PrefabData:
+        Name: Img_RerollButtonBackground
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -28.5
+        ParentId: 1131
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1131
+      FileId: 2581726151098170080
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 127"
+        Visible: 1
+        HasPosition: 1
+        X: -235.5
+        Y: -0.5
+        ParentId: 1138
+        Order: 0
+      WorkbenchData:
+        Name: Btn_RerollButton
+        Visible: 1
+        HasPosition: 1
+        X: -235.5
+        Y: -0.5
+        ParentId: 1138
+        Order: 0
+      PrefabData:
+        Name: Btn_RerollButton
+        Visible: 1
+        HasPosition: 1
+        X: -235.5
+        Y: -0.5
+        ParentId: 1138
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1135
+      FileId: 6321013010233731631
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 516"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -29
+        ParentId: 1137
+        Order: 0
+      WorkbenchData:
+        Name: Img_TakeAllButtonBackground
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -29
+        ParentId: 1137
+        Order: 0
+      PrefabData:
+        Name: Img_TakeAllButtonBackground
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -29
+        ParentId: 1137
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1136
+      FileId: 6368310355547087006
+      PresentColumns: 7
+      PsdData:
+        Name: Take All
+        Visible: 1
+        HasPosition: 1
+        X: 34
+        Y: -28.5
+        ParentId: 1137
+        Order: 4
+      WorkbenchData:
+        Name: TMTxt_TakeAllLabel
+        Visible: 1
+        HasPosition: 1
+        X: 34
+        Y: -28.5
+        ParentId: 1137
+        Order: 4
+      PrefabData:
+        Name: TMTxt_TakeAllLabel
+        Visible: 1
+        HasPosition: 1
+        X: 34
+        Y: -28.5
+        ParentId: 1137
+        Order: 4
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1137
+      FileId: 8370319902596943314
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 126"
+        Visible: 1
+        HasPosition: 1
+        X: 237
+        Y: 0.5
+        ParentId: 1138
+        Order: 1
+      WorkbenchData:
+        Name: Btn_TakeAllButton
+        Visible: 1
+        HasPosition: 1
+        X: 237
+        Y: 0.5
+        ParentId: 1138
+        Order: 1
+      PrefabData:
+        Name: Btn_TakeAllButton
+        Visible: 1
+        HasPosition: 1
+        X: 237
+        Y: 0.5
+        ParentId: 1138
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1138
+      FileId: 6604173987968116373
+      PresentColumns: 7
+      PsdData:
+        Name: "\u6309\u94AE"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -292
+        ParentId: 0
+        Order: 3
+      WorkbenchData:
+        Name: ActionBar
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -292
+        ParentId: 0
+        Order: 3
+      PrefabData:
+        Name: ActionBar
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -292
+        ParentId: 0
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1139
+      FileId: 202001119109173629
+      PresentColumns: 7
+      PsdData:
+        Name: 'Remaining Uses: 1'
+        Visible: 1
+        HasPosition: 1
+        X: -25.5
+        Y: 71
+        ParentId: 1137
+        Order: 2
+      WorkbenchData:
+        Name: TMTxt_TakeAllRemainingUses
+        Visible: 1
+        HasPosition: 1
+        X: -25.5
+        Y: 71
+        ParentId: 1137
+        Order: 2
+      PrefabData:
+        Name: TMTxt_TakeAllRemainingUses
+        Visible: 1
+        HasPosition: 1
+        X: -25.5
+        Y: 71
+        ParentId: 1137
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1140
+      FileId: 6894807617363310138
+      PresentColumns: 7
+      PsdData:
+        Name: +3
+        Visible: 1
+        HasPosition: 1
+        X: 163.5
+        Y: 74.5
+        ParentId: 1131
+        Order: 4
+      WorkbenchData:
+        Name: TMTxt_RerollUsesBonus
+        Visible: 1
+        HasPosition: 1
+        X: 163.5
+        Y: 74.5
+        ParentId: 1131
+        Order: 4
+      PrefabData:
+        Name: TMTxt_RerollUsesBonus
+        Visible: 1
+        HasPosition: 1
+        X: 163.5
+        Y: 74.5
+        ParentId: 1131
+        Order: 4
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1144
+      FileId: 8205713301159008669
+      PresentColumns: 7
+      PsdData:
+        Name: +3
+        Visible: 1
+        HasPosition: 1
+        X: 162
+        Y: 74.5
+        ParentId: 1137
+        Order: 3
+      WorkbenchData:
+        Name: TMTxt_TakeAllUsesBonus
+        Visible: 1
+        HasPosition: 1
+        X: 162
+        Y: 74.5
+        ParentId: 1137
+        Order: 3
+      PrefabData:
+        Name: TMTxt_TakeAllUsesBonus
+        Visible: 1
+        HasPosition: 1
+        X: 162
+        Y: 74.5
+        ParentId: 1137
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1493
+      FileId: 1680999510951541608
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 520"
+        Visible: 1
+        HasPosition: 1
+        X: -86.5
+        Y: -22.5
+        ParentId: 1131
+        Order: 2
+      WorkbenchData:
+        Name: Img_RerollButtonIcon
+        Visible: 1
+        HasPosition: 1
+        X: -86.5
+        Y: -22.5
+        ParentId: 1131
+        Order: 2
+      PrefabData:
+        Name: Img_RerollButtonIcon
+        Visible: 1
+        HasPosition: 1
+        X: -86.5
+        Y: -22.5
+        ParentId: 1131
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1498
+      FileId: 4819812832118222468
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 520"
+        Visible: 1
+        HasPosition: 1
+        X: -94
+        Y: -24.5
+        ParentId: 1137
+        Order: 1
+      WorkbenchData:
+        Name: Img_TakeAllButtonIcon
+        Visible: 1
+        HasPosition: 1
+        X: -94
+        Y: -24.5
+        ParentId: 1137
+        Order: 1
+      PrefabData:
+        Name: Img_TakeAllButtonIcon
+        Visible: 1
+        HasPosition: 1
+        X: -94
+        Y: -24.5
+        ParentId: 1137
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1562
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7EC4 1472"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 59
+        ParentId: 1572
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1563
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Molotov IV
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 67
+        ParentId: 1572
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1565
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u56FE\u5C42 8203"
+        Visible: 1
+        HasPosition: 1
+        X: 27
+        Y: 251.5
+        ParentId: 1572
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1566
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u5706\u89D2\u77E9\u5F62 1"
+        Visible: 1
+        HasPosition: 1
+        X: 53
+        Y: -116.5
+        ParentId: 1572
+        Order: 3
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1567
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Throw a Molotov  explodes on impa dealing fire dam and creating
+        Visible: 1
+        HasPosition: 1
+        X: 3.5
+        Y: -98
+        ParentId: 1572
+        Order: 4
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1570
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u8272\u9636 527"
+        Visible: 1
+        HasPosition: 1
+        X: 3
+        Y: -322
+        ParentId: 1572
+        Order: 5
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1571
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Good
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -346.5
+        ParentId: 1572
+        Order: 6
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1572
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7EFF"
+        Visible: 1
+        HasPosition: 1
+        X: -356
+        Y: 306.5
+        ParentId: 0
+        Order: 5
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1853
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7EC4 1472"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 59
+        ParentId: 1863
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1854
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Molotov IV
+        Visible: 1
+        HasPosition: 1
+        X: 1
+        Y: 66
+        ParentId: 1863
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1856
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u56FE\u5C42 8189"
+        Visible: 1
+        HasPosition: 1
+        X: 27.5
+        Y: 250.5
+        ParentId: 1863
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1857
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u5706\u89D2\u77E9\u5F62 1"
+        Visible: 1
+        HasPosition: 1
+        X: 53.5
+        Y: -117.5
+        ParentId: 1863
+        Order: 3
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1858
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Throw a Molotov  explodes on impa dealing fire dam and creating
+        Visible: 1
+        HasPosition: 1
+        X: 4
+        Y: -99
+        ParentId: 1863
+        Order: 4
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1861
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u8272\u9636 527"
+        Visible: 1
+        HasPosition: 1
+        X: 2.5
+        Y: -323
+        ParentId: 1863
+        Order: 5
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1862
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Good
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -347.5
+        ParentId: 1863
+        Order: 6
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1863
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7D2B"
+        Visible: 1
+        HasPosition: 1
+        X: 356.5
+        Y: 308.5
+        ParentId: 0
+        Order: 7
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1973
+      FileId: 8921498942732360443
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 1472"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 58.5
+        ParentId: 1983
+        Order: 0
+      WorkbenchData:
+        Name: Img_CardFrame
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 58.5
+        ParentId: 1983
+        Order: 0
+      PrefabData:
+        Name: Img_CardFrame
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 58.5
+        ParentId: 1983
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1974
+      FileId: 2358293107381304554
+      PresentColumns: 7
+      PsdData:
+        Name: Molotov IV
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 66.5
+        ParentId: 1983
+        Order: 1
+      WorkbenchData:
+        Name: TMTxt_ArtifactTitle
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 66.5
+        ParentId: 1983
+        Order: 1
+      PrefabData:
+        Name: TMTxt_ArtifactTitle
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 66.5
+        ParentId: 1983
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1976
+      FileId: 3012496633765076438
+      PresentColumns: 7
+      PsdData:
+        Name: "\u56FE\u5C42 8190"
+        Visible: 1
+        HasPosition: 1
+        X: 26
+        Y: 251
+        ParentId: 1983
+        Order: 2
+      WorkbenchData:
+        Name: Img_ArtifactIcon
+        Visible: 1
+        HasPosition: 1
+        X: 26
+        Y: 251
+        ParentId: 1983
+        Order: 2
+      PrefabData:
+        Name: Img_ArtifactIcon
+        Visible: 1
+        HasPosition: 1
+        X: 26
+        Y: 251
+        ParentId: 1983
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1977
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u5706\u89D2\u77E9\u5F62 1"
+        Visible: 1
+        HasPosition: 1
+        X: 53
+        Y: -117
+        ParentId: 1983
+        Order: 3
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1978
+      FileId: 6835839323033636756
+      PresentColumns: 7
+      PsdData:
+        Name: Throw a Molotov  explodes on impa dealing fire dam and creating
+        Visible: 1
+        HasPosition: 1
+        X: 3.5
+        Y: -98.5
+        ParentId: 1983
+        Order: 4
+      WorkbenchData:
+        Name: TMTxt_DescriptionText
+        Visible: 1
+        HasPosition: 1
+        X: 3.5
+        Y: -98.5
+        ParentId: 1983
+        Order: 3
+      PrefabData:
+        Name: TMTxt_DescriptionText
+        Visible: 1
+        HasPosition: 1
+        X: 3.5
+        Y: -98.5
+        ParentId: 1983
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1981
+      FileId: 4293741939953280273
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u9636 527"
+        Visible: 1
+        HasPosition: 1
+        X: 3
+        Y: -322.5
+        ParentId: 1983
+        Order: 5
+      WorkbenchData:
+        Name: Img_RarityFlame
+        Visible: 1
+        HasPosition: 1
+        X: 3
+        Y: -322.5
+        ParentId: 1983
+        Order: 4
+      PrefabData:
+        Name: Img_RarityFlame
+        Visible: 1
+        HasPosition: 1
+        X: 3
+        Y: -322.5
+        ParentId: 1983
+        Order: 4
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1982
+      FileId: 7068820238800094922
+      PresentColumns: 7
+      PsdData:
+        Name: Good
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -347
+        ParentId: 1983
+        Order: 6
+      WorkbenchData:
+        Name: TMTxt_RarityLabel
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -347
+        ParentId: 1983
+        Order: 5
+      PrefabData:
+        Name: TMTxt_RarityLabel
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -347
+        ParentId: 1983
+        Order: 5
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1983
+      FileId: 7421565890073333082
+      PresentColumns: 7
+      PsdData:
+        Name: "\u84DD"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 308
+        ParentId: 0
+        Order: 6
+      WorkbenchData:
+        Name: ArtifactCard
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 308
+        ParentId: 0
+        Order: 5
+      PrefabData:
+        Name: ArtifactCard
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 308
+        ParentId: 0
+        Order: 5
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2159
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u56FE\u5C42 154 \u62F7\u8D1D 2"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2161
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2160
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u50F5\u5C382 \u62F7\u8D1D"
+        Visible: 1
+        HasPosition: 1
+        X: 1.5
+        Y: -1
+        ParentId: 2161
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2161
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: 2
+        Visible: 1
+        HasPosition: 1
+        X: -378
+        Y: -1.5
+        ParentId: 2175
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2163
+      FileId: 4726516498072824479
+      PresentColumns: 7
+      PsdData:
+        Name: "\u56FE\u5C42 154 \u62F7\u8D1D 21"
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -1.5
+        ParentId: 2166
+        Order: 0
+      WorkbenchData:
+        Name: CardFrameGlow
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -1.5
+        ParentId: 2166
+        Order: 0
+      PrefabData:
+        Name: CardFrameGlow
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -1.5
+        ParentId: 2166
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2164
+      FileId: 1921293039512404006
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 768"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 3.5
+        ParentId: 2166
+        Order: 1
+      WorkbenchData:
+        Name: MonsterShadow
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 3.5
+        ParentId: 2166
+        Order: 1
+      PrefabData:
+        Name: MonsterShadow
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 3.5
+        ParentId: 2166
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2165
+      FileId: 8260137412722394310
+      PresentColumns: 7
+      PsdData:
+        Name: "\u50F5\u5C384 \u62F7\u8D1D"
+        Visible: 1
+        HasPosition: 1
+        X: -7
+        Y: -3
+        ParentId: 2166
+        Order: 2
+      WorkbenchData:
+        Name: Img_MonsterArt
+        Visible: 1
+        HasPosition: 1
+        X: -7
+        Y: -3
+        ParentId: 2166
+        Order: 2
+      PrefabData:
+        Name: Img_MonsterArt
+        Visible: 1
+        HasPosition: 1
+        X: -7
+        Y: -3
+        ParentId: 2166
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2166
+      FileId: 2321622229191332481
+      PresentColumns: 7
+      PsdData:
+        Name: 4
+        Visible: 1
+        HasPosition: 1
+        X: -120.5
+        Y: 0
+        ParentId: 2175
+        Order: 1
+      WorkbenchData:
+        Name: MonsterCard
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2175
+        Order: 0
+      PrefabData:
+        Name: MonsterCard
+        Visible: 1
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: -2147483648
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2168
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u56FE\u5C42 154 \u62F7\u8D1D 22"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2170
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2169
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u50F5\u5C385 \u62F7\u8D1D"
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 13.5
+        ParentId: 2170
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2170
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: 5
+        Visible: 1
+        HasPosition: 1
+        X: 130
+        Y: -1.5
+        ParentId: 2175
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2172
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u56FE\u5C42 154 \u62F7\u8D1D 23"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2174
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2173
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u50F5\u5C383 \u62F7\u8D1D"
+        Visible: 1
+        HasPosition: 1
+        X: 3.5
+        Y: 0
+        ParentId: 2174
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2174
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: 3
+        Visible: 1
+        HasPosition: 1
+        X: 378
+        Y: -1.5
+        ParentId: 2175
+        Order: 3
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2175
+      FileId: 1849243258039531890
+      PresentColumns: 7
+      PsdData:
+        Name: "\u602A\u7269"
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: -713
+        ParentId: 0
+        Order: 0
+      WorkbenchData:
+        Name: MonsterSection
+        Visible: 1
+        HasPosition: 1
+        X: -120
+        Y: -713
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: MonsterSection
+        Visible: 1
+        HasPosition: 1
+        X: -120
+        Y: -713
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2178
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 1"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2181
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2179
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u8272\u9636 11"
+        Visible: 1
+        HasPosition: 1
+        X: -92
+        Y: -0.5
+        ParentId: 2181
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2180
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: +50%
+        Visible: 1
+        HasPosition: 1
+        X: -6
+        Y: -0.5
+        ParentId: 2181
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2181
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7EC4 144"
+        Visible: 1
+        HasPosition: 1
+        X: -202
+        Y: 0
+        ParentId: 2192
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2183
+      FileId: 2918491053544446535
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 1"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2186
+        Order: 0
+      WorkbenchData:
+        Name: StatEntryBackground
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2186
+        Order: 0
+      PrefabData:
+        Name: StatEntryBackground
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2186
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2184
+      FileId: 6496302912648508740
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u9636 11"
+        Visible: 1
+        HasPosition: 1
+        X: -92
+        Y: -0.5
+        ParentId: 2186
+        Order: 1
+      WorkbenchData:
+        Name: Img_StatFireIcon
+        Visible: 1
+        HasPosition: 1
+        X: -92
+        Y: -0.5
+        ParentId: 2186
+        Order: 1
+      PrefabData:
+        Name: Img_StatFireIcon
+        Visible: 1
+        HasPosition: 1
+        X: -92
+        Y: -0.5
+        ParentId: 2186
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2185
+      FileId: 3395233884085342453
+      PresentColumns: 7
+      PsdData:
+        Name: -50%
+        Visible: 1
+        HasPosition: 1
+        X: -5
+        Y: -0.5
+        ParentId: 2186
+        Order: 2
+      WorkbenchData:
+        Name: TMTxt_StatValueDebuffFirst
+        Visible: 1
+        HasPosition: 1
+        X: -5
+        Y: -0.5
+        ParentId: 2186
+        Order: 2
+      PrefabData:
+        Name: TMTxt_StatValueDebuffFirst
+        Visible: 1
+        HasPosition: 1
+        X: -5
+        Y: -0.5
+        ParentId: 2186
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2186
+      FileId: 680592909792363796
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 144"
+        Visible: 1
+        HasPosition: 1
+        X: -5
+        Y: 0
+        ParentId: 2192
+        Order: 1
+      WorkbenchData:
+        Name: StatEntryDebuffFirst
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2192
+        Order: 0
+      PrefabData:
+        Name: StatEntryDebuffFirst
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2192
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2188
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 1"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2191
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2189
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u8272\u9636 11"
+        Visible: 1
+        HasPosition: 1
+        X: -92
+        Y: -0.5
+        ParentId: 2191
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2190
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: -50%
+        Visible: 1
+        HasPosition: 1
+        X: -2
+        Y: -0.5
+        ParentId: 2191
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2191
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7EC4 144"
+        Visible: 1
+        HasPosition: 1
+        X: 202
+        Y: 0
+        ParentId: 2192
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2192
+      FileId: 3879307086735400402
+      PresentColumns: 7
+      PsdData:
+        Name: "\u5C5E\u6027"
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: -506
+        ParentId: 0
+        Order: 1
+      WorkbenchData:
+        Name: StatsSection
+        Visible: 1
+        HasPosition: 1
+        X: -4.5
+        Y: -506
+        ParentId: 0
+        Order: 1
+      PrefabData:
+        Name: StatsSection
+        Visible: 1
+        HasPosition: 1
+        X: -4.5
+        Y: -506
+        ParentId: 0
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    ObjectsAtExport:
+    - FileId: 5392820650387915302
+      HierarchyPath: LevelStrengthenView
+    - FileId: 6591275660235075466
+      HierarchyPath: LevelStrengthenView/Content
+    - FileId: 1849243258039531890
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection
+    - FileId: 8553380934261108337
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Viewport
+    - FileId: 7126390056184638532
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Viewport/Content
+    - FileId: 2321622229191332481
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Viewport/Content/MonsterCard
+    - FileId: 4726516498072824479
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Viewport/Content/MonsterCard/CardFrameGlow
+    - FileId: 1921293039512404006
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Viewport/Content/MonsterCard/MonsterShadow
+    - FileId: 8260137412722394310
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Viewport/Content/MonsterCard/Img_MonsterArt
+    - FileId: 7801384771783128861
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Scrollbar Horizontal
+    - FileId: 1119720079776603963
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Scrollbar Horizontal/Sliding
+        Area
+    - FileId: 775443199715698207
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Scrollbar Horizontal/Sliding
+        Area/Handle
+    - FileId: 4827827994413733883
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Scrollbar Vertical
+    - FileId: 7527777657647979861
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Scrollbar Vertical/Sliding
+        Area
+    - FileId: 4917115553575577388
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Scrollbar Vertical/Sliding
+        Area/Handle
+    - FileId: 3879307086735400402
+      HierarchyPath: LevelStrengthenView/Content/StatsSection
+    - FileId: 680592909792363796
+      HierarchyPath: LevelStrengthenView/Content/StatsSection/StatEntryDebuffFirst
+    - FileId: 2918491053544446535
+      HierarchyPath: LevelStrengthenView/Content/StatsSection/StatEntryDebuffFirst/StatEntryBackground
+    - FileId: 6496302912648508740
+      HierarchyPath: LevelStrengthenView/Content/StatsSection/StatEntryDebuffFirst/Img_StatFireIcon
+    - FileId: 3395233884085342453
+      HierarchyPath: LevelStrengthenView/Content/StatsSection/StatEntryDebuffFirst/TMTxt_StatValueDebuffFirst
+    - FileId: 4928741466278568095
+      HierarchyPath: LevelStrengthenView/Content/TraitsFooter
+    - FileId: 4888177018740759204
+      HierarchyPath: LevelStrengthenView/Content/TraitsFooter/TMTxt_TraitsToggleLabel
+    - FileId: 2490596001398378012
+      HierarchyPath: LevelStrengthenView/Content/TraitsFooter/Img_TraitsUnderline
+    - FileId: 8601048214086883308
+      HierarchyPath: LevelStrengthenView/Content/TraitsFooter/Img_TraitsArrowIcon
+    - FileId: 6604173987968116373
+      HierarchyPath: LevelStrengthenView/Content/ActionBar
+    - FileId: 2581726151098170080
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton
+    - FileId: 4525923570676330305
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton/Img_RerollButtonBackground
+    - FileId: 7388000509286876109
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton/TMTxt_RerollLabel
+    - FileId: 1680999510951541608
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton/Img_RerollButtonIcon
+    - FileId: 7122247084293608120
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton/TMTxt_RerollRemainingUses
+    - FileId: 6894807617363310138
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton/TMTxt_RerollUsesBonus
+    - FileId: 8370319902596943314
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton
+    - FileId: 6321013010233731631
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton/Img_TakeAllButtonBackground
+    - FileId: 4819812832118222468
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton/Img_TakeAllButtonIcon
+    - FileId: 202001119109173629
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton/TMTxt_TakeAllRemainingUses
+    - FileId: 8205713301159008669
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton/TMTxt_TakeAllUsesBonus
+    - FileId: 6368310355547087006
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton/TMTxt_TakeAllLabel
+    - FileId: 8278021658078576595
+      HierarchyPath: LevelStrengthenView/Content/TitleHeader
+    - FileId: 2402979423808374546
+      HierarchyPath: LevelStrengthenView/Content/TitleHeader/Img_TitleOrnament
+    - FileId: 6179444656135351126
+      HierarchyPath: LevelStrengthenView/Content/TitleHeader/TMTxt_TitleText
+    - FileId: 5000627272233497586
+      HierarchyPath: LevelStrengthenView/Content/TitleHeader/Img_TitleGlow
+    - FileId: 7421565890073333082
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard
+    - FileId: 8921498942732360443
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/Img_CardFrame
+    - FileId: 2358293107381304554
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/TMTxt_ArtifactTitle
+    - FileId: 3012496633765076438
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/Img_ArtifactIcon
+    - FileId: 6835839323033636756
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/TMTxt_DescriptionText
+    - FileId: 4293741939953280273
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/Img_RarityFlame
+    - FileId: 7068820238800094922
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/TMTxt_RarityLabel
+    WorkbenchGroups: []
+    ImageParentGroups: []
+    ScrollListGroups:
+    - GroupLayerId: 2175
+      RootFileId: 1849243258039531890
+      ViewportFileId: 8553380934261108337
+      ContentFileId: 7126390056184638532
+      ChildLayerIds: 76080000
+      ChildFileIds: 819299f11d0f3820
+      ChildPositions:
+      - {x: 121, y: -125}
+      ChildLayoutStamps:
+      - '{"Id":0,"Parent":0,"Handle":0,"TargetGraphic":0,"Order":0,"Name":"","Components":"","AnchorMin":{"x":0.0,"y":1.0},"AnchorMax":{"x":0.0,"y":1.0},"Pivot":{"x":0.5,"y":0.5},"Size":{"x":242.0,"y":250.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0}'
+      WrapperFileIds: 1fe68b4e7bedc20a3bdff4e27a0b8a0ffb97b763fbe3ff422ca76b428b1a3d4444ecc2b5ff05e66255dd3a50e50978681d7746ce1d16446c716e3b57a4b6b376
+      TemplateStamp: '{"Viewport":8553380934261108337,"Content":7126390056184638532,"HorizontalScrollbar":7801384771783128861,"VerticalScrollbar":4827827994413733883,"Horizontal":true,"Vertical":true,"Rects":[{"Id":1849243258039531890,"Parent":0,"Handle":0,"TargetGraphic":0,"Order":0,"Name":"","Components":"UnityEngine.RectTransform|UnityEngine.CanvasRenderer|UnityEngine.UI.Image|UnityEngine.UI.ScrollRect","AnchorMin":{"x":0.0,"y":0.0},"AnchorMax":{"x":0.0,"y":0.0},"Pivot":{"x":0.0,"y":0.0},"Size":{"x":0.0,"y":0.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":0.0,"y":0.0,"z":0.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":0.0},"Z":0.0},{"Id":775443199715698207,"Parent":1119720079776603963,"Handle":0,"TargetGraphic":0,"Order":0,"Name":"Handle","Components":"UnityEngine.RectTransform|UnityEngine.CanvasRenderer|UnityEngine.UI.Image","AnchorMin":{"x":0.0,"y":0.0},"AnchorMax":{"x":0.0,"y":0.0},"Pivot":{"x":0.5,"y":0.5},"Size":{"x":20.0,"y":20.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0},{"Id":1119720079776603963,"Parent":7801384771783128861,"Handle":0,"TargetGraphic":0,"Order":0,"Name":"Sliding
+        Area","Components":"UnityEngine.RectTransform","AnchorMin":{"x":0.0,"y":0.0},"AnchorMax":{"x":1.0,"y":1.0},"Pivot":{"x":0.5,"y":0.5},"Size":{"x":-20.0,"y":-20.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0},{"Id":4827827994413733883,"Parent":1849243258039531890,"Handle":4917115553575577388,"TargetGraphic":4917115553575577388,"Order":2,"Name":"Scrollbar
+        Vertical","Components":"UnityEngine.RectTransform|UnityEngine.CanvasRenderer|UnityEngine.UI.Image|UnityEngine.UI.Scrollbar","AnchorMin":{"x":1.0,"y":0.0},"AnchorMax":{"x":1.0,"y":0.0},"Pivot":{"x":1.0,"y":1.0},"Size":{"x":20.0,"y":0.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0},{"Id":4917115553575577388,"Parent":7527777657647979861,"Handle":0,"TargetGraphic":0,"Order":0,"Name":"Handle","Components":"UnityEngine.RectTransform|UnityEngine.CanvasRenderer|UnityEngine.UI.Image","AnchorMin":{"x":0.0,"y":0.0},"AnchorMax":{"x":0.0,"y":0.0},"Pivot":{"x":0.5,"y":0.5},"Size":{"x":20.0,"y":20.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0},{"Id":7126390056184638532,"Parent":8553380934261108337,"Handle":0,"TargetGraphic":0,"Order":0,"Name":"Content","Components":"UnityEngine.RectTransform","AnchorMin":{"x":0.0,"y":1.0},"AnchorMax":{"x":1.0,"y":1.0},"Pivot":{"x":0.0,"y":1.0},"Size":{"x":0.0,"y":300.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0},{"Id":7527777657647979861,"Parent":4827827994413733883,"Handle":0,"TargetGraphic":0,"Order":0,"Name":"Sliding
+        Area","Components":"UnityEngine.RectTransform","AnchorMin":{"x":0.0,"y":0.0},"AnchorMax":{"x":1.0,"y":1.0},"Pivot":{"x":0.5,"y":0.5},"Size":{"x":-20.0,"y":-20.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0},{"Id":7801384771783128861,"Parent":1849243258039531890,"Handle":775443199715698207,"TargetGraphic":775443199715698207,"Order":1,"Name":"Scrollbar
+        Horizontal","Components":"UnityEngine.RectTransform|UnityEngine.CanvasRenderer|UnityEngine.UI.Image|UnityEngine.UI.Scrollbar","AnchorMin":{"x":0.0,"y":0.0},"AnchorMax":{"x":0.0,"y":0.0},"Pivot":{"x":0.0,"y":0.0},"Size":{"x":0.0,"y":20.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0},{"Id":8553380934261108337,"Parent":1849243258039531890,"Handle":0,"TargetGraphic":0,"Order":0,"Name":"Viewport","Components":"UnityEngine.RectTransform|UnityEngine.CanvasRenderer|UnityEngine.UI.Image|UnityEngine.UI.Mask","AnchorMin":{"x":0.0,"y":0.0},"AnchorMax":{"x":0.0,"y":0.0},"Pivot":{"x":0.0,"y":1.0},"Size":{"x":0.0,"y":0.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0}]}'
+    ScrollListInputOnlyLayerIds: 
+    KeptPrefabPositions:
+    - LayerId: 2175
+      PsdParentId: 0
+      WorkbenchParentId: 0
+      FileId: 1849243258039531890
+      PrefabParentFileId: 6591275660235075466
+      ContentFileId: 6591275660235075466
+      CanvasSize: {x: 1080, y: 2400}
+      PsdCenter: {x: 0.5, y: -713}
+      WorkbenchCenter: {x: -120, y: -713}
+      PrefabCenter: {x: 0, y: -713}
+  - PrefabGuid: 44e3aa4796f02f5438194e88433bd76c
+    ContentFileId: 2762334376120283409
+    CanvasAliasGroupKey: 
+    ExportInputStamp: E987F22F39B0AD24B1C51576EF47803866531C4811FCA15A946E740A362BEF72
+    ExportArtifactHash: 955A35082569D12658B7917C8E08F0B6D9F9779BB195A044355B28F5BFCE8AC8
+    ExportDependencyHash: d4b49e3b5a19cd2df2fe8fb8ab8af291
+    Entries:
+    - LayerId: 812
+      FileId: 927968167384439534
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 140"
+        Visible: 1
+        HasPosition: 1
+        X: 1
+        Y: 850
+        ParentId: 0
+        Order: 4
+      WorkbenchData:
+        Name: TitleHeader
+        Visible: 1
+        HasPosition: 1
+        X: 1
+        Y: 850
+        ParentId: 0
+        Order: 4
+      PrefabData:
+        Name: TitleHeader
+        Visible: 1
+        HasPosition: 1
+        X: 1
+        Y: 850
+        ParentId: 0
+        Order: 4
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 814
+      FileId: 3838999912789632019
+      PresentColumns: 7
+      PsdData:
+        Name: Artifact Enhancement
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: 3.5
+        ParentId: 812
+        Order: 1
+      WorkbenchData:
+        Name: TMTxt_TitleText
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: 3.5
+        ParentId: 812
+        Order: 1
+      PrefabData:
+        Name: TMTxt_TitleText
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: 3.5
+        ParentId: 812
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 818
+      FileId: 1817969243644302854
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 1"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 5
+        ParentId: 812
+        Order: 0
+      WorkbenchData:
+        Name: Img_TitleOrnament
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 5
+        ParentId: 812
+        Order: 0
+      PrefabData:
+        Name: Img_TitleOrnament
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 5
+        ParentId: 812
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 828
+      FileId: 1159572783739044856
+      PresentColumns: 7
+      PsdData:
+        Name: Reroll
+        Visible: 1
+        HasPosition: 1
+        X: 40.5
+        Y: -27.5
+        ParentId: 1131
+        Order: 1
+      WorkbenchData:
+        Name: TMTxt_RerollLabel
+        Visible: 1
+        HasPosition: 1
+        X: 40.5
+        Y: -27.5
+        ParentId: 1131
+        Order: 1
+      PrefabData:
+        Name: TMTxt_RerollLabel
+        Visible: 1
+        HasPosition: 1
+        X: 40.5
+        Y: -27.5
+        ParentId: 1131
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 832
+      FileId: 2054709307633459098
+      PresentColumns: 7
+      PsdData:
+        Name: 'Remaining Uses: 2'
+        Visible: 1
+        HasPosition: 1
+        X: -24.5
+        Y: 72
+        ParentId: 1131
+        Order: 3
+      WorkbenchData:
+        Name: TMTxt_RerollRemainingUses
+        Visible: 1
+        HasPosition: 1
+        X: -24.5
+        Y: 72
+        ParentId: 1131
+        Order: 3
+      PrefabData:
+        Name: TMTxt_RerollRemainingUses
+        Visible: 1
+        HasPosition: 1
+        X: -24.5
+        Y: 72
+        ParentId: 1131
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 834
+      FileId: 4661045278517387875
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 770"
+        Visible: 1
+        HasPosition: 1
+        X: -33
+        Y: 0
+        ParentId: 812
+        Order: 2
+      WorkbenchData:
+        Name: Img_TitleGlow
+        Visible: 1
+        HasPosition: 1
+        X: -33
+        Y: 0
+        ParentId: 812
+        Order: 2
+      PrefabData:
+        Name: Img_TitleGlow
+        Visible: 1
+        HasPosition: 1
+        X: -33
+        Y: 0
+        ParentId: 812
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 962
+      FileId: 3017887843018579266
+      PresentColumns: 7
+      PsdData:
+        Name: View Monster Traits
+        Visible: 1
+        HasPosition: 1
+        X: -21.5
+        Y: 5
+        ParentId: 970
+        Order: 0
+      WorkbenchData:
+        Name: TMTxt_TraitsToggleLabel
+        Visible: 1
+        HasPosition: 1
+        X: -21.5
+        Y: 5
+        ParentId: 970
+        Order: 0
+      PrefabData:
+        Name: TMTxt_TraitsToggleLabel
+        Visible: 1
+        HasPosition: 1
+        X: -21.5
+        Y: 5
+        ParentId: 970
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 963
+      FileId: 1464587696509521063
+      PresentColumns: 7
+      PsdData:
+        Name: "\u5706\u89D2\u77E9\u5F62 1"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -17.5
+        ParentId: 970
+        Order: 1
+      WorkbenchData:
+        Name: Img_TraitsUnderline
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -17.5
+        ParentId: 970
+        Order: 1
+      PrefabData:
+        Name: Img_TraitsUnderline
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -17.5
+        ParentId: 970
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 968
+      FileId: 983392551188954423
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 145"
+        Visible: 1
+        HasPosition: 1
+        X: 168.5
+        Y: 5.5
+        ParentId: 970
+        Order: 2
+      WorkbenchData:
+        Name: Img_TraitsArrowIcon
+        Visible: 1
+        HasPosition: 1
+        X: 168.5
+        Y: 5.5
+        ParentId: 970
+        Order: 2
+      PrefabData:
+        Name: Img_TraitsArrowIcon
+        Visible: 1
+        HasPosition: 1
+        X: 168.5
+        Y: 5.5
+        ParentId: 970
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 970
+      FileId: 8299447117687548399
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 146"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -1051
+        ParentId: 0
+        Order: 2
+      WorkbenchData:
+        Name: TraitsFooter
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -1051
+        ParentId: 0
+        Order: 2
+      PrefabData:
+        Name: TraitsFooter
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -1051
+        ParentId: 0
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1129
+      FileId: 2920047094424984586
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 761"
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -28.5
+        ParentId: 1131
+        Order: 0
+      WorkbenchData:
+        Name: Img_RerollButtonBackground
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -28.5
+        ParentId: 1131
+        Order: 0
+      PrefabData:
+        Name: Img_RerollButtonBackground
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -28.5
+        ParentId: 1131
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1131
+      FileId: 5434672909267935940
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 127"
+        Visible: 1
+        HasPosition: 1
+        X: -235.5
+        Y: -0.5
+        ParentId: 1138
+        Order: 0
+      WorkbenchData:
+        Name: Btn_RerollButton
+        Visible: 1
+        HasPosition: 1
+        X: -235.5
+        Y: -0.5
+        ParentId: 1138
+        Order: 0
+      PrefabData:
+        Name: Btn_RerollButton
+        Visible: 1
+        HasPosition: 1
+        X: -235.5
+        Y: -0.5
+        ParentId: 1138
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1135
+      FileId: 4394049159811813242
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 516"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -29
+        ParentId: 1137
+        Order: 0
+      WorkbenchData:
+        Name: Img_TakeAllButtonBackground
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -29
+        ParentId: 1137
+        Order: 0
+      PrefabData:
+        Name: Img_TakeAllButtonBackground
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -29
+        ParentId: 1137
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1136
+      FileId: 4201988101688274517
+      PresentColumns: 7
+      PsdData:
+        Name: Take All
+        Visible: 1
+        HasPosition: 1
+        X: 34
+        Y: -28.5
+        ParentId: 1137
+        Order: 4
+      WorkbenchData:
+        Name: TMTxt_TakeAllLabel
+        Visible: 1
+        HasPosition: 1
+        X: 34
+        Y: -28.5
+        ParentId: 1137
+        Order: 4
+      PrefabData:
+        Name: TMTxt_TakeAllLabel
+        Visible: 1
+        HasPosition: 1
+        X: 34
+        Y: -28.5
+        ParentId: 1137
+        Order: 4
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1137
+      FileId: 1225819162625437142
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 126"
+        Visible: 1
+        HasPosition: 1
+        X: 237
+        Y: 0.5
+        ParentId: 1138
+        Order: 1
+      WorkbenchData:
+        Name: Btn_TakeAllButton
+        Visible: 1
+        HasPosition: 1
+        X: 237
+        Y: 0.5
+        ParentId: 1138
+        Order: 1
+      PrefabData:
+        Name: Btn_TakeAllButton
+        Visible: 1
+        HasPosition: 1
+        X: 237
+        Y: 0.5
+        ParentId: 1138
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1138
+      FileId: 5353468587503342618
+      PresentColumns: 7
+      PsdData:
+        Name: "\u6309\u94AE"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -292
+        ParentId: 0
+        Order: 3
+      WorkbenchData:
+        Name: ActionBar
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -292
+        ParentId: 0
+        Order: 3
+      PrefabData:
+        Name: ActionBar
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -292
+        ParentId: 0
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1139
+      FileId: 8736711075163804623
+      PresentColumns: 7
+      PsdData:
+        Name: 'Remaining Uses: 1'
+        Visible: 1
+        HasPosition: 1
+        X: -25.5
+        Y: 71
+        ParentId: 1137
+        Order: 2
+      WorkbenchData:
+        Name: TMTxt_TakeAllRemainingUses
+        Visible: 1
+        HasPosition: 1
+        X: -25.5
+        Y: 71
+        ParentId: 1137
+        Order: 2
+      PrefabData:
+        Name: TMTxt_TakeAllRemainingUses
+        Visible: 1
+        HasPosition: 1
+        X: -25.5
+        Y: 71
+        ParentId: 1137
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1140
+      FileId: 9037849945536879397
+      PresentColumns: 7
+      PsdData:
+        Name: +3
+        Visible: 1
+        HasPosition: 1
+        X: 163.5
+        Y: 74.5
+        ParentId: 1131
+        Order: 4
+      WorkbenchData:
+        Name: TMTxt_RerollUsesBonus
+        Visible: 1
+        HasPosition: 1
+        X: 163.5
+        Y: 74.5
+        ParentId: 1131
+        Order: 4
+      PrefabData:
+        Name: TMTxt_RerollUsesBonus
+        Visible: 1
+        HasPosition: 1
+        X: 163.5
+        Y: 74.5
+        ParentId: 1131
+        Order: 4
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1144
+      FileId: 1315379156026134227
+      PresentColumns: 7
+      PsdData:
+        Name: +3
+        Visible: 1
+        HasPosition: 1
+        X: 162
+        Y: 74.5
+        ParentId: 1137
+        Order: 3
+      WorkbenchData:
+        Name: TMTxt_TakeAllUsesBonus
+        Visible: 1
+        HasPosition: 1
+        X: 162
+        Y: 74.5
+        ParentId: 1137
+        Order: 3
+      PrefabData:
+        Name: TMTxt_TakeAllUsesBonus
+        Visible: 1
+        HasPosition: 1
+        X: 162
+        Y: 74.5
+        ParentId: 1137
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1493
+      FileId: 4532350062256308890
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 520"
+        Visible: 1
+        HasPosition: 1
+        X: -86.5
+        Y: -22.5
+        ParentId: 1131
+        Order: 2
+      WorkbenchData:
+        Name: Img_RerollButtonIcon
+        Visible: 1
+        HasPosition: 1
+        X: -86.5
+        Y: -22.5
+        ParentId: 1131
+        Order: 2
+      PrefabData:
+        Name: Img_RerollButtonIcon
+        Visible: 1
+        HasPosition: 1
+        X: -86.5
+        Y: -22.5
+        ParentId: 1131
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1498
+      FileId: 3415521289878049172
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 520"
+        Visible: 1
+        HasPosition: 1
+        X: -94
+        Y: -24.5
+        ParentId: 1137
+        Order: 1
+      WorkbenchData:
+        Name: Img_TakeAllButtonIcon
+        Visible: 1
+        HasPosition: 1
+        X: -94
+        Y: -24.5
+        ParentId: 1137
+        Order: 1
+      PrefabData:
+        Name: Img_TakeAllButtonIcon
+        Visible: 1
+        HasPosition: 1
+        X: -94
+        Y: -24.5
+        ParentId: 1137
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1562
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7EC4 1472"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 59
+        ParentId: 1572
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1563
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Molotov IV
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 67
+        ParentId: 1572
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1565
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u56FE\u5C42 8203"
+        Visible: 1
+        HasPosition: 1
+        X: 27
+        Y: 251.5
+        ParentId: 1572
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1566
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u5706\u89D2\u77E9\u5F62 1"
+        Visible: 1
+        HasPosition: 1
+        X: 53
+        Y: -116.5
+        ParentId: 1572
+        Order: 3
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1567
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Throw a Molotov  explodes on impa dealing fire dam and creating
+        Visible: 1
+        HasPosition: 1
+        X: 3.5
+        Y: -98
+        ParentId: 1572
+        Order: 4
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1570
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u8272\u9636 527"
+        Visible: 1
+        HasPosition: 1
+        X: 3
+        Y: -322
+        ParentId: 1572
+        Order: 5
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1571
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Good
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -346.5
+        ParentId: 1572
+        Order: 6
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1572
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7EFF"
+        Visible: 1
+        HasPosition: 1
+        X: -356
+        Y: 306.5
+        ParentId: 0
+        Order: 5
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1853
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7EC4 1472"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 59
+        ParentId: 1863
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1854
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Molotov IV
+        Visible: 1
+        HasPosition: 1
+        X: 1
+        Y: 66
+        ParentId: 1863
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1856
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u56FE\u5C42 8189"
+        Visible: 1
+        HasPosition: 1
+        X: 27.5
+        Y: 250.5
+        ParentId: 1863
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1857
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u5706\u89D2\u77E9\u5F62 1"
+        Visible: 1
+        HasPosition: 1
+        X: 53.5
+        Y: -117.5
+        ParentId: 1863
+        Order: 3
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1858
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Throw a Molotov  explodes on impa dealing fire dam and creating
+        Visible: 1
+        HasPosition: 1
+        X: 4
+        Y: -99
+        ParentId: 1863
+        Order: 4
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1861
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u8272\u9636 527"
+        Visible: 1
+        HasPosition: 1
+        X: 2.5
+        Y: -323
+        ParentId: 1863
+        Order: 5
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1862
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: Good
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -347.5
+        ParentId: 1863
+        Order: 6
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1863
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7D2B"
+        Visible: 1
+        HasPosition: 1
+        X: 356.5
+        Y: 308.5
+        ParentId: 0
+        Order: 7
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1973
+      FileId: 3226076196710702772
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 1472"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 58.5
+        ParentId: 1983
+        Order: 0
+      WorkbenchData:
+        Name: Img_CardFrame
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 58.5
+        ParentId: 1983
+        Order: 0
+      PrefabData:
+        Name: Img_CardFrame
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 58.5
+        ParentId: 1983
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1974
+      FileId: 8992144042502368951
+      PresentColumns: 7
+      PsdData:
+        Name: Molotov IV
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 66.5
+        ParentId: 1983
+        Order: 1
+      WorkbenchData:
+        Name: TMTxt_ArtifactTitle
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 66.5
+        ParentId: 1983
+        Order: 1
+      PrefabData:
+        Name: TMTxt_ArtifactTitle
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 66.5
+        ParentId: 1983
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1976
+      FileId: 8105280973811996163
+      PresentColumns: 7
+      PsdData:
+        Name: "\u56FE\u5C42 8190"
+        Visible: 1
+        HasPosition: 1
+        X: 26
+        Y: 251
+        ParentId: 1983
+        Order: 2
+      WorkbenchData:
+        Name: Img_ArtifactIcon
+        Visible: 1
+        HasPosition: 1
+        X: 26
+        Y: 251
+        ParentId: 1983
+        Order: 2
+      PrefabData:
+        Name: Img_ArtifactIcon
+        Visible: 1
+        HasPosition: 1
+        X: 26
+        Y: 251
+        ParentId: 1983
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1977
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u5706\u89D2\u77E9\u5F62 1"
+        Visible: 1
+        HasPosition: 1
+        X: 53
+        Y: -117
+        ParentId: 1983
+        Order: 3
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1978
+      FileId: 7406428840213128449
+      PresentColumns: 7
+      PsdData:
+        Name: Throw a Molotov  explodes on impa dealing fire dam and creating
+        Visible: 1
+        HasPosition: 1
+        X: 3.5
+        Y: -98.5
+        ParentId: 1983
+        Order: 4
+      WorkbenchData:
+        Name: TMTxt_DescriptionText
+        Visible: 1
+        HasPosition: 1
+        X: 3.5
+        Y: -98.5
+        ParentId: 1983
+        Order: 3
+      PrefabData:
+        Name: TMTxt_DescriptionText
+        Visible: 1
+        HasPosition: 1
+        X: 3.5
+        Y: -98.5
+        ParentId: 1983
+        Order: 3
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1981
+      FileId: 8518955845669519072
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u9636 527"
+        Visible: 1
+        HasPosition: 1
+        X: 3
+        Y: -322.5
+        ParentId: 1983
+        Order: 5
+      WorkbenchData:
+        Name: Img_RarityFlame
+        Visible: 1
+        HasPosition: 1
+        X: 3
+        Y: -322.5
+        ParentId: 1983
+        Order: 4
+      PrefabData:
+        Name: Img_RarityFlame
+        Visible: 1
+        HasPosition: 1
+        X: 3
+        Y: -322.5
+        ParentId: 1983
+        Order: 4
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1982
+      FileId: 3503094056677712880
+      PresentColumns: 7
+      PsdData:
+        Name: Good
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -347
+        ParentId: 1983
+        Order: 6
+      WorkbenchData:
+        Name: TMTxt_RarityLabel
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -347
+        ParentId: 1983
+        Order: 5
+      PrefabData:
+        Name: TMTxt_RarityLabel
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: -347
+        ParentId: 1983
+        Order: 5
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 1983
+      FileId: 5736345110269471339
+      PresentColumns: 7
+      PsdData:
+        Name: "\u84DD"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 308
+        ParentId: 0
+        Order: 6
+      WorkbenchData:
+        Name: ArtifactCard
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 308
+        ParentId: 0
+        Order: 5
+      PrefabData:
+        Name: ArtifactCard
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 308
+        ParentId: 0
+        Order: 5
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2159
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u56FE\u5C42 154 \u62F7\u8D1D 2"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2161
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2160
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u50F5\u5C382 \u62F7\u8D1D"
+        Visible: 1
+        HasPosition: 1
+        X: 1.5
+        Y: -1
+        ParentId: 2161
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2161
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: 2
+        Visible: 1
+        HasPosition: 1
+        X: -378
+        Y: -1.5
+        ParentId: 2175
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2163
+      FileId: 3895944764225993043
+      PresentColumns: 7
+      PsdData:
+        Name: "\u56FE\u5C42 154 \u62F7\u8D1D 21"
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -1.5
+        ParentId: 2166
+        Order: 0
+      WorkbenchData:
+        Name: CardFrameGlow
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -1.5
+        ParentId: 2166
+        Order: 0
+      PrefabData:
+        Name: CardFrameGlow
+        Visible: 1
+        HasPosition: 1
+        X: -0.5
+        Y: -1.5
+        ParentId: 2166
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2164
+      FileId: 931184739947146793
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u76F8/\u9971\u548C\u5EA6 768"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 3.5
+        ParentId: 2166
+        Order: 1
+      WorkbenchData:
+        Name: MonsterShadow
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 3.5
+        ParentId: 2166
+        Order: 1
+      PrefabData:
+        Name: MonsterShadow
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 3.5
+        ParentId: 2166
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2165
+      FileId: 1499446763293697115
+      PresentColumns: 7
+      PsdData:
+        Name: "\u50F5\u5C384 \u62F7\u8D1D"
+        Visible: 1
+        HasPosition: 1
+        X: -7
+        Y: -3
+        ParentId: 2166
+        Order: 2
+      WorkbenchData:
+        Name: Img_MonsterArt
+        Visible: 1
+        HasPosition: 1
+        X: -7
+        Y: -3
+        ParentId: 2166
+        Order: 2
+      PrefabData:
+        Name: Img_MonsterArt
+        Visible: 1
+        HasPosition: 1
+        X: -7
+        Y: -3
+        ParentId: 2166
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2166
+      FileId: 8445457645484398104
+      PresentColumns: 7
+      PsdData:
+        Name: 4
+        Visible: 1
+        HasPosition: 1
+        X: -120.5
+        Y: 0
+        ParentId: 2175
+        Order: 1
+      WorkbenchData:
+        Name: MonsterCard
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2175
+        Order: 0
+      PrefabData:
+        Name: MonsterCard
+        Visible: 1
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: -2147483648
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2168
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u56FE\u5C42 154 \u62F7\u8D1D 22"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2170
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2169
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u50F5\u5C385 \u62F7\u8D1D"
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: 13.5
+        ParentId: 2170
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2170
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: 5
+        Visible: 1
+        HasPosition: 1
+        X: 130
+        Y: -1.5
+        ParentId: 2175
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2172
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u56FE\u5C42 154 \u62F7\u8D1D 23"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2174
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2173
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u50F5\u5C383 \u62F7\u8D1D"
+        Visible: 1
+        HasPosition: 1
+        X: 3.5
+        Y: 0
+        ParentId: 2174
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2174
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: 3
+        Visible: 1
+        HasPosition: 1
+        X: 378
+        Y: -1.5
+        ParentId: 2175
+        Order: 3
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2175
+      FileId: 7019856156820769726
+      PresentColumns: 7
+      PsdData:
+        Name: "\u602A\u7269"
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: -713
+        ParentId: 0
+        Order: 0
+      WorkbenchData:
+        Name: MonsterSection
+        Visible: 1
+        HasPosition: 1
+        X: -120
+        Y: -713
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: MonsterSection
+        Visible: 1
+        HasPosition: 1
+        X: -120
+        Y: -713
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2178
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 1"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2181
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2179
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u8272\u9636 11"
+        Visible: 1
+        HasPosition: 1
+        X: -92
+        Y: -0.5
+        ParentId: 2181
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2180
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: +50%
+        Visible: 1
+        HasPosition: 1
+        X: -6
+        Y: -0.5
+        ParentId: 2181
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2181
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7EC4 144"
+        Visible: 1
+        HasPosition: 1
+        X: -202
+        Y: 0
+        ParentId: 2192
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2183
+      FileId: 8237356660651986681
+      PresentColumns: 7
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 1"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2186
+        Order: 0
+      WorkbenchData:
+        Name: StatEntryBackground
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2186
+        Order: 0
+      PrefabData:
+        Name: StatEntryBackground
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2186
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2184
+      FileId: 560018576327013248
+      PresentColumns: 7
+      PsdData:
+        Name: "\u8272\u9636 11"
+        Visible: 1
+        HasPosition: 1
+        X: -92
+        Y: -0.5
+        ParentId: 2186
+        Order: 1
+      WorkbenchData:
+        Name: Img_StatFireIcon
+        Visible: 1
+        HasPosition: 1
+        X: -92
+        Y: -0.5
+        ParentId: 2186
+        Order: 1
+      PrefabData:
+        Name: Img_StatFireIcon
+        Visible: 1
+        HasPosition: 1
+        X: -92
+        Y: -0.5
+        ParentId: 2186
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2185
+      FileId: 45163815587732239
+      PresentColumns: 7
+      PsdData:
+        Name: -50%
+        Visible: 1
+        HasPosition: 1
+        X: -5
+        Y: -0.5
+        ParentId: 2186
+        Order: 2
+      WorkbenchData:
+        Name: TMTxt_StatValueDebuffFirst
+        Visible: 1
+        HasPosition: 1
+        X: -5
+        Y: -0.5
+        ParentId: 2186
+        Order: 2
+      PrefabData:
+        Name: TMTxt_StatValueDebuffFirst
+        Visible: 1
+        HasPosition: 1
+        X: -5
+        Y: -0.5
+        ParentId: 2186
+        Order: 2
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2186
+      FileId: 5485015200877967430
+      PresentColumns: 7
+      PsdData:
+        Name: "\u7EC4 144"
+        Visible: 1
+        HasPosition: 1
+        X: -5
+        Y: 0
+        ParentId: 2192
+        Order: 1
+      WorkbenchData:
+        Name: StatEntryDebuffFirst
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2192
+        Order: 0
+      PrefabData:
+        Name: StatEntryDebuffFirst
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2192
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2188
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u4EAE\u5EA6/\u5BF9\u6BD4\u5EA6 1"
+        Visible: 1
+        HasPosition: 1
+        X: 0
+        Y: 0
+        ParentId: 2191
+        Order: 0
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2189
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u8272\u9636 11"
+        Visible: 1
+        HasPosition: 1
+        X: -92
+        Y: -0.5
+        ParentId: 2191
+        Order: 1
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2190
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: -50%
+        Visible: 1
+        HasPosition: 1
+        X: -2
+        Y: -0.5
+        ParentId: 2191
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2191
+      FileId: 0
+      PresentColumns: 1
+      PsdData:
+        Name: "\u7EC4 144"
+        Visible: 1
+        HasPosition: 1
+        X: 202
+        Y: 0
+        ParentId: 2192
+        Order: 2
+      WorkbenchData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      PrefabData:
+        Name: 
+        Visible: 0
+        HasPosition: 0
+        X: 0
+        Y: 0
+        ParentId: 0
+        Order: 0
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    - LayerId: 2192
+      FileId: 3367418505365105356
+      PresentColumns: 7
+      PsdData:
+        Name: "\u5C5E\u6027"
+        Visible: 1
+        HasPosition: 1
+        X: 0.5
+        Y: -506
+        ParentId: 0
+        Order: 1
+      WorkbenchData:
+        Name: StatsSection
+        Visible: 1
+        HasPosition: 1
+        X: -4.5
+        Y: -506
+        ParentId: 0
+        Order: 1
+      PrefabData:
+        Name: StatsSection
+        Visible: 1
+        HasPosition: 1
+        X: -4.5
+        Y: -506
+        ParentId: 0
+        Order: 1
+      BaselineFields: -1
+      PsdPreferredFields: 0
+    ObjectsAtExport:
+    - FileId: 2514491174036469911
+      HierarchyPath: LevelStrengthenView
+    - FileId: 2762334376120283409
+      HierarchyPath: LevelStrengthenView/Content
+    - FileId: 7019856156820769726
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection
+    - FileId: 9201729301789626983
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Viewport
+    - FileId: 5283081239991728728
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Viewport/Content
+    - FileId: 8445457645484398104
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Viewport/Content/MonsterCard
+    - FileId: 3895944764225993043
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Viewport/Content/MonsterCard/CardFrameGlow
+    - FileId: 931184739947146793
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Viewport/Content/MonsterCard/MonsterShadow
+    - FileId: 1499446763293697115
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Viewport/Content/MonsterCard/Img_MonsterArt
+    - FileId: 4919582900390412863
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Scrollbar Horizontal
+    - FileId: 3251865576423754286
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Scrollbar Horizontal/Sliding
+        Area
+    - FileId: 1179520028031342952
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Scrollbar Horizontal/Sliding
+        Area/Handle
+    - FileId: 459448982642131818
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Scrollbar Vertical
+    - FileId: 6439255844991174187
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Scrollbar Vertical/Sliding
+        Area
+    - FileId: 6222945830586626941
+      HierarchyPath: LevelStrengthenView/Content/MonsterSection/Scrollbar Vertical/Sliding
+        Area/Handle
+    - FileId: 3367418505365105356
+      HierarchyPath: LevelStrengthenView/Content/StatsSection
+    - FileId: 5485015200877967430
+      HierarchyPath: LevelStrengthenView/Content/StatsSection/StatEntryDebuffFirst
+    - FileId: 8237356660651986681
+      HierarchyPath: LevelStrengthenView/Content/StatsSection/StatEntryDebuffFirst/StatEntryBackground
+    - FileId: 560018576327013248
+      HierarchyPath: LevelStrengthenView/Content/StatsSection/StatEntryDebuffFirst/Img_StatFireIcon
+    - FileId: 45163815587732239
+      HierarchyPath: LevelStrengthenView/Content/StatsSection/StatEntryDebuffFirst/TMTxt_StatValueDebuffFirst
+    - FileId: 8299447117687548399
+      HierarchyPath: LevelStrengthenView/Content/TraitsFooter
+    - FileId: 3017887843018579266
+      HierarchyPath: LevelStrengthenView/Content/TraitsFooter/TMTxt_TraitsToggleLabel
+    - FileId: 1464587696509521063
+      HierarchyPath: LevelStrengthenView/Content/TraitsFooter/Img_TraitsUnderline
+    - FileId: 983392551188954423
+      HierarchyPath: LevelStrengthenView/Content/TraitsFooter/Img_TraitsArrowIcon
+    - FileId: 5353468587503342618
+      HierarchyPath: LevelStrengthenView/Content/ActionBar
+    - FileId: 5434672909267935940
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton
+    - FileId: 2920047094424984586
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton/Img_RerollButtonBackground
+    - FileId: 1159572783739044856
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton/TMTxt_RerollLabel
+    - FileId: 4532350062256308890
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton/Img_RerollButtonIcon
+    - FileId: 2054709307633459098
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton/TMTxt_RerollRemainingUses
+    - FileId: 9037849945536879397
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_RerollButton/TMTxt_RerollUsesBonus
+    - FileId: 1225819162625437142
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton
+    - FileId: 4394049159811813242
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton/Img_TakeAllButtonBackground
+    - FileId: 3415521289878049172
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton/Img_TakeAllButtonIcon
+    - FileId: 8736711075163804623
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton/TMTxt_TakeAllRemainingUses
+    - FileId: 1315379156026134227
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton/TMTxt_TakeAllUsesBonus
+    - FileId: 4201988101688274517
+      HierarchyPath: LevelStrengthenView/Content/ActionBar/Btn_TakeAllButton/TMTxt_TakeAllLabel
+    - FileId: 927968167384439534
+      HierarchyPath: LevelStrengthenView/Content/TitleHeader
+    - FileId: 1817969243644302854
+      HierarchyPath: LevelStrengthenView/Content/TitleHeader/Img_TitleOrnament
+    - FileId: 3838999912789632019
+      HierarchyPath: LevelStrengthenView/Content/TitleHeader/TMTxt_TitleText
+    - FileId: 4661045278517387875
+      HierarchyPath: LevelStrengthenView/Content/TitleHeader/Img_TitleGlow
+    - FileId: 5736345110269471339
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard
+    - FileId: 3226076196710702772
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/Img_CardFrame
+    - FileId: 8992144042502368951
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/TMTxt_ArtifactTitle
+    - FileId: 8105280973811996163
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/Img_ArtifactIcon
+    - FileId: 7406428840213128449
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/TMTxt_DescriptionText
+    - FileId: 8518955845669519072
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/Img_RarityFlame
+    - FileId: 3503094056677712880
+      HierarchyPath: LevelStrengthenView/Content/ArtifactCard/TMTxt_RarityLabel
+    WorkbenchGroups: []
+    ImageParentGroups: []
+    ScrollListGroups:
+    - GroupLayerId: 2175
+      RootFileId: 7019856156820769726
+      ViewportFileId: 9201729301789626983
+      ContentFileId: 5283081239991728728
+      ChildLayerIds: 76080000
+      ChildFileIds: 1856b48cfb4a3475
+      ChildPositions:
+      - {x: 121, y: -125}
+      ChildLayoutStamps:
+      - '{"Id":0,"Parent":0,"Handle":0,"TargetGraphic":0,"Order":0,"Name":"","Components":"","AnchorMin":{"x":0.0,"y":1.0},"AnchorMax":{"x":0.0,"y":1.0},"Pivot":{"x":0.5,"y":0.5},"Size":{"x":242.0,"y":250.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0}'
+      WrapperFileIds: 6a83cc5a6a4a600668594454377f5e102e0a0f3c83f2202d3f42db3495de454458ba3c95654651497d339d2843585c562b868e0a13d55c59675279100c1cb37f
+      TemplateStamp: '{"Viewport":9201729301789626983,"Content":5283081239991728728,"HorizontalScrollbar":4919582900390412863,"VerticalScrollbar":459448982642131818,"Horizontal":true,"Vertical":true,"Rects":[{"Id":7019856156820769726,"Parent":0,"Handle":0,"TargetGraphic":0,"Order":0,"Name":"","Components":"UnityEngine.RectTransform|UnityEngine.CanvasRenderer|UnityEngine.UI.Image|UnityEngine.UI.ScrollRect","AnchorMin":{"x":0.0,"y":0.0},"AnchorMax":{"x":0.0,"y":0.0},"Pivot":{"x":0.0,"y":0.0},"Size":{"x":0.0,"y":0.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":0.0,"y":0.0,"z":0.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":0.0},"Z":0.0},{"Id":459448982642131818,"Parent":7019856156820769726,"Handle":6222945830586626941,"TargetGraphic":6222945830586626941,"Order":2,"Name":"Scrollbar
+        Vertical","Components":"UnityEngine.RectTransform|UnityEngine.CanvasRenderer|UnityEngine.UI.Image|UnityEngine.UI.Scrollbar","AnchorMin":{"x":1.0,"y":0.0},"AnchorMax":{"x":1.0,"y":0.0},"Pivot":{"x":1.0,"y":1.0},"Size":{"x":20.0,"y":0.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0},{"Id":1179520028031342952,"Parent":3251865576423754286,"Handle":0,"TargetGraphic":0,"Order":0,"Name":"Handle","Components":"UnityEngine.RectTransform|UnityEngine.CanvasRenderer|UnityEngine.UI.Image","AnchorMin":{"x":0.0,"y":0.0},"AnchorMax":{"x":0.0,"y":0.0},"Pivot":{"x":0.5,"y":0.5},"Size":{"x":20.0,"y":20.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0},{"Id":3251865576423754286,"Parent":4919582900390412863,"Handle":0,"TargetGraphic":0,"Order":0,"Name":"Sliding
+        Area","Components":"UnityEngine.RectTransform","AnchorMin":{"x":0.0,"y":0.0},"AnchorMax":{"x":1.0,"y":1.0},"Pivot":{"x":0.5,"y":0.5},"Size":{"x":-20.0,"y":-20.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0},{"Id":4919582900390412863,"Parent":7019856156820769726,"Handle":1179520028031342952,"TargetGraphic":1179520028031342952,"Order":1,"Name":"Scrollbar
+        Horizontal","Components":"UnityEngine.RectTransform|UnityEngine.CanvasRenderer|UnityEngine.UI.Image|UnityEngine.UI.Scrollbar","AnchorMin":{"x":0.0,"y":0.0},"AnchorMax":{"x":0.0,"y":0.0},"Pivot":{"x":0.0,"y":0.0},"Size":{"x":0.0,"y":20.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0},{"Id":5283081239991728728,"Parent":9201729301789626983,"Handle":0,"TargetGraphic":0,"Order":0,"Name":"Content","Components":"UnityEngine.RectTransform","AnchorMin":{"x":0.0,"y":1.0},"AnchorMax":{"x":1.0,"y":1.0},"Pivot":{"x":0.0,"y":1.0},"Size":{"x":0.0,"y":300.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0},{"Id":6222945830586626941,"Parent":6439255844991174187,"Handle":0,"TargetGraphic":0,"Order":0,"Name":"Handle","Components":"UnityEngine.RectTransform|UnityEngine.CanvasRenderer|UnityEngine.UI.Image","AnchorMin":{"x":0.0,"y":0.0},"AnchorMax":{"x":0.0,"y":0.0},"Pivot":{"x":0.5,"y":0.5},"Size":{"x":20.0,"y":20.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0},{"Id":6439255844991174187,"Parent":459448982642131818,"Handle":0,"TargetGraphic":0,"Order":0,"Name":"Sliding
+        Area","Components":"UnityEngine.RectTransform","AnchorMin":{"x":0.0,"y":0.0},"AnchorMax":{"x":1.0,"y":1.0},"Pivot":{"x":0.5,"y":0.5},"Size":{"x":-20.0,"y":-20.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0},{"Id":9201729301789626983,"Parent":7019856156820769726,"Handle":0,"TargetGraphic":0,"Order":0,"Name":"Viewport","Components":"UnityEngine.RectTransform|UnityEngine.CanvasRenderer|UnityEngine.UI.Image|UnityEngine.UI.Mask","AnchorMin":{"x":0.0,"y":0.0},"AnchorMax":{"x":0.0,"y":0.0},"Pivot":{"x":0.0,"y":1.0},"Size":{"x":0.0,"y":0.0},"Position":{"x":0.0,"y":0.0},"Scale":{"x":1.0,"y":1.0,"z":1.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Z":0.0}]}'
+    ScrollListInputOnlyLayerIds: 
+    KeptPrefabPositions: []

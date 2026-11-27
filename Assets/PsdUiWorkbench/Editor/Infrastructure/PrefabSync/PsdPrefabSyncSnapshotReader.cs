@@ -100,7 +100,21 @@ namespace PsdUiWorkbench.Infrastructure
                     }).ToArray();
                 }
             }
-            if (structure == null) return differences;
+            if (read != null)
+            {
+                read.KeepPositionCandidates.Clear();
+                read.SetReviewedWrapperIds(version.ObjectsAtExport, PsdScrollListReview.WrapperIds(version, rows));
+                differences = PsdScrollListReview.ReviewPositions(version, read, differences);
+            }
+            if (read != null && version.KeptPrefabPositions?.Count > 0)
+            {
+                var confirmed = version.KeptPrefabPositions.ToDictionary(item => item.LayerId);
+                differences = differences.Where(diff => diff.Field != PsdSyncField.Position ||
+                    diff.Status != PsdSyncStatus.PrefabOnly ||
+                    !read.KeepPositionCandidates.TryGetValue(diff.LayerId, out var observed) ||
+                    !confirmed.TryGetValue(diff.LayerId, out var receipt) || !receipt.Matches(observed)).ToArray();
+            }
+            if (structure == null) return differences.Concat(PsdScrollListReview.StructureDifferences(version, rows)).ToArray();
             var stamp = CaptureStructureIdentity(hierarchy, version);
             var inScope = structure.Receipts.Where(receipt =>
                 string.Equals(receipt.PrefabGuid, version.PrefabGuid, StringComparison.OrdinalIgnoreCase) &&
@@ -137,8 +151,12 @@ namespace PsdUiWorkbench.Infrastructure
                     PsdSyncField.Order => group.Workbench.Order != group.Prefab.Order,
                     _ => true
                 };
-            }).ToArray();
+            }).Concat(PsdScrollListReview.StructureDifferences(version, rows)).ToArray();
         }
+
+        // 只认正式登记且当前引用与脚手架签名仍一致的模板；不包含业务节点或后来增加的对象。
+        public static IReadOnlyCollection<long> ScrollListWrapperIds(PsdPrefabSyncVersion version, IReadOnlyList<PsdSyncEntry> rows)
+            => PsdScrollListReview.WrapperIds(version, rows);
 
         private static IReadOnlyList<PsdSyncDifference> ReviewContentPositions(PrefabSyncReadResult read,
             IReadOnlyList<PsdSyncDifference> differences, IReadOnlyList<PsdSyncEntry> baseline)
@@ -582,7 +600,8 @@ namespace PsdUiWorkbench.Infrastructure
                 });
             }
             snapshot.EnsureUnchanged();
-            return new PrefabSyncReadResult(entries, snapshot, new Vector2(plan.Width, plan.Height));
+            return new PrefabSyncReadResult(entries, snapshot, new Vector2(plan.Width, plan.Height),
+                plan.Nodes.Where(node => node.IsScrollList).Select(node => node.Id));
         }
 
         public static IReadOnlyList<PsdSyncEntry> Suggest(PsdDocumentSnapshot document, PsdPrefabPlan plan, string prefabPath,
@@ -676,7 +695,8 @@ namespace PsdUiWorkbench.Infrastructure
                 entry.Prefab = PrefabValues(snapshot.Find(entry.FileId), fileLayers, snapshot);
             }
             snapshot.EnsureUnchanged();
-            return new PrefabSyncReadResult(mapping, snapshot, new Vector2(plan.Width, plan.Height));
+            return new PrefabSyncReadResult(mapping, snapshot, new Vector2(plan.Width, plan.Height),
+                plan.Nodes.Where(node => node.IsScrollList).Select(node => node.Id));
         }
 
         internal static HashSet<int> ReplacedLayers(PsdPrefabPlan plan)
@@ -954,6 +974,7 @@ namespace PsdUiWorkbench.Infrastructure
             var current = PrefabObjects(entries);
             var knownIds = baseline.Select(item => item.FileId).ToHashSet();
             var currentIds = current.Select(item => item.FileId).ToHashSet();
+            var reviewedWrappers = (entries as PrefabSyncReadResult)?.ReviewedWrapperIds(baseline);
             var snapshot = (entries as PrefabSyncReadResult)?.Snapshot;
             long contentId = snapshot?.ContentFileId ?? 0;
             string historicalRoot = baseline.FirstOrDefault(item => item.FileId == contentId)?.HierarchyPath;
@@ -968,7 +989,7 @@ namespace PsdUiWorkbench.Infrastructure
                     !knownIds.Contains(item.FileId) && !paired.Contains(item.FileId))
                 .Select(item => $"新增 · {item.HierarchyPath} · fileID {item.FileId}")
                 .Concat(baseline.Where(item => InContent(item.FileId, item.HierarchyPath, false) &&
-                        !currentIds.Contains(item.FileId) && !paired.Contains(item.FileId))
+                        !currentIds.Contains(item.FileId) && !paired.Contains(item.FileId) && reviewedWrappers?.Contains(item.FileId) != true)
                     .Select(item => $"删除 · {item.HierarchyPath} · fileID {item.FileId}")).ToArray();
         }
 
@@ -983,12 +1004,29 @@ namespace PsdUiWorkbench.Infrastructure
         internal readonly IReadOnlyDictionary<int, PsdSyncEntry> ByLayer;
         private readonly Vector2 _canvasSize;
         internal Vector2 CanvasSize => _canvasSize;
+        internal readonly HashSet<int> ScrollListLayerIds;
+        internal readonly Dictionary<int, PsdKeptPrefabPosition> KeepPositionCandidates = new();
+        private IReadOnlyList<PsdSyncPrefabObject> _reviewedHistory;
+        private IReadOnlyCollection<long> _reviewedWrapperIds;
+
+        // 共享同一次只读审核的模板分类；没有走审核的严格资产检查仍看到完整物理拓扑。
+        internal void SetReviewedWrapperIds(IReadOnlyList<PsdSyncPrefabObject> history, IReadOnlyCollection<long> ids)
+        {
+            _reviewedHistory = history;
+            _reviewedWrapperIds = ids;
+        }
+
+        internal IReadOnlyCollection<long> ReviewedWrapperIds(IReadOnlyList<PsdSyncPrefabObject> history)
+            => ReferenceEquals(history, _reviewedHistory) ? _reviewedWrapperIds : null;
+
         private readonly string _entriesJson;
-        internal PrefabSyncReadResult(IList<PsdSyncEntry> entries, PrefabSyncAssetSnapshot snapshot, Vector2 canvasSize) : base(entries)
+        internal PrefabSyncReadResult(IList<PsdSyncEntry> entries, PrefabSyncAssetSnapshot snapshot, Vector2 canvasSize,
+            IEnumerable<int> scrollListLayerIds = null) : base(entries)
         {
             Snapshot = snapshot;
             ByLayer = entries.ToDictionary(entry => entry.LayerId);
             _canvasSize = canvasSize;
+            ScrollListLayerIds = new HashSet<int>(scrollListLayerIds ?? Enumerable.Empty<int>());
             _entriesJson = string.Join("\n", entries.Select(JsonUtility.ToJson));
         }
 

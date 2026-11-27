@@ -40,7 +40,7 @@ namespace PsdUiWorkbench.Core
     }
 
     // Visibility 的编号保留给历史序列化数据，不再参与审核。
-    public enum PsdSyncField { Presence, Name, Visibility, Position, Parent, Order }
+    public enum PsdSyncField { Presence, Name, Visibility, Position, Parent, Order, ScrollList }
     public enum PsdSyncStatus { SourceOnly, PrefabOnly, Conflict, Unbased, Unmapped, Consistent }
 
     /// <summary>审核结果。CanApply 表示可明确采用候选，不表示自动批准；冲突及无基线必须由界面确认。</summary>
@@ -105,6 +105,7 @@ namespace PsdUiWorkbench.Core
             if (verified == null) throw new ArgumentNullException(nameof(verified));
             if (!Enum.IsDefined(typeof(PsdSyncField), field)) throw new ArgumentOutOfRangeException(nameof(field));
             if (field == PsdSyncField.Visibility) throw new InvalidOperationException("显隐不参与审核，不推进该字段基线。");
+            if (field == PsdSyncField.ScrollList) throw new InvalidOperationException("滚动列表结构仅供审核，不能推进字段基线。");
             if (verified.FileId == 0 || (baseline != null &&
                 (baseline.LayerId != verified.LayerId || (baseline.FileId != 0 && baseline.FileId != verified.FileId))))
                 throw new InvalidOperationException("身份未关联或已改变，不能推进基线。");

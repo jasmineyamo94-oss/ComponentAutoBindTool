@@ -1217,6 +1217,413 @@ namespace PsdUiWorkbench.Tests
             finally { UnityEngine.Object.DestroyImmediate(config); }
         }
 
+        [Test]
+        public void ScrollListFormalExportHasNoFalseDifferencesAndReviewNeverWrites()
+        {
+            var exported = CreateScrollListExport();
+            var version = exported.Version;
+            var rule = version.ScrollListGroups.Single();
+            byte[] config = File.ReadAllBytes(PsdPrefabSyncRepository.GetConfigPath(_psdGuid));
+            byte[] prefab = File.ReadAllBytes(_path);
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                var rows = ReadScrollList(exported.Document, exported.Plan, version);
+                Assert.That(ScrollListDifferences(exported.Document, version, rows)
+                    .Where(diff => diff.Status != PsdSyncStatus.Consistent), Is.Empty);
+                var wrappers = PsdPrefabSyncSnapshotReader.ScrollListWrapperIds(version, rows);
+                Assert.That(wrappers, Has.Member(rule.ViewportFileId));
+                Assert.That(wrappers, Has.Member(rule.ContentFileId));
+                Assert.That(wrappers.Intersect(version.Entries.Where(row => row.FileId != 0).Select(row => row.FileId)), Is.Empty);
+                Assert.That(PsdPrefabSyncRepository.IsUnchangedExport(exported.Document, exported.Plan, _path, "scroll-input", version), Is.True);
+                var child = rows.Single(row => row.LayerId == 12);
+                Assert.That(child.Prefab.HasPosition, Is.False, "正式上左锚不应进入通用位置写入门禁。");
+                Assert.That(((RectTransform)((PrefabSyncReadResult)rows).Snapshot.Find(child.FileId)).anchorMin, Is.EqualTo(Vector2.up));
+            }
+            Assert.That(File.ReadAllBytes(PsdPrefabSyncRepository.GetConfigPath(_psdGuid)), Is.EqualTo(config));
+            Assert.That(File.ReadAllBytes(_path), Is.EqualTo(prefab));
+        }
+
+        [Test]
+        public void ScrollListAnchorReencodingAndOptionalScrollbarRemovalDoNotCreateDesignDifferences()
+        {
+            var exported = CreateScrollListExport();
+            var rule = exported.Version.ScrollListGroups.Single();
+            Mutate(root =>
+            {
+                var scroll = root.GetComponentInChildren<UnityEngine.UI.ScrollRect>(true);
+                // 用夹具图层的画布中心固定目标，不能依赖拆滚动条前尚未稳定的编辑器局部布局。
+                var cards = new[]
+                {
+                    (Card: (RectTransform)scroll.content.Find("Card"), Center: new Vector3(-70, 21, 0)),
+                    (Card: (RectTransform)scroll.content.Find("OtherCard"), Center: new Vector3(2, 12, 0))
+                };
+                var horizontal = scroll.horizontalScrollbar.gameObject;
+                var vertical = scroll.verticalScrollbar.gameObject;
+                scroll.horizontalScrollbar = null;
+                scroll.verticalScrollbar = null;
+                UnityEngine.Object.DestroyImmediate(horizontal);
+                UnityEngine.Object.DestroyImmediate(vertical);
+                // 解绑后将视口固定为整块区域，并显式保留所有业务节点的画布位置。
+                scroll.viewport.anchorMin = Vector2.zero;
+                scroll.viewport.anchorMax = Vector2.one;
+                scroll.viewport.offsetMin = scroll.viewport.offsetMax = Vector2.zero;
+                scroll.content.sizeDelta = new Vector2(0, scroll.viewport.rect.height);
+                foreach (var (card, center) in cards)
+                {
+                    card.anchorMin = card.anchorMax = Vector2.zero;
+                    card.position = root.transform.TransformPoint(center);
+                }
+            });
+            var rows = ReadScrollList(exported.Document, exported.Plan, exported.Version);
+            var differences = ScrollListDifferences(exported.Document, exported.Version, rows)
+                .Where(diff => diff.Status != PsdSyncStatus.Consistent).ToArray();
+            Assert.That(differences, Is.Empty,
+                string.Join("\n", differences.Select(diff => $"{diff.LayerId} {diff.Field}: {diff.Prefab}")));
+            Assert.That(PsdPrefabSyncSnapshotReader.PrefabOnlyTopology(rows, exported.Version.ObjectsAtExport), Is.Empty);
+            Assert.That(PsdPrefabSyncSnapshotReader.ScrollListWrapperIds(exported.Version, rows),
+                Is.EquivalentTo(rule.WrapperFileIds), "历史模板身份不应依赖可选滚动条仍然存在。");
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void OrdinaryAnchorPresetIsComparedByCanvasNotAnchoredPosition(bool translate)
+        {
+            var exported = CreateScrollListExport();
+            Mutate(root =>
+            {
+                var outside = (RectTransform)root.transform.Find("Content/Outside");
+                var position = outside.position;
+                outside.anchorMin = outside.anchorMax = Vector2.one;
+                outside.position = position + new Vector3(translate ? 9 : 0, 0, 0);
+            });
+            var rows = ReadScrollList(exported.Document, exported.Plan, exported.Version);
+            var moves = ScrollListDifferences(exported.Document, exported.Version, rows)
+                .Where(diff => diff.LayerId == 99 && diff.Status != PsdSyncStatus.Consistent).ToArray();
+            if (!translate) Assert.That(moves, Is.Empty);
+            else
+            {
+                var move = moves.Single();
+                Assert.That(move.Field, Is.EqualTo(PsdSyncField.Position));
+                Assert.That(move.Status, Is.EqualTo(PsdSyncStatus.PrefabOnly));
+                Assert.That(move.CanApply, Is.False);
+            }
+        }
+
+        [Test]
+        public void ScrollListMovedTopAnchoredCardUsesCanvasBaselineAndCannotBePatched()
+        {
+            var exported = CreateScrollListExport();
+            var rule = exported.Version.ScrollListGroups.Single();
+            Mutate(root => root.GetComponentInChildren<UnityEngine.UI.ScrollRect>(true).content.GetChild(0)
+                .GetComponent<RectTransform>().anchoredPosition += new Vector2(7, -3));
+            var rows = ReadScrollList(exported.Document, exported.Plan, exported.Version);
+            var moved = ScrollListDifferences(exported.Document, exported.Version, rows)
+                .Single(diff => diff.LayerId == rule.ChildLayerIds[0] && diff.Field == PsdSyncField.Position);
+            Assert.That(moved.Status, Is.EqualTo(PsdSyncStatus.PrefabOnly));
+            Assert.That(moved.Prefab, Does.Contain("画布：").And.Contain(" → "));
+            Assert.That(moved.CanApply, Is.False);
+            byte[] before = File.ReadAllBytes(_path);
+            moved.CanApply = true;
+            moved.ApplyValues = rows.Single(row => row.LayerId == moved.LayerId).Workbench;
+            Assert.Throws<InvalidOperationException>(() =>
+                PsdPrefabSyncPatcher.Apply(_path, rows, new[] { moved }, () => true, () => Assert.Fail("跨坐标系不能提交。")));
+            Assert.That(File.ReadAllBytes(_path), Is.EqualTo(before));
+        }
+
+        [TestCase("Prefab")]
+        [TestCase("PSD")]
+        [TestCase("Workbench")]
+        [TestCase("配对")]
+        public void KeepingPrefabPositionOnlyRemembersTheVerifiedDifference(string changedSide)
+        {
+            var exported = CreateScrollListExport();
+            var version = exported.Version;
+            const int id = 10;
+            var untouchedEntries = version.Entries.Select(JsonUtility.ToJson).ToArray();
+            void Move(Vector2 amount) => Mutate(root =>
+                ((RectTransform)root.GetComponentInChildren<UnityEngine.UI.ScrollRect>(true).transform).anchoredPosition += amount);
+            Move(new Vector2(16, 0));
+            var review = (PrefabSyncReadResult)ReadScrollList(exported.Document, exported.Plan, version);
+            var diff = ScrollListDifferences(exported.Document, version, review).Single(item => item.LayerId == id && item.Field == PsdSyncField.Position);
+            Assert.That(diff.Status, Is.EqualTo(PsdSyncStatus.PrefabOnly));
+            var candidate = review.KeepPositionCandidates[id];
+            string configPath = PsdPrefabSyncRepository.GetConfigPath(_psdGuid);
+            byte[] beforeConfig = File.ReadAllBytes(configPath);
+            Move(new Vector2(3, 0));
+            Assert.Throws<InvalidOperationException>(() => PsdPrefabSyncRepository.KeepPrefabPosition(
+                exported.Document, exported.Document, exported.Plan, null, version.PrefabGuid, candidate, () => true));
+            Assert.That(File.ReadAllBytes(configPath), Is.EqualTo(beforeConfig), "界面预览的旧位置不能确认。");
+            Move(new Vector2(-3, 0));
+            byte[] prefab = File.ReadAllBytes(_path), meta = File.ReadAllBytes(_path + ".meta");
+            PsdPrefabSyncRepository.KeepPrefabPosition(exported.Document, exported.Document, exported.Plan, null,
+                version.PrefabGuid, candidate, () => true);
+            Assert.That(File.ReadAllBytes(_path), Is.EqualTo(prefab));
+            Assert.That(File.ReadAllBytes(_path + ".meta"), Is.EqualTo(meta));
+            var reopenedConfig = PsdPrefabSyncRepository.Load(_psdGuid);
+            try
+            {
+                var reopened = reopenedConfig.Versions.Single();
+                Assert.That(reopened.Entries.Select(JsonUtility.ToJson), Is.EqualTo(untouchedEntries), "审核记录不能覆盖生成时的基线。");
+                Assert.That(reopened.ExportArtifactHash, Is.EqualTo(version.ExportArtifactHash));
+                bool Pending(PsdDocumentSnapshot raw, PsdPrefabPlan plan, PsdPrefabSyncVersion r)
+                    => ScrollListDifferences(raw, r, ReadScrollList(raw, plan, r))
+                        .Any(item => item.LayerId == id && item.Field == PsdSyncField.Position && item.Status != PsdSyncStatus.Consistent);
+                Assert.That(Pending(exported.Document, exported.Plan, reopened), Is.False);
+                Mutate(root =>
+                {
+                    var rect = (RectTransform)root.GetComponentInChildren<UnityEngine.UI.ScrollRect>(true).transform;
+                    var position = rect.position;
+                    rect.anchorMin = rect.anchorMax = Vector2.one;
+                    rect.position = position;
+                });
+                Assert.That(Pending(exported.Document, exported.Plan, reopened), Is.False, "只换锚点不能让已确认的位置再出现。");
+                var changed = ScrollListDocument(114);
+                var changedPlan = PsdPrefabPlanner.Build(changed, new PsdVisibilityState(),
+                    new PsdExportState(imagePlaceholderLayerIds: new[] { 110, 12, 99 }, scrollListLayerIds: new[] { 10 }));
+                switch (changedSide)
+                {
+                    case "Prefab": Move(new Vector2(5, 0)); break;
+                    case "配对":
+                        var oldEntry = reopened.Entries.Single(item => item.LayerId == id);
+                        var other = reopened.Entries.Single(item => item.LayerId == 99);
+                        (oldEntry.FileId, other.FileId) = (other.FileId, oldEntry.FileId);
+                        break;
+                }
+                Assert.That(Pending(changedSide == "PSD" ? changed : exported.Document,
+                    changedSide == "Workbench" ? changedPlan : exported.Plan, reopened), Is.True);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(reopenedConfig); }
+        }
+
+        [Test]
+        public void BrokenScrollReferencesCannotBeAcknowledgedAsVerifiedPosition()
+        {
+            var exported = CreateScrollListExport();
+            Mutate(root =>
+            {
+                var scroll = root.GetComponentInChildren<UnityEngine.UI.ScrollRect>(true);
+                scroll.content = scroll.viewport;
+            });
+            var review = (PrefabSyncReadResult)ReadScrollList(exported.Document, exported.Plan, exported.Version);
+            Assert.That(ScrollListDifferences(exported.Document, exported.Version, review)
+                .Any(item => item.Field == PsdSyncField.ScrollList), Is.True);
+            Assert.That(review.KeepPositionCandidates, Is.Empty);
+        }
+
+        [TestCase("contentReference")]
+        [TestCase("viewportReference")]
+        [TestCase("contentMove")]
+        [TestCase("cardReparent")]
+        [TestCase("cardAnchor")]
+        [TestCase("rootMissing")]
+        [TestCase("viewportMissing")]
+        public void ScrollListBrokenReferencesAreDiagnosticButManualLayoutDoesNotReportTemplateDamage(string mutation)
+        {
+            var exported = CreateScrollListExport();
+            Mutate(root =>
+            {
+                var scroll = root.GetComponentInChildren<UnityEngine.UI.ScrollRect>(true);
+                switch (mutation)
+                {
+                    case "contentReference": scroll.content = scroll.viewport; break;
+                    case "viewportReference": scroll.viewport = scroll.content; break;
+                    case "contentMove": scroll.content.anchoredPosition += Vector2.one; break;
+                    case "cardReparent": scroll.content.GetChild(0).SetParent(scroll.transform, false); break;
+                    case "cardAnchor": ((RectTransform)scroll.content.GetChild(0)).anchorMin = Vector2.zero; break;
+                    case "rootMissing": UnityEngine.Object.DestroyImmediate(scroll.gameObject); break;
+                    case "viewportMissing": UnityEngine.Object.DestroyImmediate(scroll.viewport.gameObject); break;
+                }
+            });
+            var rows = ReadScrollList(exported.Document, exported.Plan, exported.Version);
+            var differences = ScrollListDifferences(exported.Document, exported.Version, rows);
+            bool broken = mutation is "contentReference" or "viewportReference" or "rootMissing" or "viewportMissing";
+            var structure = differences.Where(item => item.Field == PsdSyncField.ScrollList).ToArray();
+            Assert.That(structure.Length, Is.EqualTo(broken ? 1 : 0));
+            if (broken)
+            {
+                Assert.That(structure[0].Prefab, Does.Contain("无法核实位置"));
+                Assert.That(structure[0].CanApply, Is.False);
+            }
+            Assert.That(PsdPrefabSyncSnapshotReader.ScrollListWrapperIds(exported.Version, rows),
+                Is.EquivalentTo(exported.Version.ScrollListGroups.Single().WrapperFileIds));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ScrollListMarkerChangesAreVisibleWithoutRewritingExistingPrefab(bool unknownTemplate)
+        {
+            var exported = CreateScrollListExport();
+            if (unknownTemplate) exported.Version.ScrollListGroups.Clear(); // 模拟旧配置/手工模板，没有正式脚手架凭据。
+            var plan = unknownTemplate ? exported.Plan : PsdPrefabPlanner.Build(exported.Document, new PsdVisibilityState(),
+                new PsdExportState(imagePlaceholderLayerIds: new[] { 110, 12, 99 }));
+            byte[] before = File.ReadAllBytes(_path);
+            var rows = ReadScrollList(exported.Document, plan, exported.Version);
+            var diff = ScrollListDifferences(exported.Document, exported.Version, rows).Single(item => item.Field == PsdSyncField.ScrollList);
+            Assert.That(diff.Status, Is.EqualTo(PsdSyncStatus.SourceOnly));
+            Assert.That(diff.CanApply, Is.False);
+            if (unknownTemplate) Assert.That(PsdPrefabSyncSnapshotReader.ScrollListWrapperIds(exported.Version, rows), Is.Empty);
+            Assert.That(File.ReadAllBytes(_path), Is.EqualTo(before));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ScrollListHorizontalLayoutOnlyReportsIndependentCardMovement(bool moveCard)
+        {
+            var exported = CreateScrollListExport(singleCard: true);
+            Mutate(root =>
+            {
+                var scroll = root.GetComponentInChildren<UnityEngine.UI.ScrollRect>(true);
+                ((RectTransform)scroll.transform).anchoredPosition += new Vector2(13, 0);
+                scroll.horizontalScrollbar = null;
+                scroll.verticalScrollbar = null;
+                scroll.viewport.anchorMin = Vector2.zero;
+                scroll.viewport.anchorMax = Vector2.one;
+                scroll.viewport.offsetMin = scroll.viewport.offsetMax = Vector2.zero;
+                scroll.content.sizeDelta = new Vector2(0, scroll.viewport.rect.height);
+                var card = (RectTransform)scroll.content.GetChild(0);
+                card.anchorMin = card.anchorMax = Vector2.zero;
+                card.anchoredPosition = new Vector2(-100, -200); // 官方布局应覆盖这组保存的局部数值。
+                var layout = scroll.content.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+                layout.childControlWidth = layout.childControlHeight = false;
+                layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+                layout.childAlignment = TextAnchor.UpperLeft;
+                layout.padding.left = moveCard ? 8 : 0;
+            });
+            var rows = ReadScrollList(exported.Document, exported.Plan, exported.Version);
+            var differences = ScrollListDifferences(exported.Document, exported.Version, rows)
+                .Where(diff => diff.Status != PsdSyncStatus.Consistent).ToArray();
+            Assert.That(differences.All(diff => diff.Field == PsdSyncField.Position && diff.Status == PsdSyncStatus.PrefabOnly), Is.True);
+            Assert.That(differences.Select(diff => diff.LayerId), Is.EquivalentTo(moveCard ? new[] { 10, 12 } : new[] { 10 }));
+        }
+
+        [Test]
+        public void ScrollListDeletedDesignNodeRemainsAReportedPresenceDifference()
+        {
+            var exported = CreateScrollListExport(singleCard: true);
+            Mutate(root => UnityEngine.Object.DestroyImmediate(
+                root.GetComponentInChildren<UnityEngine.UI.ScrollRect>(true).content.GetChild(0).gameObject));
+            var rows = ReadScrollList(exported.Document, exported.Plan, exported.Version);
+            Assert.That(ScrollListDifferences(exported.Document, exported.Version, rows)
+                .Any(diff => diff.LayerId == 12 && diff.Field == PsdSyncField.Presence && diff.Status != PsdSyncStatus.Consistent), Is.True);
+        }
+
+        [Test]
+        public void ScrollListRootBusinessChangesDoNotInvalidateTemplateAndNewDescendantsAreNotHidden()
+        {
+            var exported = CreateScrollListExport();
+            Mutate(root =>
+            {
+                var scroll = root.GetComponentInChildren<UnityEngine.UI.ScrollRect>(true);
+                scroll.name = "RenamedBusinessGroup";
+                ((RectTransform)scroll.transform).anchoredPosition += Vector2.one;
+                Rect("ManualExtra", scroll.content);
+            });
+            var rows = ReadScrollList(exported.Document, exported.Plan, exported.Version);
+            var differences = ScrollListDifferences(exported.Document, exported.Version, rows);
+            Assert.That(differences.Where(diff => diff.Field == PsdSyncField.ScrollList), Is.Empty);
+            Assert.That(differences.Any(diff => diff.LayerId == 10 && diff.Field == PsdSyncField.Name &&
+                diff.Status == PsdSyncStatus.PrefabOnly), Is.True);
+            Assert.That(differences.Where(diff => diff.Field == PsdSyncField.Position && diff.Status != PsdSyncStatus.Consistent)
+                .Select(diff => diff.LayerId), Is.EquivalentTo(new[] { 10 }));
+            var read = (PrefabSyncReadResult)rows;
+            var extra = read.Snapshot.Root.GetComponentInChildren<UnityEngine.UI.ScrollRect>(true).content.Find("ManualExtra");
+            Assert.That(PsdPrefabSyncSnapshotReader.ScrollListWrapperIds(exported.Version, rows), Has.No.Member(read.Snapshot.FileId(extra)));
+            Assert.That(PsdPrefabSyncSnapshotReader.PrefabOnlyTopology(rows, exported.Version.ObjectsAtExport)
+                .Any(line => line.Contains("ManualExtra")), Is.True);
+        }
+
+        [Test]
+        public void ScrollListSourceMemberExclusionDoesNotReportPrefabTemplateDamage()
+        {
+            var exported = CreateScrollListExport();
+            var plan = PsdPrefabPlanner.Build(exported.Document, new PsdVisibilityState(),
+                new PsdExportState(excludedLayerIds: new[] { 12 }, imagePlaceholderLayerIds: new[] { 110, 12, 99 },
+                    scrollListLayerIds: new[] { 10 }));
+            var rows = ReadScrollList(exported.Document, plan, exported.Version);
+            var differences = ScrollListDifferences(exported.Document, exported.Version, rows);
+            Assert.That(differences.Where(diff => diff.Field == PsdSyncField.ScrollList), Is.Empty);
+            Assert.That(differences.Any(diff => diff.LayerId == 12 && diff.Status != PsdSyncStatus.Consistent), Is.True);
+        }
+
+        [Test]
+        public void ScrollListReimportedSourcePositionIsVisibleAndCannotUseContentCoordinatesForWrite()
+        {
+            var exported = CreateScrollListExport();
+            var changed = ScrollListDocument(104);
+            var plan = PsdPrefabPlanner.Build(changed, new PsdVisibilityState(),
+                new PsdExportState(imagePlaceholderLayerIds: new[] { 110, 12, 99 }, scrollListLayerIds: new[] { 10 }));
+            var rows = ReadScrollList(changed, plan, exported.Version);
+            var differences = ScrollListDifferences(changed, exported.Version, rows);
+            var position = differences.Single(diff => diff.LayerId == 12 && diff.Field == PsdSyncField.Position);
+            Assert.That(position.Status, Is.EqualTo(PsdSyncStatus.SourceOnly));
+            Assert.That(position.CanApply, Is.False);
+            Assert.That(differences.Where(diff => diff.Field == PsdSyncField.ScrollList), Is.Empty);
+        }
+
+        [TestCase(10)]
+        [TestCase(11)]
+        public void ScrollListReuseBoundariesKeepFormalExportAndNestedBusinessReadOnly(int sourceId)
+        {
+            var exported = CreateScrollListExport(sourceId);
+            var rows = ReadScrollList(exported.Document, exported.Plan, exported.Version);
+            Assert.That(ScrollListDifferences(exported.Document, exported.Version, rows)
+                .Where(diff => diff.Field == PsdSyncField.ScrollList), Is.Empty);
+            Assert.That(rows.Single(row => row.LayerId == sourceId).FileId, Is.Zero);
+            if (sourceId == 10)
+            {
+                Assert.That(exported.Version.ScrollListGroups, Is.Empty);
+                Assert.That(exported.Version.ScrollListInputOnlyLayerIds, Is.EquivalentTo(new[] { 10 }));
+                Assert.That(PsdPrefabSyncSnapshotReader.ScrollListWrapperIds(exported.Version, rows), Is.Empty);
+            }
+            else
+            {
+                var rule = exported.Version.ScrollListGroups.Single();
+                Assert.That(rule.ChildFileIds[Array.IndexOf(rule.ChildLayerIds, 11)], Is.Zero);
+                Assert.That(PsdPrefabSyncSnapshotReader.ScrollListWrapperIds(exported.Version, rows), Is.Not.Empty);
+            }
+        }
+
+        private (PsdDocumentSnapshot Document, PsdPrefabPlan Plan, PsdPrefabSyncVersion Version) CreateScrollListExport(
+            int reuseSource = 0, bool singleCard = false)
+        {
+            var document = ScrollListDocument();
+            if (singleCard)
+                document = new PsdDocumentSnapshot(_psdGuid, document.Width, document.Height,
+                    document.Nodes.Where(node => node.Id != 11 && node.Id != 110));
+            var reuse = reuseSource == 0 ? null : new PsdPrefabReuseState(
+                new[] { new PsdPrefabReuseSource(reuseSource, 1, "ReusableCards") }, nextKey: 2);
+            var plan = PsdPrefabPlanner.Build(document, new PsdVisibilityState(),
+                new PsdExportState(imagePlaceholderLayerIds: new[] { 110, 12, 99 }, scrollListLayerIds: new[] { 10 }),
+                prefabReuse: reuse);
+            using var assets = new PsdGeneratedTextAssets(new PsdGeneratedTextAssetFolders(_folder + "/Fonts", _folder + "/Materials"));
+            var result = PsdTmpPrefabExporter.ExportWithGeneratedTextAssets(plan, new Dictionary<int, PsdTextSource>(),
+                new Dictionary<string, TMPro.TMP_FontAsset>(), null, _folder + "/Scroll.prefab", _ => null,
+                PsdTmpRenderingMode.OuterOutline, null, null, () => true, null, assets, true);
+            assets.Complete();
+            _path = result.AssetPath;
+            PsdPrefabSyncRepository.RegisterNewExport(document, plan, result.Artifact, "scroll-input");
+            var config = PsdPrefabSyncRepository.Load(_psdGuid);
+            try { return (document, plan, config.Versions.Single()); }
+            finally { UnityEngine.Object.DestroyImmediate(config); }
+        }
+
+        private PsdDocumentSnapshot ScrollListDocument(float otherX = 90)
+            => new PsdDocumentSnapshot(_psdGuid, 200, 100, new[]
+            {
+                new PsdNode(10, null, "List", true, true, true, false, "", default, 0),
+                new PsdNode(11, 10, "Card", true, true, true, false, "", default, 1),
+                new PsdNode(110, 11, "Icon", false, true, true, false, "icon", new PixelRect(20, 20, 20, 18), 2),
+                new PsdNode(12, 10, "OtherCard", false, true, true, false, "other", new PixelRect(otherX, 30, 24, 16), 3),
+                new PsdNode(99, null, "Outside", false, true, true, false, "outside", new PixelRect(150, 70, 12, 12), 4)
+            });
+
+        private IReadOnlyList<PsdSyncEntry> ReadScrollList(PsdDocumentSnapshot document, PsdPrefabPlan plan, PsdPrefabSyncVersion version)
+            => PsdPrefabSyncSnapshotReader.Read(document, plan, _path, version.Entries, version.ObjectsAtExport, version.ContentFileId);
+
+        private static IReadOnlyList<PsdSyncDifference> ScrollListDifferences(PsdDocumentSnapshot document,
+            PsdPrefabSyncVersion version, IReadOnlyList<PsdSyncEntry> rows)
+            => PsdPrefabSyncSnapshotReader.CompareWithStructure(version, rows, null, PsdPrefabSyncSnapshotReader.ReadHierarchy(rows), document);
+
         private PsdDocumentSnapshot Document(string name = "Same", bool visible = true, float x = 10)
             => new PsdDocumentSnapshot(_psdGuid, 200, 100, new[]
             {

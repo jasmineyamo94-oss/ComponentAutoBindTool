@@ -192,6 +192,8 @@ namespace PsdUiWorkbench.Presentation
             };
             _tree.NodesVisibilityChanged += SetNodesVisible;
             _tree.NodesExportChanged += SetNodesExportable;
+            _tree.ImagePlaceholdersChanged += SetImagePlaceholders;
+            _tree.ScrollListChanged += SetScrollList;
             _tree.NamesResetRequested += ResetNodeNames;
             _tree.NamesPinnedChanged += (ids, pinned) => SetNodesNamePinned(ids, pinned);
             _tree.RenameRequested += ids => OpenNodeRename(ids);
@@ -1077,6 +1079,37 @@ namespace PsdUiWorkbench.Presentation
         {
             _session.SetNodesExportable(ids, exportable);
             UpdateVisibility();
+        }
+
+        private void SetImagePlaceholders(IReadOnlyList<int> ids, bool placeholder)
+        {
+            try
+            {
+                if (placeholder)
+                {
+                    var selected = ids.ToHashSet();
+                    var settings = PsdImageExportSettings.instance.Capture(_assetGuid).NodeSettings;
+                    var conflicts = settings.Nodes.Where(pair => pair.Value.VisualReuse != null &&
+                        (selected.Contains(pair.Key) || (!pair.Value.VisualReuse.IsAsset &&
+                            selected.Contains(pair.Value.VisualReuse.SourceId)))).Select(pair => pair.Key).ToArray();
+                    if (conflicts.Length > 0)
+                        throw new InvalidOperationException("请先在图片资源审核中解除这些图层的图片复用，再标记占位：" +
+                            string.Join("、", conflicts.Select(id => $"{_session.GetNodeName(id) ?? "未知图层"}（ID {id}）")));
+                }
+                _session.SetImagePlaceholders(ids, placeholder);
+                UpdateVisibility();
+            }
+            catch (Exception exception) { _status.text = "未能修改 Image 占位：" + exception.Message; }
+        }
+
+        private void SetScrollList(int id, bool enabled)
+        {
+            try
+            {
+                _session.SetScrollLists(new[] { id }, enabled);
+                UpdateVisibility();
+            }
+            catch (Exception exception) { _status.text = "未能修改滚动列表标记：" + exception.Message; }
         }
 
         public void SetDocumentVisible(bool visible)

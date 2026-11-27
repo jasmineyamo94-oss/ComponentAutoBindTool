@@ -40,6 +40,7 @@ namespace PsdUiWorkbench.Presentation
             public DropdownField Source;
             public List<int?> SourceIds;
             public Foldout Candidates;
+            public VisualElement RegisteredImage;
             public bool PreviewFailed;
             public bool RenderSkipped;
         }
@@ -57,7 +58,9 @@ namespace PsdUiWorkbench.Presentation
         private HashSet<int> _imageIds;
         private HashSet<int> _selectedIds;
         private readonly Dictionary<int, Row> _rows = new Dictionary<int, Row>();
+        private readonly Dictionary<int, PsdRegisteredImageChoice> _registeredChoices = new();
         private readonly Dictionary<VisualElement, IReadOnlyList<int>> _groupFrames = new Dictionary<VisualElement, IReadOnlyList<int>>();
+        private readonly List<(PsdImageReuseReviewGroup Group, Button Button, Label Reason)> _groupActions = new();
         private readonly HashSet<int> _initializedNames = new HashSet<int>();
         private readonly List<Texture2D> _textures = new List<Texture2D>();
         private PsdImageSettingsRepository _repository;
@@ -157,6 +160,7 @@ namespace PsdUiWorkbench.Presentation
             _previewSchedule?.Pause();
             _rows.Clear();
             _groupFrames.Clear();
+            _groupActions.Clear();
             ClearPreview();
             rootVisualElement.Clear();
             var layout = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(LayoutPath);
@@ -224,6 +228,8 @@ namespace PsdUiWorkbench.Presentation
             row.Original = new Image { name = "original_" + node.Id, scaleMode = ScaleMode.ScaleToFit };
             row.Original.AddToClassList("image-export-original");
             row.Root.Add(row.Original);
+            row.RegisteredImage = new VisualElement { name = "registeredImage_" + node.Id };
+            row.Root.Add(row.RegisteredImage);
             row.PreviewError = new Label { name = "previewError_" + node.Id };
             row.PreviewError.AddToClassList("image-export-error");
             row.Root.Add(row.PreviewError);
@@ -319,6 +325,7 @@ namespace PsdUiWorkbench.Presentation
             _analysis?.Dispose();
             _review.InvalidateAnalysis();
             _analysis = null;
+            RefreshGroupActions();
             try
             {
                 var before = CaptureOptions();
@@ -366,6 +373,7 @@ namespace PsdUiWorkbench.Presentation
                 _review.InvalidateAnalysis();
                 _analysis = null;
                 _analysisDisplayed = false;
+                RefreshGroupActions();
                 rootVisualElement.Q<Label>("analysisStatus").text = "相似分析未完成，可修正后重新分析。";
                 ShowError("图片复用分析未完成：" + exception.Message);
                 return false;
@@ -446,6 +454,7 @@ namespace PsdUiWorkbench.Presentation
             foreach (var row in _rows.Values) row.Root.RemoveFromHierarchy();
             container.Clear();
             _groupFrames.Clear();
+            _groupActions.Clear();
             var grouped = new HashSet<int>();
             int index = 0;
             container.AddToClassList("image-export-grid");
@@ -462,14 +471,24 @@ namespace PsdUiWorkbench.Presentation
                 caption.AddToClassList("image-export-group-title");
                 actions.Add(caption);
                 int member = group.MemberIds[0];
-                actions.Add(new Button(() =>
+                Label reason = null;
+                if (group.MemberIds.Count > 1)
                 {
-                    int source = group.MemberIds.FirstOrDefault(id => !_review.SourceOf(id).HasValue && _review.SpecialOf(id) == null);
-                    if (!group.MemberIds.Contains(source)) source = member;
-                    ChooseGroupSource(source, true);
-                }) { text = "全复用", name = "reuseGroup_" + index });
+                    var reuse = new Button(() =>
+                    {
+                        if (!CanAct() || _analysis == null) return;
+                        var available = _review.FullReuseAvailability(group);
+                        if (available.SourceId.HasValue) ChooseGroupSource(available.SourceId.Value, true);
+                        else RefreshGroupActions();
+                    }) { text = "全复用", name = "reuseGroup_" + index, tooltip = "合并组内可复用的图片，保留已有的公共图和特殊九宫格引用。" };
+                    reason = new Label { name = "reuseGroupReason_" + index };
+                    reason.AddToClassList("image-export-note");
+                    _groupActions.Add((group, reuse, reason));
+                    actions.Add(reuse);
+                }
                 actions.Add(new Button(() => SeparateGroup(member)) { text = "分开", name = "separateGroup_" + index });
                 frame.Add(actions);
+                if (reason != null) frame.Add(reason);
                 var cards = new VisualElement();
                 cards.AddToClassList("image-export-grid");
                 frame.Add(cards);
@@ -493,6 +512,18 @@ namespace PsdUiWorkbench.Presentation
             UpdateCardLayout();
             foreach (var row in _rows.Values) RefreshReuse(row);
             ValidateNames();
+        }
+
+        private void RefreshGroupActions()
+        {
+            foreach (var (group, button, reason) in _groupActions)
+            {
+                var available = _analysis == null
+                    ? (SourceId: (int?)null, Issue: "") : _review.FullReuseAvailability(group);
+                button.EnableInClassList("image-export-hidden", !available.SourceId.HasValue);
+                reason.text = available.Issue;
+                reason.EnableInClassList("image-export-hidden", string.IsNullOrEmpty(reason.text));
+            }
         }
 
         private void UpdateCardLayout()
@@ -576,7 +607,7 @@ namespace PsdUiWorkbench.Presentation
             if (!CanAct() || _analysis == null) return false;
             if (!_review.ChooseGroupSource(nodeId, includeIndependent))
             {
-                ShowError("组内存在不兼容图片，请先保持独立；没有应用任何修改。");
+                ShowError(_review.ChooseGroupSourceIssue(nodeId, includeIndependent) + " 没有应用任何修改。");
                 return false;
             }
             ClearPreview();
@@ -1264,12 +1295,14 @@ namespace PsdUiWorkbench.Presentation
             _review.InvalidateAnalysis();
             _analysis = null;
             _analysisDisplayed = false;
+            RefreshGroupActions();
             var status = rootVisualElement.Q<Label>("analysisStatus");
             if (status != null) status.text = "草稿已变化，旧分析失效，正在等待重新分析。";
         }
 
         private bool ValidateNames()
         {
+            RefreshGroupActions();
             bool valid = true;
             foreach (var row in _rows.Values)
             {
@@ -1381,6 +1414,7 @@ namespace PsdUiWorkbench.Presentation
                     _plan.Nodes.Any(node => node.IsImage && node.Id == pair.Key)))
                     throw new InvalidOperationException("当前导出范围存在旧视觉复用关系；请开启感知去重重新审核，或取消关系。");
                 if (!HasCurrentContext()) throw new InvalidOperationException("当前 PSD 文档已过期。");
+                if (export && frozen.UsePng && _hasImageSource && !ConfirmRegisteredImages(frozen)) return false;
                 if (export && !ConfirmDocumentMoves(frozen)) return false;
                 if (!HasCurrentContext()) throw new InvalidOperationException("PSD 文档在确认迁移期间已变化，请重新审核。");
                 if (export && RedirectToPrefabReview(frozen)) return false;
@@ -1389,6 +1423,7 @@ namespace PsdUiWorkbench.Presentation
                 {
                     _repository.SaveOptions(_plan.AssetGuid, frozen, HasCurrentContext);
                     _options = frozen.Snapshot();
+                    _options.RegisteredImageChoices = null;
                     persisted = true;
                 }
                 finally { _saving = false; }
@@ -1426,6 +1461,65 @@ namespace PsdUiWorkbench.Presentation
             ShowError(_reviewMessage?.Invoke() ?? "已转到 Prefab 差异审核；本次未保存图片设置或生成资源。", false);
             return true;
         }
+
+        private bool ConfirmRegisteredImages(PsdImageExportOptions options)
+        {
+            var imageIds = _plan.Nodes.Where(node => node.RequiresSprite && (_imageIds == null || _imageIds.Contains(node.Id)) &&
+                _analysis?.SolidFills.ContainsKey(node.Id) != true).Select(node => node.Id);
+            PsdImageLibrary library = null;
+            var results = PsdImageExportSession.PreviewRegisteredImages(_plan, options, imageIds, node =>
+            {
+                if (_analysis?.TryGetSourcePixels(node.Id, out var pixels) == true) return pixels;
+                var decoded = PsdImageDecodeService.Read(_plan, node, options, _resolveSprite, RetainedBytes,
+                    () => library ??= PsdImageExportSession.ReadRegisteredLibrary(_plan, options));
+                var original = decoded.Original;
+                return (PsdImageFingerprint.ComputeSourcePixels(original), original.Width, original.Height, decoded.Fingerprint);
+            });
+            foreach (var row in _rows.Values) row.RegisteredImage.Clear();
+            var confirmed = new Dictionary<int, PsdRegisteredImageChoice>();
+            var unresolved = new List<PsdRegisteredImageReview>();
+            foreach (var review in results)
+            {
+                bool hasChoice = _registeredChoices.TryGetValue(review.Id, out var choice) && choice.Proof == review.Proof;
+                if (review.State == PsdRegisteredImageState.SourceChanged && hasChoice) confirmed.Add(review.Id, choice);
+                else if (review.State != PsdRegisteredImageState.UseBorder) unresolved.Add(review);
+                if (!_rows.TryGetValue(review.Id, out var row)) continue;
+                var panel = row.RegisteredImage;
+                var message = new Label(review.Message) { tooltip = review.Path };
+                message.AddToClassList(review.State == PsdRegisteredImageState.UseBorder ? "image-export-note" : "image-export-error");
+                message.style.whiteSpace = WhiteSpace.Normal;
+                panel.Add(message);
+                if (review.State != PsdRegisteredImageState.SourceChanged) continue;
+                panel.Add(new Label("现有 PNG（上方是当前 PSD 图层）"));
+                var oldImage = new Image { sprite = AssetDatabase.LoadAssetAtPath<Sprite>(review.Path), scaleMode = ScaleMode.ScaleToFit };
+                oldImage.style.height = 56;
+                panel.Add(oldImage);
+                var state = new Label(hasChoice ? ChoiceLabel(choice.Action) : "尚未选择");
+                panel.Add(state);
+                void Choose(PsdRegisteredImageAction action)
+                {
+                    _registeredChoices[review.Id] = new PsdRegisteredImageChoice(review.Proof, action);
+                    state.text = ChoiceLabel(action);
+                }
+                panel.Add(new Button(() => Choose(PsdRegisteredImageAction.KeepExisting))
+                    { text = "继续使用现有图片", name = "keepRegisteredImage_" + review.Id });
+                panel.Add(new Button(() => Choose(PsdRegisteredImageAction.PublishNew))
+                    { text = review.CanKeepBorder ? "按 PSD 生成新版" : "生成新版（旧边界不适用）", name = "publishRegisteredImage_" + review.Id });
+            }
+            options.RegisteredImageChoices = confirmed;
+            if (unresolved.Count == 0) return true;
+            foreach (var review in unresolved)
+                if (_rows.TryGetValue(review.Id, out var row))
+                {
+                    rootVisualElement.Q<ScrollView>("settingsScroll")?.ScrollTo(row.Root);
+                    break;
+                }
+            ShowError($"{unresolved.Count} 张已有图片需要处理。请检查对应卡片；未写入任何图片。");
+            return false;
+        }
+
+        private static string ChoiceLabel(PsdRegisteredImageAction action) => action == PsdRegisteredImageAction.KeepExisting
+            ? "待应用：继续使用现有图片" : "待应用：按 PSD 生成新版";
 
         private bool ConfirmDocumentMoves(PsdImageExportOptions options)
         {
