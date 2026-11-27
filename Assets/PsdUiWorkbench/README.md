@@ -120,6 +120,8 @@ Preview Scene 没有屏幕尺寸，提前激活 Canvas 可能导致 Unity 将受
 
 [早期 TMP Prefab](<Exports/战斗-主菜单界面_TMP校正 1.prefab>) 和[正式接入记录](Documentation/TMP_EXPORT.md) 仅供历史对照。符合布局兼容校验的普通单 TMP 图层（包括纯 TMP 绑定前缀）在新导出中直接挂 `TextMeshProUGUI`，不额外套父节点；图层矩形、字距、基线和显隐不因此改变。混合前缀或无法等价合并的排版保留兼容包装。已存在的 Prefab 不自动拆包。
 
+单行水平点文本的 Photoshop 弧形（`warpArc`，±30% 内、无透视）在新导出中仍保留一个可编辑 TMP。弯曲在文字网格重建时近似应用，可保留源整体旋转，不改节点矩形、材质或字号字距。其他变形如果原文本可导出，则保留平直 TMP 并在导出结果说明；原本无法导出的文字仍跳过，不转图片。旧缓存仍按旧能力工作；如需识别弧形，请单独重新导入该 PSD。已有 Prefab 的差异审核不会写入弧形参数。
+
 ## 按 PSD 选择描边
 
 无描边文字使用普通 TMP 材质；PSD 外描边继续使用 `TextMeshPro/Mobile/Distance Field (Outer Outline)`，字面和描边的覆盖分开计算。居中描边使用原生 TMP SDF Shader，以字形实际缩放换算 PSD 描边总宽度，不使用 `_FaceDilate` 向外补偿。内描边暂不支持。旧「标准 TMP 模拟外描边」生产分支已移除；历史 GPU 补偿验证只留在测试程序集，不会修改既有导出资产。

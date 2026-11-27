@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using PsdUiWorkbench.Core;
+using PsdUiWorkbench.TextRuntime;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
@@ -64,9 +65,10 @@ namespace PsdUiWorkbench.Infrastructure
             IReadOnlyDictionary<int, PsdTextLayoutPlan> preparedPlans, IReadOnlyDictionary<string, TMP_FontAsset> fonts,
             string assetPath, Func<string, Sprite> resolveSprite, PsdTmpRenderingMode renderingMode,
             IReadOnlyDictionary<int, string> rejectedLayers, PsdImageExportOptions imageOptions,
-            Func<bool> isCurrent, Func<string, float, bool> cancel, PsdGeneratedTextAssets assets, bool requireExactPath)
+            Func<bool> isCurrent, Func<string, float, bool> cancel, PsdGeneratedTextAssets assets, bool requireExactPath,
+            PsdTmpKerningEvidence kerningEvidence)
             => ExportCore(plan, null, fonts, null, assetPath, resolveSprite, renderingMode, rejectedLayers,
-                imageOptions, isCurrent, cancel, assets, requireExactPath, preparedPlans);
+                imageOptions, isCurrent, cancel, assets, requireExactPath, preparedPlans, kerningEvidence);
 
         private static PsdTmpPrefabExportResult ExportCore(PsdPrefabPlan plan,
             IReadOnlyDictionary<int, PsdTextSource> textSources, IReadOnlyDictionary<string, TMP_FontAsset> fonts,
@@ -74,7 +76,7 @@ namespace PsdUiWorkbench.Infrastructure
             PsdTmpRenderingMode renderingMode, IReadOnlyDictionary<int, string> rejectedLayers,
             PsdImageExportOptions imageOptions, Func<bool> isCurrent, Func<string, float, bool> cancel,
             PsdGeneratedTextAssets assets, bool requireExactPath,
-            IReadOnlyDictionary<int, PsdTextLayoutPlan> preparedPlans = null)
+            IReadOnlyDictionary<int, PsdTextLayoutPlan> preparedPlans = null, PsdTmpKerningEvidence kerningEvidence = null)
         {
             if (plan == null || (textSources == null && preparedPlans == null) || fonts == null) throw new ArgumentNullException();
             if (!Enum.IsDefined(typeof(PsdTmpRenderingMode), renderingMode)) throw new ArgumentOutOfRangeException(nameof(renderingMode));
@@ -118,7 +120,7 @@ namespace PsdUiWorkbench.Infrastructure
                 textPlans.Add(node.Id, textPlan);
             }
             using var images = imageOptions != null && imageOptions.UsePng
-                ? PsdImageExportSession.Prepare(plan, resolveSprite, imageOptions.Snapshot(),
+                ? PsdImageExportSession.PrepareForPrefab(plan, resolveSprite, imageOptions,
                     plan.Nodes.Where(node => node.IsImage && !textPlans.ContainsKey(node.Id) &&
                         !skipped.ContainsKey(node.Id)).Select(node => node.Id), isCurrent, cancel)
                 : null;
@@ -137,7 +139,7 @@ namespace PsdUiWorkbench.Infrastructure
                 }
                 // 正式导出的 PNG 与 PSD Sprite 来源共享同一个全拉伸内容容器。
                 var visual = PsdPrefabExporter.ExportVisual(plan, assetPath, resolveSprite, assembleReuse: false,
-                    imageAssets: images?.Assets, stretchContent: assets != null);
+                    imageAssets: images?.Assets, stretchContent: assets != null, solidFills: images?.SolidFills);
                 output = visual.AssetPath;
                 if (requireExactPath && !string.Equals(output, assetPath, StringComparison.Ordinal))
                     throw new IOException("确认的 Prefab 路径已变化，请重新选择导出路径：" + assetPath);
@@ -198,6 +200,7 @@ namespace PsdUiWorkbench.Infrastructure
                 var layerRoot = PsdPrefabExporter.ResolveContainer(root.transform, visual.ContentContainerIndices);
                 // 在刚生成的中间产物里按稳定计划取回节点，不按名称搜索图层。
                 var transforms = new Dictionary<int, RectTransform>();
+                var planById = plan.Nodes.ToDictionary(node => node.Id);
                 foreach (var node in plan.Nodes)
                 {
                     Transform p = node.ParentId.HasValue ? transforms[node.ParentId.Value] : layerRoot;
@@ -214,6 +217,8 @@ namespace PsdUiWorkbench.Infrastructure
                 var activation = root.GetComponentsInChildren<Transform>(true).ToDictionary(t => t.gameObject, t => t.gameObject.activeSelf);
                 foreach (var go in activation.Keys) go.SetActive(true);
                 int placeholders = 0, kerningAdjusted = 0, advanceCorrected = 0;
+                var rasterAdjusted = new List<string>();
+                var arcNotices = new List<string>();
                 foreach (var pair in textPlans)
                 {
                     var rect = transforms[pair.Key];
@@ -239,6 +244,8 @@ namespace PsdUiWorkbench.Infrastructure
                         prefixes.Split('_').All(prefix => string.Equals(prefix, tmpPrefix, StringComparison.Ordinal));
                     // 正式导出只简化语义名或纯 TMP 绑定名；混合、未知前缀及历史候选沿用旧节点。
                     var text = built.Single();
+                    if (kerningEvidence != null && kerningEvidence.TryAdjust(planById[pair.Key], pair.Value, text, plan.Width, plan.Height))
+                        rasterAdjusted.Add($"「{rect.name}」");
                     var direct = assets != null && (pureTmpName || fullName.IndexOf('_') < 0)
                         ? PsdTmpTextBuilder.TryMoveToLayer(rect, text) : null;
                     if (direct != null) text = direct;
@@ -248,6 +255,22 @@ namespace PsdUiWorkbench.Infrastructure
                         rect.name = semantic;
                         text.name = fullName;
                     }
+                    var textPlan = pair.Value;
+                    string arcNotice = textPlan.ArcNotice;
+                    if (textPlan.Arc is { } arc)
+                    {
+                        var b = arc.Bounds;
+                        // 直接挂层与兼容子节点都使用同一 PSD 基线锚点，不修改 RectTransform。
+                        float originX = textPlan.BaselineX - (text == direct ? 0f : text.rectTransform.anchoredPosition.x);
+                        var component = text.gameObject.AddComponent<PsdTmpArc>();
+                        if (!component.Configure(new Rect(b.X, b.Y, b.Width, b.Height), arc.Bend, arc.Rotation, originX,
+                            textPlan.Alignment == PsdTextAlignment.Center))
+                        {
+                            UnityEngine.Object.DestroyImmediate(component);
+                            arcNotice = "当前排版无法稳定应用弧形，已保留平直文字。";
+                        }
+                    }
+                    if (!string.IsNullOrEmpty(arcNotice)) arcNotices.Add($"文字层「{fullName}」（ID {pair.Key}）：{arcNotice}");
                     int instances = PsdPrefabReuseAssembler.InstanceCount(plan, pair.Key);
                     placeholders += pair.Value.Runs.Count(r => r.IsPlaceholder) * instances;
                     if (pair.Value.Runs.Any(r => r.Style.UseKerning) && !text.fontFeatures.Contains(UnityEngine.TextCore.OTL_FeatureTag.kern)) kerningAdjusted += instances;
@@ -274,7 +297,12 @@ namespace PsdUiWorkbench.Infrastructure
                     root.GetComponentsInChildren<UnityEngine.UI.Image>(true).Length, kerningAdjusted, advanceCorrected,
                     textPlans.Where(p => p.Value.FontSubstituted).Sum(p => PsdPrefabReuseAssembler.InstanceCount(plan, p.Key)),
                     skipped, PsdPrefabArtifactFactory.Create(output, syncManifest), string.Join("\n",
-                        new[] { reuse.Diagnostic, images?.Summary }.Where(value => !string.IsNullOrEmpty(value))));
+                        new[]
+                        {
+                            reuse.Diagnostic, images?.Summary,
+                            string.Join("\n", arcNotices.Select(notice => "弧形限制 · " + notice)),
+                            rasterAdjusted.Count == 0 ? "" : $"依据 PSD 已保存字面关闭多行字偶距：{string.Join("、", rasterAdjusted)}。"
+                        }.Where(value => !string.IsNullOrEmpty(value))));
                 if (assets != null) PsdGeneratedTextAssets.CheckCurrent(isCurrent, cancel);
                 images?.Complete();
                 complete = true;

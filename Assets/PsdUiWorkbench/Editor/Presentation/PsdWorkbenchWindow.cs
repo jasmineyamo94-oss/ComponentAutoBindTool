@@ -852,6 +852,7 @@ namespace PsdUiWorkbench.Presentation
                 Add(options.PrefabRoot, options.ImageRoot, options.CommonRoot, options.DocumentFolder, options.Deduplicate,
                     options.SimilarityThreshold, options.SimilarityFingerprintSize, options.PromoteManagedResources,
                     options.AutoNineSlice, options.AllowUnverifiedEffects);
+                Add("solid-fill", options.SolidFillPolicy == PsdSolidFillPolicy.SimplifyRoundedRectangles);
                 foreach (var root in options.ReadOnlyCommonRoots ?? Array.Empty<string>()) Add("common", root);
                 foreach (var pair in options.NodeSettings.Nodes.OrderBy(pair => pair.Key))
                 {

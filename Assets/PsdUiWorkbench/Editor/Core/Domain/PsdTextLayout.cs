@@ -56,6 +56,26 @@ namespace PsdUiWorkbench.Core
         }
     }
 
+    // 相对源基线锚点的排版矩形，单位为 PSD 画布像素，Y 向下。
+    public sealed class PsdTextArc
+    {
+        public PixelRect Bounds { get; }
+        public float Bend { get; }
+        public float Rotation { get; }
+
+        public PsdTextArc(PixelRect bounds, float bend, float rotation)
+        {
+            if (!bounds.IsValid || !float.IsFinite(bounds.X) || !float.IsFinite(bounds.Y) ||
+                !float.IsFinite(bounds.X + bounds.Width) || !float.IsFinite(bounds.Y + bounds.Height) ||
+                !float.IsFinite(bend) || bend == 0 || Math.Abs(bend) > 30 ||
+                !float.IsFinite(rotation) || Math.Abs(rotation) > 180)
+                throw new ArgumentException("弧形文字参数无效。");
+            Bounds = bounds;
+            Bend = bend;
+            Rotation = rotation;
+        }
+    }
+
     public sealed class PsdTextSource
     {
         public int LayerId { get; }
@@ -65,9 +85,12 @@ namespace PsdUiWorkbench.Core
         public PsdTextAlignment Alignment { get; }
         public float? ReferenceWidth { get; }
         public float? BaselineStep { get; }
+        public PsdTextArc Arc { get; }
+        public string ArcNotice { get; }
         public IReadOnlyList<PsdTextSourceSpan> Spans { get; }
         public PsdTextSource(int layerId, string text, float baselineX, float baselineY, PsdTextAlignment alignment,
-            IEnumerable<PsdTextSourceSpan> spans, float? referenceWidth = null, float? baselineStep = null)
+            IEnumerable<PsdTextSourceSpan> spans, float? referenceWidth = null, float? baselineStep = null,
+            PsdTextArc arc = null, string arcNotice = null)
         {
             if (string.IsNullOrWhiteSpace(text) || text.Contains('\r'))
                 throw new ArgumentException("点文本必须包含内容，换行须规范为 LF。");
@@ -90,6 +113,8 @@ namespace PsdUiWorkbench.Core
             LayerId = layerId; Text = text; BaselineX = baselineX; BaselineY = baselineY; Alignment = alignment;
             ReferenceWidth = referenceWidth;
             BaselineStep = baselineStep;
+            Arc = arc;
+            ArcNotice = arcNotice ?? "";
             Spans = Array.AsReadOnly(list);
         }
     }
@@ -113,6 +138,8 @@ namespace PsdUiWorkbench.Core
         public PsdTextAlignment Alignment { get; }
         public float? ReferenceWidth { get; }
         public float? BaselineStep { get; }
+        public PsdTextArc Arc { get; }
+        public string ArcNotice { get; }
         public bool FontSubstituted { get; }
         public IReadOnlyList<PsdTextRunPlan> Runs { get; }
         internal PsdTextLayoutPlan(PsdTextSource source, PixelRect root, PsdTextRunPlan[] runs, bool fontSubstituted = false)
@@ -122,6 +149,8 @@ namespace PsdUiWorkbench.Core
             // 多行的包围宽度不是单行 advance；不能用它校正整段字距。
             ReferenceWidth = fontSubstituted || source.Text.Contains('\n') ? null : source.ReferenceWidth;
             BaselineStep = source.BaselineStep;
+            Arc = fontSubstituted ? null : source.Arc;
+            ArcNotice = fontSubstituted && source.Arc != null ? "字体替代后未应用弧形，已保留平直文字。" : source.ArcNotice;
             BaselineX = source.BaselineX - root.X - root.Width / 2;
             BaselineY = root.Y + root.Height / 2 - source.BaselineY;
             Runs = Array.AsReadOnly(runs);

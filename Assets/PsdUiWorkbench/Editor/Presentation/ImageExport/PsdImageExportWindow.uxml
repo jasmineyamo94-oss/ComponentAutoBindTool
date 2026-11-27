@@ -12,6 +12,8 @@
                 <ui:Label name="analysisStatus" class="image-export-status" />
                 <ui:Button name="refreshImageReview" text="重新分析" />
             </ui:VisualElement>
+            <ui:Toggle name="simplifyRoundedShapes" label="将纯色圆角矩形简化为直角（不生成 PNG）" class="image-export-hidden" />
+            <ui:VisualElement name="renderBlockers" />
             <ui:VisualElement name="nodeRows" class="image-export-grid" />
             <ui:Foldout name="previewDetails" text="像素处理详情" value="false">
                 <ui:VisualElement name="previewCards" class="image-export-preview" />

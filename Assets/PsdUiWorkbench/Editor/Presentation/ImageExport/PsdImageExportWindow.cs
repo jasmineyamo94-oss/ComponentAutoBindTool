@@ -41,8 +41,10 @@ namespace PsdUiWorkbench.Presentation
             public List<int?> SourceIds;
             public Foldout Candidates;
             public bool PreviewFailed;
+            public bool RenderSkipped;
         }
 
+        private bool _hasImageSource;
         private PsdPrefabPlan _plan;
         private PsdImageExportOptions _options;
         private Action<PsdImageExportOptions> _export;
@@ -73,6 +75,8 @@ namespace PsdUiWorkbench.Presentation
             (_nineSliceEditor?.RetainedBytes ?? 0) + (_largePreview?.RetainedBytes ?? 0) + _editorSourceRetainedBytes + _review.RetainedBytes +
             _textures.Where(texture => texture != null).Sum(texture => (long)texture.width * texture.height * 8);
         private PsdImagePixelSource _pixelSource;
+        private bool NeedsImageAnalysis => _options != null && _options.UsePng &&
+            (_options.Deduplicate || _hasImageSource);
         private EventCallback<GeometryChangedEvent> _previewGeometry;
         private PsdImageExportOptionsWindow _settingsWindow;
         private int _settingsVersion;
@@ -113,6 +117,7 @@ namespace PsdUiWorkbench.Presentation
             try
             {
                 window._plan = plan;
+                window._hasImageSource = !string.IsNullOrEmpty(AssetDatabase.GUIDToAssetPath(plan.AssetGuid));
                 window._options = options.Snapshot();
                 window._export = export;
                 window._reviewInstead = reviewInstead;
@@ -163,6 +168,19 @@ namespace PsdUiWorkbench.Presentation
             }
             layout.CloneTree(rootVisualElement);
             rootVisualElement.Q<Button>("openExportSettings").clicked += () => OpenExportSettings();
+            var simplify = rootVisualElement.Q<Toggle>("simplifyRoundedShapes");
+            simplify.SetValueWithoutNotify(_options.SolidFillPolicy == PsdSolidFillPolicy.SimplifyRoundedRectangles);
+            simplify.RegisterValueChangedCallback(evt =>
+            {
+                if (!CanAct() || _options.SolidFillPolicy == PsdSolidFillPolicy.Disabled) return;
+                _options.SolidFillPolicy = evt.newValue
+                    ? PsdSolidFillPolicy.SimplifyRoundedRectangles : PsdSolidFillPolicy.Rectangles;
+                InvalidateExportSettings();
+                CloseNineSliceEditor();
+                InvalidateImageReuseReview();
+                ClearThumbnails();
+                ScheduleAnalysis(0);
+            });
             rootVisualElement.Q<Button>("refreshImageReview").clicked += () => PrepareInlineReview();
             rootVisualElement.Q<Button>("saveSettings").clicked += () => SaveSettings();
             rootVisualElement.Q<Button>("submitExport").clicked += () => Submit();
@@ -282,9 +300,9 @@ namespace PsdUiWorkbench.Presentation
             _analysisSchedule?.Pause();
             if (_closed || !_guiReady || _submitted || _saving || _submitting || _analyzing) return;
             if (_settingsWindow != null) { _resumeAnalysisAfterSettings = true; return; }
-            rootVisualElement.Q<Label>("analysisStatus").text = _options.UsePng && _options.Deduplicate
-                ? "相似图片待分析；保存前会先展示本页建议。" : "当前模式不进行图片复用。";
-            if (_options.UsePng && _options.Deduplicate && _nineSliceEditor == null)
+            rootVisualElement.Q<Label>("analysisStatus").text = NeedsImageAnalysis
+                ? "待检查图层；其他图片仍可预览。" : "当前模式不进行图片复用。";
+            if (NeedsImageAnalysis && _nineSliceEditor == null)
                 _analysisSchedule = rootVisualElement.schedule.Execute(() => PrepareInlineReview()).StartingIn(delay);
         }
 
@@ -292,7 +310,7 @@ namespace PsdUiWorkbench.Presentation
         {
             if (!CanAct()) return false;
             _analysisSchedule?.Pause();
-            if (!_options.UsePng || !_options.Deduplicate)
+            if (!NeedsImageAnalysis)
             {
                 _analysisDisplayed = true;
                 return true;
@@ -305,6 +323,14 @@ namespace PsdUiWorkbench.Presentation
             {
                 var before = CaptureOptions();
                 _analysis = AnalyzeImages(before);
+                if (!before.Deduplicate)
+                {
+                    RenderSourceIssues();
+                    _analysisDisplayed = true;
+                    rootVisualElement.Q<Label>("analysisStatus").text = "已检查图层 · 未开启图片复用";
+                    ShowError("");
+                    return true;
+                }
                 foreach (int id in _analysis.ReviewPlan.Groups.SelectMany(group => group.MemberIds).Distinct()
                     .Where(id => !_rows.ContainsKey(id)).ToArray())
                 {
@@ -323,6 +349,7 @@ namespace PsdUiWorkbench.Presentation
                 if (RetainedBytes > PsdImageExportSession.MaximumRetainedPixelBytes)
                     throw new InvalidOperationException("审核草稿和分析元数据超过总 128 MiB 内存预算。");
                 RenderGroups();
+                RenderSourceIssues();
                 _analysisDisplayed = true;
                 Stage = PsdImageExportStage.Editing;
                 int additional = _analysis.ReviewPlan.TargetIds.Sum(id => _analysis.GetCandidates(id).Count);
@@ -344,6 +371,72 @@ namespace PsdUiWorkbench.Presentation
                 return false;
             }
             finally { RefreshAvailability(); }
+        }
+
+        private void RenderSourceIssues()
+        {
+            var panel = rootVisualElement.Q("renderBlockers");
+            if (panel == null) return;
+            panel.Clear();
+            var blocked = _analysis?.BlockedImages.Where(pair => _imageIds == null || _imageIds.Contains(pair.Key)).ToArray();
+            if (blocked?.Length > 0)
+            {
+                var header = new Label($"{blocked.Length} 张图片暂不能导出；可继续审核其他图片。");
+                header.AddToClassList("image-export-error");
+                panel.Add(header);
+                foreach (var group in blocked.SelectMany(pair => pair.Value.Select(issue => (Target: pair.Key, Issue: issue)))
+                    .GroupBy(item => (item.Issue.LayerId, item.Issue.LayerPath)))
+                {
+                    var line = new VisualElement();
+                    line.AddToClassList("image-export-line");
+                    string id = group.Key.LayerId.HasValue ? $"（图层 ID {group.Key.LayerId}）" : "";
+                    var message = new Label($"{group.Key.LayerPath}{id} · 影响 {group.Select(item => item.Target).Distinct().Count()} 张\n" +
+                        string.Join("\n", group.Select(item => item.Issue.Reason).Distinct()));
+                    message.AddToClassList("image-export-status");
+                    line.Add(message);
+                    if (group.Key.LayerId is int layerId)
+                    {
+                        var button = new Button(() => LocateBlockingLayer(layerId)) { name = "locateBlocker_" + layerId, text = "定位" };
+                        button.SetEnabled(_locateNodes != null);
+                        line.Add(button);
+                    }
+                    panel.Add(line);
+                }
+            }
+            bool hasRound = _options.UsePng && _options.SolidFillPolicy != PsdSolidFillPolicy.Disabled &&
+                (_analysis?.SolidFills.Values.Any(fill => fill.Rounded) == true ||
+                    blocked?.SelectMany(pair => pair.Value).Any(issue => issue.CanSimplifyRoundCorners) == true);
+            rootVisualElement.Q<Toggle>("simplifyRoundedShapes").EnableInClassList("image-export-hidden", !hasRound);
+            foreach (var row in _rows.Values)
+            {
+                PsdSolidColorFill fill = default;
+                bool solid = _analysis?.SolidFills.TryGetValue(row.Node.Id, out fill) == true;
+                IReadOnlyList<PsdImageRenderIssue> issues = null;
+                bool blockedRow = _analysis?.BlockedImages.TryGetValue(row.Node.Id, out issues) == true;
+                if (solid || blockedRow || row.RenderSkipped)
+                {
+                    row.Original.image = null;
+                    row.PreviewFailed = false;
+                    row.PreviewError.text = blockedRow
+                        ? "渲染受阻：" + string.Join("、", issues.Select(issue => issue.LayerPath).Distinct()) + "。详见审核顶部。"
+                        : "";
+                }
+                row.RenderSkipped = solid || blockedRow;
+                row.Original.style.backgroundColor = solid ? new StyleColor((Color)fill.Color) : new StyleColor(StyleKeyword.Null);
+                row.Name.SetEnabled(!solid);
+                row.Root.Q<Button>("enlarge_" + row.Node.Id).SetEnabled(!row.RenderSkipped);
+                row.Root.Q<Button>("editNineSlice_" + row.Node.Id).SetEnabled(!row.RenderSkipped);
+                RefreshReuse(row);
+            }
+            ValidateNames();
+            ScheduleThumbnails();
+        }
+
+        private void LocateBlockingLayer(int id)
+        {
+            if (!CanAct() || _locateNodes == null) return;
+            try { _locateNodes(Array.AsReadOnly(new[] { id }), id); }
+            catch (Exception exception) { ShowError("无法在工作台定位此源图层：" + exception.Message); }
         }
 
         private void RenderGroups()
@@ -835,7 +928,7 @@ namespace PsdUiWorkbench.Presentation
                     if (!visible) { row.Original.image = null; continue; }
                     // 单个超大视区也不能使 48 项 LRU 在同一批可见卡片之间无限驱逐。
                     if (++visibleCount > 48) { row.Original.image = null; continue; }
-                    if (row.Original.image != null || row.PreviewFailed) continue;
+                    if (row.RenderSkipped || row.Original.image != null || row.PreviewFailed) continue;
                     if (loaded >= 2) { more = true; continue; }
                     try
                     {
@@ -869,6 +962,8 @@ namespace PsdUiWorkbench.Presentation
                 summary.text = _options.UsePng
                     ? "PNG · 自动九宫格：" + (_options.AutoNineSlice ? "开启" : "关闭")
                     : "直接引用 PSD Sprite（快速调试） · 不生成 PNG";
+            if (!_options.UsePng || _options.SolidFillPolicy == PsdSolidFillPolicy.Disabled)
+                rootVisualElement.Q<Toggle>("simplifyRoundedShapes")?.AddToClassList("image-export-hidden");
         }
 
         public bool LocateImageNodes(int nodeId, bool allUsers = false)
@@ -939,6 +1034,7 @@ namespace PsdUiWorkbench.Presentation
                 RefreshSourceMode();
                 ValidateNames();
                 InvalidateImageReuseReview();
+                if (!NeedsImageAnalysis) RenderSourceIssues();
                 ScheduleAnalysis();
                 foreach (var row in _rows.Values) RefreshReuse(row);
                 ShowError("");
@@ -998,7 +1094,7 @@ namespace PsdUiWorkbench.Presentation
                 return PsdImageReuseAnalysisSession.Analyze(_plan, options, _resolveSprite, _imageIds,
                     () => version == _reuseVersion && HasCurrentContext(),
                     (message, progress) => EditorUtility.DisplayCancelableProgressBar("PSD 图片复用分析", message, progress),
-                    RetainedBytes, _review.AnalysisDependencies);
+                    RetainedBytes, _review.AnalysisDependencies, partialReview: true);
             }
             finally
             {
@@ -1086,7 +1182,16 @@ namespace PsdUiWorkbench.Presentation
         {
             int id = row.Node.Id;
             var settings = _options.NodeSettings.Get(id);
-            var groups = _analysis?.ReviewPlan.Groups;
+            PsdSolidColorFill fill = default;
+            if (_analysis?.SolidFills.TryGetValue(id, out fill) == true)
+            {
+                row.Reuse.text = fill.Rounded ? "纯色 Image · 圆角已简化 · 无 Sprite" : "纯色 Image · 无 Sprite";
+                row.Reuse.tooltip = $"按 PSD 矢量边界绘制：{fill.Bounds.Width:F2} × {fill.Bounds.Height:F2} px；当前色块仅用于显示颜色。";
+                foreach (var control in new VisualElement[] { row.Source, row.MakeSource, row.CancelReuse, row.Candidates, row.Border })
+                    control.AddToClassList("image-export-hidden");
+                return;
+            }
+            var groups = _analysis?.ReviewPlan?.Groups;
             var group = groups?.FirstOrDefault(item => item.MemberIds.Contains(id));
             int number = group == null ? 0 : groups.ToList().IndexOf(group) + 1;
             var special = _review.SpecialOf(id) ?? (_analysis == null ? settings.VisualReuse : null);
@@ -1168,12 +1273,21 @@ namespace PsdUiWorkbench.Presentation
             bool valid = true;
             foreach (var row in _rows.Values)
             {
+                if (_analysis?.SolidFills.ContainsKey(row.Node.Id) == true || _analysis?.BlockedImages.ContainsKey(row.Node.Id) == true)
+                {
+                    row.Error.text = "";
+                    continue;
+                }
                 bool reused = _analysis != null && (_review.SourceOf(row.Node.Id).HasValue ||
                     _review.SpecialOf(row.Node.Id) != null) && !_review.IsBlocked(row.Node.Id);
                 bool accepted = reused || PsdImageNameRules.Validate(row.Name.value, out _);
                 string reason = "";
                 if (!accepted) PsdImageNameRules.Validate(row.Name.value, out reason);
-                row.Error.text = _options.UsePng && !accepted ? (string.IsNullOrEmpty(row.Name.value) ? "未知，待命名。" : reason) : "";
+                bool needsSourceName = _analysis?.ReviewPlan?.Groups.Any(group => group.MemberIds.Any(
+                    member => _review.SourceOf(member) == row.Node.Id)) == true;
+                row.Error.text = _options.UsePng && !accepted
+                    ? (needsSourceName ? "建议复用，源图待命名。" : string.IsNullOrEmpty(row.Name.value) ? "未知，待命名。" : reason)
+                    : "";
                 if (!accepted) valid = false;
             }
             return !_options.UsePng || valid;
@@ -1234,17 +1348,22 @@ namespace PsdUiWorkbench.Presentation
                 if (options.UsePng) ValidatePaths(options);
             }
             catch (Exception exception) { ShowError(exception.Message); return false; }
-            if (options.UsePng && options.Deduplicate && (_analysis == null || !_analysisDisplayed))
+            if (NeedsImageAnalysis && (_analysis == null || !_analysisDisplayed))
             {
-                // 首次点击不能在用户未见建议时暗中确认；仅展示当前窗口的卡片。
-                if (PrepareInlineReview())
+                if (!PrepareInlineReview()) return false;
+                if (options.Deduplicate)
                 {
                     Stage = PsdImageExportStage.AwaitingReview;
                     ShowError("相似分析已展示在本页，请检查源 / 引 / 独立后再次点击保存或导出。尚未保存。");
+                    return false;
                 }
+            }
+            if (export && _analysis?.BlockedImages.Keys.Any(id => _imageIds == null || _imageIds.Contains(id)) == true)
+            {
+                ShowError("未导出：请先处理上方列出的阻塞图层。已保留其他图片的审核草稿。");
                 return false;
             }
-            if (!ValidateNames()) { ShowError("请先完成独立图片英文命名并修正不合法名称。"); return false; }
+            if (!ValidateNames()) { ShowError("请先为独立图片和复用源填写合法的英文资源名。"); return false; }
             InvalidateExportSettings();
             _submitting = true;
             Stage = PsdImageExportStage.Validating;
@@ -1258,7 +1377,8 @@ namespace PsdUiWorkbench.Presentation
                     frozen.NodeSettings = _review.Confirm(options);
                 }
                 else if (frozen.UsePng && frozen.NodeSettings.Nodes.Any(pair => pair.Value.VisualReuse != null &&
-                    (_imageIds == null || _imageIds.Contains(pair.Key)) && _plan.Nodes.Any(node => node.IsImage && node.Id == pair.Key)))
+                    (_imageIds == null || _imageIds.Contains(pair.Key)) && _analysis?.SolidFills.ContainsKey(pair.Key) != true &&
+                    _plan.Nodes.Any(node => node.IsImage && node.Id == pair.Key)))
                     throw new InvalidOperationException("当前导出范围存在旧视觉复用关系；请开启感知去重重新审核，或取消关系。");
                 if (!HasCurrentContext()) throw new InvalidOperationException("当前 PSD 文档已过期。");
                 if (export && !ConfirmDocumentMoves(frozen)) return false;
@@ -1309,8 +1429,11 @@ namespace PsdUiWorkbench.Presentation
 
         private bool ConfirmDocumentMoves(PsdImageExportOptions options)
         {
-            var moves = PsdImageExportSession.PreviewDocumentMoves(_plan, options, _imageIds, node =>
-                _analysis?.ReviewPlan.Images.TryGetValue(node.Id, out var image) == true
+            var ids = _analysis == null || _analysis.SolidFills.Count == 0 ? _imageIds : _plan.Nodes
+                .Where(node => node.IsImage && (_imageIds == null || _imageIds.Contains(node.Id)) &&
+                    !_analysis.SolidFills.ContainsKey(node.Id)).Select(node => node.Id).ToHashSet();
+            var moves = PsdImageExportSession.PreviewDocumentMoves(_plan, options, ids, node =>
+                _analysis?.ReviewPlan?.Images.TryGetValue(node.Id, out var image) == true
                     ? image.Fingerprint
                     : PsdImageDecodeService.Read(_plan, node, options, _resolveSprite, RetainedBytes).Fingerprint);
             if (moves.Count == 0) return true;
@@ -1370,7 +1493,7 @@ namespace PsdUiWorkbench.Presentation
             rootVisualElement.Q<Button>("saveSettings")?.SetEnabled(available);
             rootVisualElement.Q<Button>("submitExport")?.SetEnabled(available && _export != null);
             rootVisualElement.Q<Button>("openExportSettings")?.SetEnabled(available);
-            rootVisualElement.Q<Button>("refreshImageReview")?.SetEnabled(available && _options != null && _options.UsePng && _options.Deduplicate);
+            rootVisualElement.Q<Button>("refreshImageReview")?.SetEnabled(available && NeedsImageAnalysis);
             rootVisualElement.Q<ScrollView>("settingsScroll")?.SetEnabled(available);
             if ((!HasCurrentContext() || _submitted) && _reuseWindow != null) InvalidateImageReuseReview();
             if (!available && _settingsWindow != null) InvalidateExportSettings();

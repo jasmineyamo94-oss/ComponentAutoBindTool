@@ -5,11 +5,14 @@ using System.Linq;
 using NUnit.Framework;
 using PsdUiWorkbench.Core;
 using PsdUiWorkbench.Infrastructure;
+using PsdUiWorkbench.TextRuntime;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.TextCore.LowLevel;
+using TextCoreLookupFlags = UnityEngine.TextCore.LowLevel.FontFeatureLookupFlags;
 
 namespace PsdUiWorkbench.Tests
 {
@@ -42,6 +45,91 @@ namespace PsdUiWorkbench.Tests
             Assert.Throws<ArgumentException>(() => new PsdTextSource(1, "A😀B", 0, 0, PsdTextAlignment.Left,
                 new[] {new PsdTextSourceSpan(0, 2, Style("Known")), new PsdTextSourceSpan(2, 2, Style("Known"))}));
             Assert.Throws<ArgumentException>(() => new PsdTextSource(1, "A\rB", 0, 0, PsdTextAlignment.Left, new[] {new PsdTextSourceSpan(0, 3, Style("Known"))}));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void NativeBuffArcExportsAndRebuildsEditableMeshAfterPrefabReadback(bool exportPng)
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("TMP 排版需要真实图形设备。");
+            const string original = "Assets/Psd/战斗-buff界面.psd";
+            const string parent = "Assets/PsdUiWorkbench/Tests";
+            const int layerId = 1563;
+            string leaf = "TmpArc_" + Guid.NewGuid().ToString("N");
+            string folder = parent + "/" + leaf;
+            AssetDatabase.CreateFolder(parent, leaf);
+            string copy = folder + "/Arc.psd";
+            try
+            {
+                File.Copy(original, copy);
+                AssetDatabase.ImportAsset(copy, ImportAssetOptions.ForceSynchronousImport);
+                AssetDatabase.SetImporterOverride<WorkbenchPsdImporter>(copy);
+                var importer = (WorkbenchPsdImporter)AssetImporter.GetAtPath(copy);
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Multiple;
+                importer.useMosaicMode = true;
+                importer.SaveAndReimport();
+                string guid = AssetDatabase.AssetPathToGUID(copy);
+                var doc = new UnityPsdDocumentSource().Load(guid).Document;
+                var image = doc.DrawNodes.First(n => n.SourceKind == PsdLayerKind.NonText && !n.IsGroup);
+                var keep = new HashSet<int>();
+                foreach (int id in new[] { layerId, image.Id })
+                    for (var n = doc.Find(id); n != null; n = n.ParentId is int pid ? doc.Find(pid) : null) keep.Add(n.Id);
+                Assert.That(keep, Does.Contain(layerId));
+                var names = new PsdNodeNameState(new Dictionary<int, string> { [layerId] = "ArcLabel" });
+                var images = exportPng ? new PsdImageExportOptions
+                {
+                    ImageRoot = folder + "/Images", CommonRoot = folder + "/Common", DocumentFolder = "Fixture",
+                    // 原稿另有调整层；此用例仅验证图片路径与 TMP 独立，不用该图验证 PNG 合成。
+                    AllowUnverifiedEffects = true,
+                    NodeSettings = new PsdImageExportState(new Dictionary<int, PsdImageNodeSettings>
+                        { [image.Id] = new PsdImageNodeSettings("ui_bg_arc_fixture") })
+                } : null;
+                var result = PsdTextPrefabExport.ExportWithGeneratedTextAssets(guid, new PsdVisibilityState(), folder + "/Arc.prefab",
+                    PsdTmpRenderingMode.OuterOutline, new PsdExportState(doc.Nodes.Where(n => !keep.Contains(n.Id)).Select(n => n.Id)),
+                    names, new PsdPrefabReuseState(), images,
+                    null, null, new PsdGeneratedTextAssetFolders(folder + "/Fonts", folder + "/Materials"), true);
+                Assert.That(result.SkippedTextLayers, Is.Zero, result.Diagnostic);
+                Assert.That(result.ImageCount, Is.EqualTo(1), "普通图片仍导出，文字不能兜底为图片。");
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(result.AssetPath);
+                var sprite = prefab.GetComponentsInChildren<UnityEngine.UI.Image>(true).Single().sprite;
+                Assert.That(AssetDatabase.GetAssetPath(sprite), Does.EndWith(exportPng ? ".png" : ".psd"));
+                var preview = EditorSceneManager.NewPreviewScene();
+                try
+                {
+                    var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, preview);
+                    var label = instance.GetComponentsInChildren<TextMeshProUGUI>(true).Single();
+                    var arc = label.GetComponent<PsdTmpArc>();
+                    Assert.That(arc, Is.Not.Null, result.Diagnostic);
+                    Assert.That(label.text, Is.EqualTo("Molotov IV"));
+                    Assert.That(label.rectTransform.localRotation, Is.EqualTo(Quaternion.identity));
+                    Assert.That(label.rectTransform.localScale, Is.EqualTo(Vector3.one));
+                    Assert.That(label.fontSharedMaterial.shader.name, Is.EqualTo(PsdTmpOuterStroke.UserShaderName));
+                    for (Transform t = label.transform; t != null; t = t.parent) t.gameObject.SetActive(true);
+                    Vector3[] Vertices()
+                    {
+                        label.ForceMeshUpdate(true, true);
+                        return label.mesh.vertices;
+                    }
+                    var curved = Vertices();
+                    Assert.That(curved, Is.EqualTo(Vertices()), "反复重建不能累积变形。");
+                    arc.enabled = false;
+                    var flat = Vertices();
+                    Assert.That(curved.Zip(flat, Vector3.Distance).Max(), Is.GreaterThan(1));
+                    arc.enabled = true;
+                    Assert.That(Vertices(), Is.EqualTo(curved), "重新启用须恢复原弧形。");
+                    label.text = "Molotov";
+                    Canvas.ForceUpdateCanvases();
+                    var edited = label.mesh.vertices;
+                    Assert.That(label.textInfo.characterCount, Is.EqualTo(7));
+                    arc.enabled = false;
+                    var editedFlat = Vertices();
+                    Assert.That(edited.Zip(editedFlat, Vector3.Distance).Max(), Is.GreaterThan(1), "改字应在同一 TMP 上重算弧形。");
+                }
+                finally { EditorSceneManager.ClosePreviewScene(preview); }
+                Assert.That(File.ReadAllBytes(copy), Is.EqualTo(File.ReadAllBytes(original)));
+            }
+            finally { AssetDatabase.DeleteAsset(folder); }
         }
 
         [Test]
@@ -117,6 +205,188 @@ namespace PsdUiWorkbench.Tests
                     Assert.That(close.gameObject.activeSelf, Is.False);
                 }
                 finally { EditorSceneManager.ClosePreviewScene(preview); }
+                // 读回独立实例，防止测试误用导出过程留在内存中的字对查找表。
+                string savedFontPath = AssetDatabase.GetAssetPath(FindLayer(3525).GetComponent<TextMeshProUGUI>().font);
+                string readbackPath = folder + "/KerningReadback.asset";
+                Assert.That(AssetDatabase.CopyAsset(savedFontPath, readbackPath), Is.True);
+                var readback = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(readbackPath);
+                Assert.That(readback, Is.Not.Null);
+                const float fontSize = 34, spacing = 5.5f;
+                var pair = MeasurePair(readback, "AV", fontSize, spacing);
+                // TOXIA 源字体的 AV 调整量为 -90 / 1000 em。
+                Assert.That(pair.kerningEffect, Is.EqualTo(-90f * fontSize / 1000).Within(0.001f),
+                    "导出和读回均须保留 AV 原有的字偶距数值");
+                Assert.That(pair.spacingEffect, Is.EqualTo(fontSize * spacing / 100).Within(0.001f),
+                    "开启 kern 时仍应应用字符间距");
+            }
+            finally { AssetDatabase.DeleteAsset(folder); }
+        }
+
+        private static (float kerningEffect, float spacingEffect) MeasurePair(TMP_FontAsset font, string pair,
+            float fontSize, float spacing)
+        {
+            var preview = EditorSceneManager.NewPreviewScene();
+            Material material = null;
+            GameObject root = null;
+            try
+            {
+                root = new GameObject("字距回归", typeof(RectTransform), typeof(Canvas));
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, preview);
+                root.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+                var node = new GameObject("字对", typeof(RectTransform), typeof(TextMeshProUGUI));
+                node.SetActive(false);
+                node.transform.SetParent(root.transform, false);
+                ((RectTransform)node.transform).sizeDelta = new Vector2(512, 96);
+                var text = node.GetComponent<TextMeshProUGUI>();
+                material = new Material(font.material);
+                text.fontSharedMaterial = material;
+                text.font = font;
+                text.text = pair;
+                text.fontSize = fontSize;
+                text.enableAutoSizing = false;
+                text.textWrappingMode = TextWrappingModes.NoWrap;
+                text.alignment = TextAlignmentOptions.BaselineLeft;
+                node.SetActive(true);
+
+                float Measure(bool kerning, float characterSpacing)
+                {
+                    text.fontFeatures = kerning
+                        ? new List<UnityEngine.TextCore.OTL_FeatureTag> { UnityEngine.TextCore.OTL_FeatureTag.kern }
+                        : new List<UnityEngine.TextCore.OTL_FeatureTag>();
+                    text.characterSpacing = characterSpacing;
+                    text.ForceMeshUpdate(true, true);
+                    var characters = text.textInfo.characterInfo;
+                    Assert.That(text.textInfo.characterCount, Is.EqualTo(2));
+                    Assert.That(characters[0].fontAsset, Is.EqualTo(font));
+                    Assert.That(characters[1].fontAsset, Is.EqualTo(font));
+                    return characters[1].origin - characters[0].origin;
+                }
+
+                float unkerned = Measure(false, 0), kerned = Measure(true, 0);
+                return (kerned - unkerned, Measure(true, spacing) - kerned);
+            }
+            finally
+            {
+                if (root != null) UnityEngine.Object.DestroyImmediate(root);
+                if (material != null) UnityEngine.Object.DestroyImmediate(material);
+                EditorSceneManager.ClosePreviewScene(preview);
+            }
+        }
+
+        [Test]
+        public void ImportedKerningRepairsSpacingOnlyForRecordsWithUnknownFlags()
+        {
+            const string sourcePath = "Assets/AAGame/UI/Fonts/Toxia_FRE.ttf";
+            var source = AssetDatabase.LoadAssetAtPath<Font>(sourcePath);
+            Assert.That(source, Is.Not.Null, sourcePath);
+            var font = TMP_FontAsset.CreateFontAsset(source, 96, 24, GlyphRenderMode.SDFAA, 512, 512,
+                AtlasPopulationMode.Dynamic, false);
+            Assert.That(font, Is.Not.Null);
+            try
+            {
+                Assert.That(font.TryAddCharacters("AV", out string missing, false), Is.True, missing);
+                font.atlasPopulationMode = AtlasPopulationMode.Static;
+                uint a = font.characterLookupTable['A'].glyphIndex;
+                uint v = font.characterLookupTable['V'].glyphIndex;
+                const TextCoreLookupFlags unknown = (TextCoreLookupFlags)0x40000000;
+                const TextCoreLookupFlags ignoreSpacing = TextCoreLookupFlags.IgnoreSpacingAdjustments;
+                const float fontSize = 34, spacing = 5.5f, adjustment = -9;
+                GlyphPairAdjustmentRecord Pair(uint first, uint second, TextCoreLookupFlags flags) =>
+                    new GlyphPairAdjustmentRecord(new GlyphAdjustmentRecord(first, new GlyphValueRecord { xAdvance = adjustment }),
+                        new GlyphAdjustmentRecord(second, default)) { featureLookupFlags = flags };
+                font.fontFeatureTable.glyphPairAdjustmentRecords = new List<GlyphPairAdjustmentRecord>
+                {
+                    Pair(a, v, unknown | ignoreSpacing),
+                    Pair(v, a, ignoreSpacing)
+                };
+                font.ReadFontAssetDefinition();
+                var before = MeasurePair(font, "AV", fontSize, spacing);
+                Assert.That(before.kerningEffect, Is.LessThan(-0.1f));
+                Assert.That(before.spacingEffect, Is.Zero.Within(0.001f));
+
+                Assert.That(PsdTextPrefabExport.RepairImportedKerningSpacing(font), Is.EqualTo(1));
+                var corrected = MeasurePair(font, "AV", fontSize, spacing);
+                var intentional = MeasurePair(font, "VA", fontSize, spacing);
+                Assert.That(corrected.kerningEffect, Is.EqualTo(before.kerningEffect).Within(0.001f));
+                Assert.That(corrected.spacingEffect, Is.EqualTo(fontSize * spacing / 100).Within(0.001f));
+                Assert.That(intentional.kerningEffect, Is.EqualTo(before.kerningEffect).Within(0.001f));
+                Assert.That(intentional.spacingEffect, Is.Zero.Within(0.001f), "不能清除合法的字距抑制标记");
+                Assert.That(PsdTextPrefabExport.RepairImportedKerningSpacing(font), Is.Zero, "重复处理不能再次修改字库");
+            }
+            finally
+            {
+                var material = font.material;
+                var atlases = font.atlasTextures;
+                UnityEngine.Object.DestroyImmediate(font);
+                UnityEngine.Object.DestroyImmediate(material);
+                foreach (var atlas in atlases) UnityEngine.Object.DestroyImmediate(atlas);
+            }
+        }
+
+        [TestCase(656, 656, 637, 637, 655, 655, true, TestName = "MultilineKerning_FollowsSavedOriginal")]
+        [TestCase(638, 638, 637, 637, 655, 655, false, TestName = "MultilineKerning_KeepsKernForRecomposedSource")]
+        [TestCase(656, 638, 637, 637, 655, 655, false, TestName = "MultilineKerning_DoesNotSwitchWhenLinesDisagree")]
+        [TestCase(656, 656, 654, 654, 655, 655, false, TestName = "MultilineKerning_DoesNotSwitchWhenBothAreClose")]
+        [TestCase(656, 656, 626, 626, 640, 640, false, TestName = "MultilineKerning_DoesNotSwitchWhenNeitherFits")]
+        public void MultilineKerningRequiresOneChoiceToFitEveryLine(int a, int b, int onA, int onB, int offA, int offB, bool expected)
+        {
+            Assert.That(PsdTmpKerningEvidence.PreferWithoutKerning(new[] { a, b }, new[] { onA, onB }, new[] { offA, offB }),
+                Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void MultilineExportChoosesKerningFromSavedGlyphsAndLeavesSubstitutedTextAlone()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("字面测量需要真实图形设备。");
+            const string source = "Assets/Psd/战斗-紧急撤离 - 副本.psd";
+            const string parent = "Assets/PsdUiWorkbench/Tests";
+            string leaf = "TmpMultilineKerning_" + Guid.NewGuid().ToString("N");
+            string folder = parent + "/" + leaf;
+            string psd = folder + "/Original.psd";
+            var sourceBytes = File.ReadAllBytes(source);
+            AssetDatabase.CreateFolder(parent, leaf);
+            try
+            {
+                File.Copy(source, psd);
+                AssetDatabase.ImportAsset(psd, ImportAssetOptions.ForceSynchronousImport);
+                AssetDatabase.SetImporterOverride<WorkbenchPsdImporter>(psd);
+                var importer = (WorkbenchPsdImporter)AssetImporter.GetAtPath(psd);
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Multiple;
+                importer.useMosaicMode = true;
+                using (var settings = new SerializedObject(importer))
+                {
+                    settings.FindProperty("m_ImportHiddenLayers").boolValue = true;
+                    settings.ApplyModifiedPropertiesWithoutUndo();
+                }
+                importer.SaveAndReimport();
+                string guid = AssetDatabase.AssetPathToGUID(psd);
+                var loaded = new UnityPsdDocumentSource().Load(guid);
+                Assert.That(loaded.Document, Is.Not.Null, loaded.Diagnostic);
+                var names = new PsdNodeNameState(new Dictionary<int, string> { [1585] = "Notice", [1612] = "Quit" });
+                var keep = new HashSet<int>();
+                foreach (int id in new[] { 1585, 1612 })
+                    for (var node = loaded.Document.Find(id); node != null;
+                        node = node.ParentId.HasValue ? loaded.Document.Find(node.ParentId.Value) : null)
+                        keep.Add(node.Id);
+                var exportState = new PsdExportState(loaded.Document.Nodes.Where(n => !keep.Contains(n.Id)).Select(n => n.Id));
+                var result = PsdTextPrefabExport.ExportWithGeneratedTextAssets(guid, new PsdVisibilityState(),
+                    folder + "/Result.prefab", PsdTmpRenderingMode.OuterOutline, exportState, names, new PsdPrefabReuseState(),
+                    null, null, null, new PsdGeneratedTextAssetFolders(folder + "/Fonts", folder + "/Materials"), true);
+                Assert.That(result.TextComponents, Is.EqualTo(2), result.Diagnostic);
+                Assert.That(AssetDatabase.CopyAsset(result.AssetPath, folder + "/Readback.prefab"), Is.True);
+                var readback = AssetDatabase.LoadAssetAtPath<GameObject>(folder + "/Readback.prefab");
+                var texts = readback.GetComponentsInChildren<TextMeshProUGUI>(true);
+                const UnityEngine.TextCore.OTL_FeatureTag kern = UnityEngine.TextCore.OTL_FeatureTag.kern;
+                var notice = texts.Single(t => t.name == "Notice");
+                var quit = texts.Single(t => t.name == "Quit");
+                Assert.That(notice.text, Is.EqualTo("Battery fully charged Emergency Em\nBattery fully charged Emergency Em\n"));
+                Assert.That(notice.fontSize, Is.EqualTo(34));
+                Assert.That(notice.characterSpacing, Is.EqualTo(5.5f));
+                Assert.That(notice.fontFeatures.Contains(kern), Is.False, "原稿两行均为 656 px，不能选择 637 px 的度量字偶距。");
+                Assert.That(quit.text, Does.EndWith("quit the game?"));
+                Assert.That(quit.fontFeatures.Contains(kern), Is.True, "发生字体和标点替换时保留原字偶距策略。");
+                Assert.That(File.ReadAllBytes(source), Is.EqualTo(sourceBytes));
             }
             finally { AssetDatabase.DeleteAsset(folder); }
         }

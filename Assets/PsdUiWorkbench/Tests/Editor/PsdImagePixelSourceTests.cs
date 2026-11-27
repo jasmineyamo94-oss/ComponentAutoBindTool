@@ -404,6 +404,59 @@ namespace PsdUiWorkbench.Tests
             }
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void SolidShapeDoesNotBlockLowerPixelsAndPrefabDoesNotNeedSpriteOrPng(bool rounded)
+        {
+            string path = WritePsd(new[]
+            {
+                new PsdImagePixelSourceFixture.Layer { Id = 10 },
+                PsdImagePixelSourceFixture.SolidRectangle(11, rounded)
+            });
+            string guid = AssetDatabase.AssetPathToGUID(path);
+            var node = new PsdNode(11, null, "测试填充", false, true, true, false, "shape", new PixelRect(0, 0, 8, 8), 0);
+            var plan = PsdPrefabPlanner.Build(new PsdDocumentSnapshot(guid, 8, 8, new[] { node }), new PsdVisibilityState());
+            using (var source = new PsdImagePixelSource(guid))
+                Assert.That(source.Read(Node(path, 10, new PixelRect(0, 0, 1, 1)), null).Rgba,
+                    Is.EqualTo(new byte[] { 11, 22, 33, 255 }));
+
+            var options = new PsdImageExportOptions { ImageRoot = _root + "/Images", CommonRoot = _root + "/Images/Common" };
+            if (rounded)
+            {
+                var exception = Assert.Throws<InvalidOperationException>(() =>
+                    PsdPrefabExporter.Export(plan, _root + "/Shape.prefab", _ => null, options));
+                Assert.That(exception.Message, Does.Contain("Rounded").And.Contain("简化为直角"));
+                Assert.That(File.Exists(_root + "/Shape.prefab"), Is.False);
+                options.SolidFillPolicy = PsdSolidFillPolicy.SimplifyRoundedRectangles;
+            }
+            var result = PsdPrefabExporter.Export(plan, _root + "/Shape.prefab", _ => null, options);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(result.AssetPath);
+            var image = prefab.GetComponentsInChildren<UnityEngine.UI.Image>(true).Single();
+            Assert.That(image.sprite, Is.Null);
+            Assert.That((Color32)image.color, Is.EqualTo(new Color32(32, 128, 224, 128)));
+            Assert.That(image.rectTransform.sizeDelta, Is.EqualTo(new Vector2(6, 5)));
+            Assert.That(image.rectTransform.anchoredPosition, Is.EqualTo(new Vector2(0, 0.5f)));
+            Assert.That(Directory.Exists(options.ImageRoot), Is.False);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void UnsupportedFillStaysLocalAndDoesNotSimplify(bool disabledMask)
+        {
+            var fill = PsdImagePixelSourceFixture.SolidRectangle(12);
+            if (disabledMask) fill.Tags.Single(tag => tag.Key == "vmsk").Data[7] = 4;
+            else fill.ExtraTag = "GdFl";
+            string path = WritePsd(new[] { new PsdImagePixelSourceFixture.Layer { Id = 10 }, fill });
+            using var source = new PsdImagePixelSource(AssetDatabase.AssetPathToGUID(path));
+            Assert.That(source.Read(Node(path, 10, new PixelRect(0, 0, 1, 1)), null).Rgba,
+                Is.EqualTo(new byte[] { 11, 22, 33, 255 }));
+            var issues = source.Inspect(Node(path, 12, new PixelRect(0, 0, 8, 8)),
+                PsdSolidFillPolicy.SimplifyRoundedRectangles, out var native);
+            Assert.That(native.HasValue, Is.False);
+            Assert.That(issues.Select(issue => issue.LayerId), Is.EqualTo(new[] { 12 }));
+            Assert.That(issues.Any(issue => issue.CanSimplifyRoundCorners), Is.False);
+        }
+
         [Test]
         public void RejectsOversizedPngHeaderBeforeImageDecodeEvenForSmallUiRectangle()
         {

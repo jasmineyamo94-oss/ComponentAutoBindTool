@@ -1022,6 +1022,7 @@ namespace PsdUiWorkbench.Tests
         [TestCase("changedAfterPreview")]
         [TestCase("independent")]
         [TestCase("indexedPng")]
+        [TestCase("arcLabel")]
         public void ButtonGroupRemapOnlyCommitsVerifiedCorrespondence(string scenario)
         {
             const int group = 10, background = 11, text = 12;
@@ -1089,6 +1090,8 @@ namespace PsdUiWorkbench.Tests
                 label.sizeDelta = new Vector2(18, 10);
                 label.anchoredPosition = new Vector2(-3, 2);
                 label.gameObject.AddComponent<TMPro.TextMeshProUGUI>();
+                if (scenario == "arcLabel")
+                    label.gameObject.AddComponent<PsdUiWorkbench.TextRuntime.PsdTmpArc>();
                 if (scenario == "independent")
                 {
                     bg.anchoredPosition = new Vector2(4, 0);

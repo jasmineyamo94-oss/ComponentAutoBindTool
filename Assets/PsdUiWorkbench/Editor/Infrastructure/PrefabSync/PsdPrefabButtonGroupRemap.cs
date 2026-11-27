@@ -273,8 +273,13 @@ namespace PsdUiWorkbench.Infrastructure
         {
             if (!IsSafeRect(target) || target.childCount != 0) return false;
             var components = target.GetComponents<Component>();
-            return components.Length == 3 && target.GetComponent<CanvasRenderer>() != null && components.Any(component =>
+            if (target.GetComponent<CanvasRenderer>() == null) return false;
+            if (components.Length == 3) return components.Any(component =>
                 component != null && (component.GetType() == typeof(Image) || component.GetType() == typeof(TextMeshProUGUI)));
+            var text = target.GetComponent<TextMeshProUGUI>();
+            return components.Length == 4 && text != null && components.Any(PsdPrefabSyncSnapshotReader.IsTextVisualModifier) &&
+                components.All(component => component == target || component == text || component is CanvasRenderer ||
+                    PsdPrefabSyncSnapshotReader.IsTextVisualModifier(component));
         }
 
         private static bool IsSafeRect(Transform target) => target is RectTransform rect && rect.drivenByObject == null &&

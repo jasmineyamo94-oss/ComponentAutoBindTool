@@ -7,6 +7,39 @@ using UnityEngine;
 
 namespace PsdUiWorkbench.Infrastructure
 {
+    public sealed class PsdImageRenderIssue
+    {
+        public int? LayerId { get; }
+        public string LayerPath { get; }
+        public string Reason { get; }
+        public bool CanSimplifyRoundCorners { get; }
+
+        internal PsdImageRenderIssue(int? layerId, string layerPath, string reason, bool canSimplify = false)
+        {
+            LayerId = layerId;
+            LayerPath = layerPath;
+            Reason = reason;
+            CanSimplifyRoundCorners = canSimplify;
+        }
+
+        public override string ToString() => LayerId.HasValue
+            ? $"{LayerPath}（图层 ID {LayerId}）：{Reason}" : $"{LayerPath}：{Reason}";
+    }
+
+    public readonly struct PsdSolidColorFill
+    {
+        public Color32 Color { get; }
+        public PixelRect Bounds { get; }
+        public bool Rounded { get; }
+
+        internal PsdSolidColorFill(Color32 color, PixelRect bounds, bool rounded)
+        {
+            Color = color;
+            Bounds = bounds;
+            Rounded = rounded;
+        }
+    }
+
     public sealed class PsdImagePixelSource : IDisposable
     {
         private readonly string _path;
@@ -30,6 +63,18 @@ namespace PsdUiWorkbench.Infrastructure
                 throw new FileNotFoundException("找不到图片原文件，无法独立解码。", _path);
             _allowUnverifiedEffects = allowUnverifiedEffects;
             Diagnostics = _diagnostics.AsReadOnly();
+        }
+
+        // 只检查原稿结构；复用同一 PSD 解码器，不解压像素，也不使用导入 Sprite 作为证据。
+        public IReadOnlyList<PsdImageRenderIssue> Inspect(PsdPrefabNode node, PsdSolidFillPolicy solidFillPolicy,
+            out PsdSolidColorFill? solidFill)
+        {
+            if (_disposed) throw new ObjectDisposedException(nameof(PsdImagePixelSource));
+            if (node == null) throw new ArgumentNullException(nameof(node));
+            EnsureSourceKind();
+            solidFill = null;
+            if (_decoder == null) return Array.Empty<PsdImageRenderIssue>();
+            return _decoder.Inspect(node.Id, solidFillPolicy, _allowUnverifiedEffects, out solidFill);
         }
 
         public PsdImagePixels Read(PsdPrefabNode node, Sprite original)

@@ -37,6 +37,9 @@ namespace PsdUiWorkbench.Infrastructure
         private readonly Dictionary<string, FrozenSource> _sources = new Dictionary<string, FrozenSource>(StringComparer.Ordinal);
         private readonly Dictionary<int, SourceBinding> _bindings = new Dictionary<int, SourceBinding>();
         private readonly Dictionary<int, PsdImageReviewImage> _images = new Dictionary<int, PsdImageReviewImage>();
+        private readonly Dictionary<int, IReadOnlyList<PsdImageRenderIssue>> _blockedImages = new();
+        private readonly Dictionary<int, PsdSolidColorFill> _solidFills = new();
+        private bool _partialReview;
         private readonly Dictionary<string, float[]> _perceptualFingerprints = new Dictionary<string, float[]>(StringComparer.Ordinal);
         private string _similarityPolicyKey;
         private long PerceptualFingerprintBytes => checked((long)_snapshot.SimilarityFingerprintSize *
@@ -62,6 +65,8 @@ namespace PsdUiWorkbench.Infrastructure
         }
 
         public PsdImageReuseReviewPlan ReviewPlan { get; private set; }
+        internal IReadOnlyDictionary<int, IReadOnlyList<PsdImageRenderIssue>> BlockedImages => _blockedImages;
+        internal IReadOnlyDictionary<int, PsdSolidColorFill> SolidFills => _solidFills;
         // Dispose 后仍允许查看 ReviewPlan，因此预算保守保留，直到调用方释放会话/计划引用。
         public long RetainedMetadataBytes => _retainedMetadataBytes;
         // Options 可变，不能把内部冻结副本暴露给 UI 修改。
@@ -75,7 +80,7 @@ namespace PsdUiWorkbench.Infrastructure
         public static PsdImageReuseAnalysisSession Analyze(PsdPrefabPlan plan, PsdImageExportOptions options,
             Func<string, Sprite> resolveSprite, IEnumerable<int> imageIds = null, Func<bool> isCurrent = null,
             Func<string, float, bool> cancel = null, long otherRetainedBytes = 0,
-            IEnumerable<PsdImageReuseReviewDecision> draftReferences = null)
+            IEnumerable<PsdImageReuseReviewDecision> draftReferences = null, bool partialReview = false)
         {
             if (plan == null) throw new ArgumentNullException(nameof(plan));
             if (options == null) throw new ArgumentNullException(nameof(options));
@@ -83,6 +88,7 @@ namespace PsdUiWorkbench.Infrastructure
             {
                 _plan = plan, _snapshot = options.Snapshot(), _resolveSprite = resolveSprite,
                 _isCurrent = isCurrent, _cancel = cancel,
+                _partialReview = partialReview,
                 _draftReferences = (draftReferences ?? Enumerable.Empty<PsdImageReuseReviewDecision>())
                     .Where(reference => reference != null && reference.SourceId.HasValue).ToArray()
             };
@@ -101,7 +107,7 @@ namespace PsdUiWorkbench.Infrastructure
                 _snapshot.SimilarityFingerprintSize.ToString(CultureInfo.InvariantCulture) + ":" +
                 _snapshot.SimilarityThreshold.ToString("R", CultureInfo.InvariantCulture);
             CheckRetainedBudget(retainedBytes);
-            if (!_snapshot.UsePng || !_snapshot.Deduplicate)
+            if (!_snapshot.UsePng || (!_snapshot.Deduplicate && !_partialReview))
                 throw new InvalidOperationException("图片复用复核需要启用 PNG 导出和图片去重。");
             Checkpoint("准备图片相似度分析", 0);
             var all = _plan.Nodes.Where(node => node.IsImage).ToDictionary(node => node.Id);
@@ -111,8 +117,27 @@ namespace PsdUiWorkbench.Infrastructure
             foreach (var reference in _draftReferences)
                 _draftComparisonPairs.Add(ComparisonPair(reference.NodeId, reference.SourceId.Value));
             var names = all.Values.ToDictionary(node => node.Id, NameOf);
-            _nodes = IncludeRelated(all, names, targets).OrderBy(node => node.Id).ToArray();
+            _nodes = (_snapshot.Deduplicate ? IncludeRelated(all, names, targets) : targets.Select(id => all[id]))
+                .OrderBy(node => node.Id).ToArray();
             if (_nodes.Length > 0) FreezeSource(AssetDatabase.GUIDToAssetPath(_plan.AssetGuid));
+            if (_partialReview && _nodes.Length > 0)
+            {
+                using var source = new PsdImagePixelSource(_plan.AssetGuid, _snapshot.AllowUnverifiedEffects);
+                foreach (var node in _nodes)
+                {
+                    Checkpoint("检查 PSD 图层：" + node.Name, 0.04f);
+                    try
+                    {
+                        var issues = source.Inspect(node, _snapshot.SolidFillPolicy, out var fill);
+                        if (issues.Count > 0) _blockedImages.Add(node.Id, issues);
+                        else if (fill.HasValue) _solidFills.Add(node.Id, fill.Value);
+                    }
+                    catch (InvalidOperationException exception) { Block(node, exception); }
+                }
+                _nodes = _nodes.Where(node => !_blockedImages.ContainsKey(node.Id) && !_solidFills.ContainsKey(node.Id)).ToArray();
+                targets.ExceptWith(_blockedImages.Keys);
+                targets.ExceptWith(_solidFills.Keys);
+            }
             _retainedMetadataBytes = checked((long)_nodes.Length * NodeMetadataBytes +
                 (long)_draftReferences.Length * RelationshipMetadataBytes);
             long decodeRetained = checked(retainedBytes + _retainedMetadataBytes);
@@ -121,9 +146,20 @@ namespace PsdUiWorkbench.Infrastructure
             {
                 var node = _nodes[i];
                 Checkpoint("读取复核图片：" + node.Name, 0.05f + 0.25f * i / _nodes.Length);
-                _images.Add(node.Id, ReadDescription(node, names[node.Id], decodeRetained));
+                try { _images.Add(node.Id, ReadDescription(node, names[node.Id], decodeRetained)); }
+                catch (InvalidOperationException exception) when (_partialReview) { Block(node, exception); }
                 decodeRetained = checked(retainedBytes + _retainedMetadataBytes);
                 CheckRetainedBudget(decodeRetained);
+            }
+            if (_partialReview && _blockedImages.Count > 0)
+            {
+                _nodes = _nodes.Where(node => !_blockedImages.ContainsKey(node.Id)).ToArray();
+                targets.ExceptWith(_blockedImages.Keys);
+            }
+            if (!_snapshot.Deduplicate)
+            {
+                ValidateSources(true);
+                return;
             }
             // 只按输出兼容性分桶，不存在精确类或逐字节重复判定路径。
             var buckets = _images.Values.GroupBy(CompatibilityKey)
@@ -174,6 +210,17 @@ namespace PsdUiWorkbench.Infrastructure
             ReviewPlan = PsdImageReuseReviewPlanner.Build(_images.Values, comparisons, _snapshot, targets.OrderBy(id => id), _draftReferences);
             Checkpoint("图片复核已就绪", 1);
             ValidateSources(true);
+        }
+
+        private void Block(PsdPrefabNode node, InvalidOperationException exception)
+        {
+            var path = new Stack<string>();
+            for (var current = node; current != null; current = current.ParentId.HasValue
+                ? _plan.Nodes.FirstOrDefault(parent => parent.Id == current.ParentId.Value) : null)
+                path.Push(current.Name);
+            _blockedImages[node.Id] = Array.AsReadOnly(new[] {
+                new PsdImageRenderIssue(node.Id, string.Join(" / ", path), exception.Message)
+            });
         }
 
         private IEnumerable<PsdPrefabNode> IncludeRelated(Dictionary<int, PsdPrefabNode> all,
@@ -515,7 +562,7 @@ namespace PsdUiWorkbench.Infrastructure
             first.UsePng == second.UsePng && first.ImageRoot == second.ImageRoot && first.CommonRoot == second.CommonRoot &&
             first.DocumentFolder == second.DocumentFolder && first.Deduplicate == second.Deduplicate &&
             first.PromoteManagedResources == second.PromoteManagedResources && first.AutoNineSlice == second.AutoNineSlice &&
-            first.AllowUnverifiedEffects == second.AllowUnverifiedEffects &&
+            first.AllowUnverifiedEffects == second.AllowUnverifiedEffects && first.SolidFillPolicy == second.SolidFillPolicy &&
             first.SimilarityThreshold == second.SimilarityThreshold &&
             first.SimilarityFingerprintSize == second.SimilarityFingerprintSize &&
             first.ReadOnlyCommonRoots.SequenceEqual(second.ReadOnlyCommonRoots ?? Array.Empty<string>()) &&

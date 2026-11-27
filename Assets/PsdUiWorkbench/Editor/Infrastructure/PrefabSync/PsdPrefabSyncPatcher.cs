@@ -195,7 +195,8 @@ namespace PsdUiWorkbench.Infrastructure
             => target != null && target.childCount == 0 && PsdPrefabSyncSnapshotReader.CanPosition(target) &&
                 target.GetComponents<Component>().All(component => component != null &&
                     (component.GetType() == typeof(RectTransform) || component.GetType() == typeof(UnityEngine.UI.Image) ||
-                     component.GetType() == typeof(TMPro.TextMeshProUGUI) || component.GetType() == typeof(CanvasRenderer)));
+                     component.GetType() == typeof(TMPro.TextMeshProUGUI) || component.GetType() == typeof(CanvasRenderer) ||
+                     PsdPrefabSyncSnapshotReader.IsTextVisualModifier(component)));
 
         private static bool SafeGroupParent(Transform parent, PsdPrefabNode group, PsdDocumentSnapshot raw,
             IReadOnlyDictionary<int, PsdPrefabNode> nodes, IReadOnlyDictionary<int, PsdSyncEntry> entries,

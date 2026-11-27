@@ -3,6 +3,7 @@
   "references": [
     "PsdUiWorkbench.Core",
     "PsdUiWorkbench.Runtime",
+    "PsdUiWorkbench.TextRuntime",
     "PsdUiWorkbench.Infrastructure",
     "PsdUiWorkbench.Presentation",
     "PsdUiWorkbench.AiNaming",

@@ -1,15 +1,20 @@
-"""从磁盘 PSD 的隔离副本导出原缓存及图层效果，不改用户当前 Photoshop 文档或安装字体。"""
+"""从磁盘 PSD 的隔离副本采集同坐标的 Photoshop 字面及完整效果。"""
 import argparse
 import hashlib
 import json
 import shutil
+import tempfile
 from pathlib import Path
 from urllib.parse import unquote
 
 
-SOURCE = Path("Assets/Psd/战斗-主菜单界面.psd")
-FOLDER = Path("Assets/PsdUiWorkbench/Documentation/PsdTextAudit/StrokeDiagnosis")
-SANDBOX = Path("Assets/PsdUiWorkbench/Tests/PhotoshopEffectProbe~")
+def calibration_path(path):
+    # 不把诊断产物放进 Assets，避免 Unity 导入、配置写回或覆盖历史证据。
+    root = (Path(tempfile.gettempdir()) / "PsdUiWorkbenchTextCalibration").resolve()
+    result = Path(path).resolve()
+    if result == root or not result.is_relative_to(root):
+        raise ValueError(f"诊断路径必须在 {root} 的子目录内")
+    return result
 
 
 def digest(path):
@@ -33,23 +38,73 @@ SCRIPT = r'''(function () {
             if (layer.typename == "LayerSet") isolate(layer, keep);
         }
     }
+    function descriptor(layer) {
+        var ref = new ActionReference(); ref.putIdentifier(charIDToTypeID("Lyr "), layer.id);
+        return executeActionGet(ref);
+    }
+    function hasActiveEffects(layer) {
+        var info = descriptor(layer), visible = stringIDToTypeID("layerFXVisible");
+        var key = stringIDToTypeID("layerEffects"), enabled = stringIDToTypeID("enabled");
+        if (!info.hasKey(key) || (info.hasKey(visible) && !info.getBoolean(visible))) return false;
+        var fx = info.getObjectValue(key);
+        function isActive(item) { return item.hasKey(enabled) && item.getBoolean(enabled); }
+        for (var i = 0; i < fx.count; i++) {
+            var id = fx.getKey(i), kind = fx.getType(id);
+            if (kind == DescValueType.OBJECTTYPE && isActive(fx.getObjectValue(id))) return true;
+            if (kind == DescValueType.LISTTYPE) {
+                var list = fx.getList(id);
+                for (var j = 0; j < list.count; j++)
+                    if (list.getType(j) == DescValueType.OBJECTTYPE && isActive(list.getObjectValue(j))) return true;
+            }
+        }
+        return false;
+    }
+    function verifyFonts(layer) {
+        var text = stringIDToTypeID("textKey"), styles = stringIDToTypeID("textStyleRange");
+        var style = stringIDToTypeID("textStyle"), available = stringIDToTypeID("fontAvailable");
+        var info = descriptor(layer).getObjectValue(text);
+        if (!info.hasKey(styles)) return false;
+        var ranges = info.getList(styles);
+        for (var j = 0; j < ranges.count; j++) {
+            var item = ranges.getObjectValue(j).getObjectValue(style);
+            if (!item.hasKey(available) || !item.getBoolean(available)) return false;
+        }
+        return ranges.count > 0;
+    }
     try {
         app.displayDialogs = DialogModes.NO;
         source = app.open(new File(COPY_PATH));
         var jobs = JOBS;
         for (var i = 0; i < jobs.length; i++) {
-            work = source.duplicate("PSD 原缓存效果验证", false);
-            var layer = find(work, jobs[i].id);
-            if (!layer || layer.kind != LayerKind.TEXT) throw new Error("源图层不是文字：" + jobs[i].id);
-            var keep = {}, current = layer;
-            while (current.typename != "Document") { keep["id" + current.id] = true; current = current.parent; }
+            work = source.duplicate("Workbench 文字还原原稿取样", false);
+            var job = jobs[i], layer = find(work, job.id);
+            if (!layer || layer.kind != LayerKind.TEXT) throw new Error("源图层不是文字：" + job.id);
+            var keep = {}, chain = [], current = layer;
+            while (current.typename != "Document") {
+                keep["id" + current.id] = true; chain.push(current); current = current.parent;
+            }
             isolate(work, keep);
-            // 不设置文字、字体、字号、效果或字重，保留磁盘中已有图层字面。
-            work.saveAs(new File(jobs[i].output), new PNGSaveOptions(), true, Extension.LOWERCASE);
             var item = layer.textItem;
-            var fields = [layer.id, layer.name, item.contents, item.font, item.size.as("pt"), item.tracking,
-                item.fauxBold, item.position[0].as("px"), item.position[1].as("px"), item.antiAliasMethod];
-            for (var j = 0; j < fields.length; j++) fields[j] = encodeURIComponent(String(fields[j]));
+            var text = item.contents, font = item.font, size = item.size.as("pt"), tracking = item.tracking;
+            var x = item.position[0].as("px"), y = item.position[1].as("px"), bold = item.fauxBold;
+            var fontsVerified = verifyFonts(layer);
+            if (job.mode == "face") {
+                for (var j = 0; j < chain.length; j++) {
+                    if (!hasActiveEffects(chain[j])) continue;
+                    work.activeLayer = chain[j];
+                    executeAction(stringIDToTypeID("disableLayerFX"), undefined, DialogModes.NO);
+                    if (hasActiveEffects(chain[j])) throw new Error("未能隔离真实图层效果：" + chain[j].id);
+                }
+            }
+            work.activeLayer = layer;
+            if (text != item.contents || font != item.font || size != item.size.as("pt") || tracking != item.tracking ||
+                x != item.position[0].as("px") || y != item.position[1].as("px") || bold != item.fauxBold)
+                throw new Error("隔离效果意外改变文本属性：" + job.id);
+            // 不改文字、不换字体、不重排。PNG 在独立副本写出。
+            work.saveAs(new File(job.output), new PNGSaveOptions(), true, Extension.LOWERCASE);
+            var fields = [layer.id, layer.name, text, font, size, tracking, bold, x, y, item.antiAliasMethod,
+                fontsVerified && verifyFonts(layer)];
+            for (var k = 0; k < fields.length; k++) fields[k] = encodeURIComponent(String(fields[k]));
             results.push(fields.join("\t"));
             work.close(SaveOptions.DONOTSAVECHANGES); work = null;
         }
@@ -64,48 +119,65 @@ SCRIPT = r'''(function () {
 })();'''
 
 
-def run(ids):
+def run(source, output_dir, ids):
     import win32com.client
+
+    source = Path(source).resolve(strict=True)
+    folder = calibration_path(output_dir)
+    if source.suffix.lower() not in {".psd", ".psb"} or not source.is_file():
+        raise ValueError("需要磁盘上的 PSD 或 PSB")
+    if not ids or any(layer_id <= 0 for layer_id in ids) or len(ids) != len(set(ids)):
+        raise ValueError("需要不重复的正数图层 ID")
     app = win32com.client.GetActiveObject("Photoshop.Application")
-    before = app.DoJavaScript("[app.documents.length, app.activeDocument.id, app.activeDocument.saved].join('|')")
-    paths = [SOURCE, Path(str(SOURCE) + ".meta")]
-    hashes = {str(p): digest(p) for p in paths}
-    outputs = [FOLDER / f"effects-ps-{id}-cached.png" for id in ids]
-    if any(p.exists() or p.with_suffix('.json').exists() for p in outputs):
-        raise ValueError("拒绝覆盖已有 Photoshop 原始证据")
-    # 末尾 ~ 的临时目录不会进入 Unity 导入链；只清理本次创建的已知文件。
-    sandbox = SANDBOX.resolve()
-    if sandbox.parent != Path("Assets/PsdUiWorkbench/Tests").resolve():
-        raise ValueError("隔离目录越界")
-    sandbox.mkdir(exist_ok=False)
-    copied = sandbox / SOURCE.name
+    state = "app.documents.length ? [app.documents.length,app.activeDocument.id,app.activeDocument.saved].join('|') : '0'"
+    before = app.DoJavaScript(state)
+    meta = Path(str(source) + ".meta")
+    source_hash, meta_hash = digest(source), digest(meta) if meta.exists() else None
+    folder.mkdir(parents=True, exist_ok=False)
     try:
-        shutil.copyfile(SOURCE, copied)
-        if digest(copied) != hashes[str(SOURCE)]:
-            raise ValueError("磁盘副本哈希不匹配")
-        jobs = [dict(id=id, output=output.resolve().as_posix()) for id, output in zip(ids, outputs)]
-        script = SCRIPT.replace('COPY_PATH', json.dumps(copied.as_posix())).replace('JOBS', json.dumps(jobs))
-        rows = app.DoJavaScript(script).split('\n')
-        for output, row in zip(outputs, rows):
-            values = [unquote(v) for v in row.split('\t')]
-            report = dict(layerId=int(values[0]), name=values[1], text=values[2], font=values[3],
-                          fontSize=float(values[4]), tracking=float(values[5]), fauxBold=values[6] == 'true',
-                          origin=[float(values[7]), float(values[8])], antiAlias=values[9],
-                          mode='cached-effects-from-disk-copy', sourceHashes=hashes,
-                          png=str(output), pngSha256=digest(output), photoshopVersion=app.Version,
-                          note='不重排文字、不切换字体或字重；保留原稿图层效果；不操作用户文档')
-            output.with_suffix('.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
-            print(json.dumps(dict(layerId=report['layerId'], output=str(output)), ensure_ascii=False))
+        with tempfile.TemporaryDirectory(prefix="取样-", dir=folder) as temp:
+            scratch = Path(temp)
+            copied = scratch / ("source" + source.suffix.lower())
+            shutil.copyfile(source, copied)
+            if digest(copied) != source_hash:
+                raise ValueError("磁盘副本哈希不匹配")
+            jobs = [dict(id=id_, mode=mode, output=(scratch / f"{id_}-{mode}.png").as_posix())
+                    for id_ in ids for mode in ("face", "effects")]
+            script = SCRIPT.replace("COPY_PATH", json.dumps(copied.as_posix())).replace("JOBS", json.dumps(jobs))
+            rows = app.DoJavaScript(script).split("\n")
+            if len(rows) != len(jobs):
+                raise ValueError("Photoshop 返回的图层数不等于取样任务数")
+            reports = {}
+            for job, row in zip(jobs, rows):
+                values = [unquote(v) for v in row.split("\t")]
+                if len(values) != 11 or int(values[0]) != job["id"]:
+                    raise ValueError("Photoshop 图层取样身份不匹配")
+                png = Path(job["output"])
+                report = dict(layerId=job["id"], mode=job["mode"], name=values[1],
+                              text=values[2].replace("\r\n", "\n").replace("\r", "\n"), font=values[3],
+                              fontSize=float(values[4]), tracking=float(values[5]), fauxBold=values[6] == "true",
+                              origin=[float(values[7]), float(values[8])], antiAlias=values[9],
+                              fontsVerified=values[10] == "true", png=png.name, pngSha256=digest(png))
+                reports.setdefault(job["id"], {})[job["mode"]] = report
+            for job in jobs:
+                png = Path(job["output"])
+                shutil.move(png, folder / png.name)
+        result = dict(source=str(source), sourceSha256=source_hash, sourceMetaSha256=meta_hash,
+                      photoshopVersion=app.Version, layers=reports)
     finally:
-        if copied.exists(): copied.unlink()
-        sandbox.rmdir()
-    after = app.DoJavaScript("[app.documents.length, app.activeDocument.id, app.activeDocument.saved].join('|')")
-    if before != after or any(digest(p) != hashes[str(p)] for p in paths):
-        raise AssertionError("源文件或用户当前 Photoshop 文档状态意外变化")
-    print('源文件及用户文档状态未变，隔离磁盘副本已清理')
+        after = app.DoJavaScript(state)
+        if before != after or digest(source) != source_hash or (digest(meta) if meta.exists() else None) != meta_hash:
+            raise RuntimeError("正式 PSD、meta 或 Photoshop 文档现场发生变化，当前证据不可用")
+    manifest = folder / "photoshop.json"
+    with manifest.open("x", encoding="utf-8") as file:
+        json.dump(result, file, ensure_ascii=False, indent=2)
+    return manifest
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('ids', nargs='+', type=int)
-    run(parser.parse_args().ids)
+    parser.add_argument("--source", required=True, help="磁盘上的 PSD/PSB")
+    parser.add_argument("--output-dir", required=True, help="校准临时目录下尚未使用的子目录")
+    parser.add_argument("ids", nargs="+", type=int)
+    args = parser.parse_args()
+    print(run(args.source, args.output_dir, args.ids))

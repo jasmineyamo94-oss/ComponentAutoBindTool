@@ -10,6 +10,7 @@ namespace PsdUiWorkbench.Tests
         internal sealed class Layer
         {
             public int Id;
+            public string Name = "L";
             public int Left;
             public int Top;
             public int Width = 1;
@@ -21,6 +22,7 @@ namespace PsdUiWorkbench.Tests
             public int Divider;
             public string ExtraTag;
             public byte[] ExtraData = { 0, 0, 0, 0 };
+            public (string Key, byte[] Data)[] Tags = Array.Empty<(string, byte[])>();
             public byte[] Mask;
             public int MaskLeft;
             public int MaskTop;
@@ -97,13 +99,72 @@ namespace PsdUiWorkbench.Tests
                     U32(e, layer.MaskTop + 1); U32(e, layer.MaskLeft + layer.Mask.Length);
                     e.Write(layer.MaskDefault); e.Write(layer.MaskFlags); U16(e, 0);
                 }
-                U32(e, 0); e.Write(new byte[] { 1, (byte)'L', 0, 0 });
+                U32(e, 0);
+                e.Write((byte)layer.Name.Length);
+                Text(e, layer.Name);
+                e.Write(new byte[(4 - ((layer.Name.Length + 1) % 4)) % 4]);
                 Tag(e, "lyid", Bytes(id => U32(id, layer.Id)));
                 if (marker) Tag(e, "lsct", Bytes(d => U32(d, layer.Divider)));
                 if (layer.ExtraTag != null) Tag(e, layer.ExtraTag, layer.ExtraData);
+                foreach (var item in layer.Tags) Tag(e, item.Key, item.Data);
             });
             U32(w, extra.Length); w.Write(extra);
         }
+
+        internal static Layer SolidRectangle(int id, bool rounded = false)
+        {
+            var color = Bytes(w =>
+            {
+                U32(w, 16);
+                DescriptorHeader(w, "null", 1); Key(w, "Clr "); Text(w, "Objc");
+                DescriptorHeader(w, "RGBC", 3);
+                foreach (var channel in new[] { ("Rd  ", 32d), ("Grn ", 128d), ("Bl  ", 224d) })
+                {
+                    Key(w, channel.Item1); Text(w, "doub");
+                    long bits = BitConverter.DoubleToInt64Bits(channel.Item2);
+                    U32(w, (int)(bits >> 32)); U32(w, (int)bits);
+                }
+            });
+            var mask = Bytes(w =>
+            {
+                U32(w, 3); U32(w, 0);
+                U16(w, 6); w.Write(new byte[24]);
+                U16(w, 8); w.Write(new byte[24]);
+                var points = rounded
+                    ? new[] { (2, 1), (6, 1), (7, 2), (7, 5), (6, 6), (2, 6), (1, 5), (1, 2) }
+                    : new[] { (1, 1), (7, 1), (7, 6), (1, 6) };
+                U16(w, 0); U16(w, points.Length); U16(w, 1); w.Write(new byte[20]);
+                for (int i = 0; i < points.Length; i++)
+                {
+                    var (x, y) = points[i];
+                    var (prevX, prevY) = points[(i + points.Length - 1) % points.Length];
+                    var (nextX, nextY) = points[(i + 1) % points.Length];
+                    void Coord(double a, double b) { U32(w, (int)(b * (1 << 21))); U32(w, (int)(a * (1 << 21))); }
+                    U16(w, 1);
+                    bool horizontal = y == 1 || y == 6;
+                    Coord(rounded && horizontal ? (x + prevX) * 0.5 : x,
+                        rounded && !horizontal ? (y + prevY) * 0.5 : y);
+                    Coord(x, y);
+                    Coord(rounded && horizontal ? (x + nextX) * 0.5 : x,
+                        rounded && !horizontal ? (y + nextY) * 0.5 : y);
+                }
+                // Photoshop 保存的 vmsk 块可含四字节对齐填充。
+                if (rounded) U16(w, 0);
+            });
+            var tags = new System.Collections.Generic.List<(string, byte[])> { ("SoCo", color), ("vmsk", mask) };
+            if (rounded) tags.Add(("vogk", Bytes(w =>
+            {
+                U32(w, 1); U32(w, 16);
+                DescriptorHeader(w, "null", 1); Key(w, "keyDescriptorList"); Text(w, "VlLs"); U32(w, 1);
+                Text(w, "Objc"); DescriptorHeader(w, "null", 1); Key(w, "keyOriginType"); Text(w, "long"); U32(w, 2);
+            })));
+            return new Layer { Id = id, Name = rounded ? "Rounded" : "Rectangle", Width = 8, Height = 8,
+                Rgba = new byte[8 * 8 * 4], Opacity = 128, Tags = tags.ToArray() };
+        }
+
+        private static void Key(BinaryWriter w, string value) { U32(w, value.Length == 4 ? 0 : value.Length); Text(w, value); }
+        private static void DescriptorHeader(BinaryWriter w, string type, int count)
+        { U32(w, 0); Key(w, type); U32(w, count); }
 
         private static void Tag(BinaryWriter w, string key, byte[] data)
         {

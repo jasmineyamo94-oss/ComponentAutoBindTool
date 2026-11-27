@@ -41,15 +41,16 @@ namespace PsdUiWorkbench.Infrastructure
         {
             if (imageOptions == null || !imageOptions.UsePng)
                 return ExportVisual(plan, assetPath, resolveSprite);
-            using var images = PsdImageExportSession.Prepare(plan, resolveSprite, imageOptions.Snapshot(),
+            using var images = PsdImageExportSession.PrepareForPrefab(plan, resolveSprite, imageOptions,
                 isCurrent: isCurrent, cancel: cancel);
             return ExportVisual(plan, assetPath, resolveSprite, imageAssets: images.Assets,
-                beforeComplete: images.Complete, imageDiagnostic: images.Summary);
+                beforeComplete: images.Complete, imageDiagnostic: images.Summary, solidFills: images.SolidFills);
         }
 
         internal static PsdPrefabExportResult ExportVisual(PsdPrefabPlan plan, string assetPath, Func<string, Sprite> resolveSprite,
             bool assembleReuse = true, IReadOnlyDictionary<int, PsdImageAsset> imageAssets = null,
-            Action beforeComplete = null, string imageDiagnostic = null, bool stretchContent = false)
+            Action beforeComplete = null, string imageDiagnostic = null, bool stretchContent = false,
+            IReadOnlyDictionary<int, PsdSolidColorFill> solidFills = null)
         {
             if (plan == null) throw new ArgumentNullException(nameof(plan));
             if (resolveSprite == null) throw new ArgumentNullException(nameof(resolveSprite));
@@ -61,6 +62,7 @@ namespace PsdUiWorkbench.Infrastructure
             var sprites = new Dictionary<int, Sprite>();
             foreach (var node in plan.Nodes.Where(n => n.IsImage))
             {
+                if (solidFills != null && solidFills.ContainsKey(node.Id)) continue;
                 var sprite = imageAssets != null && imageAssets.TryGetValue(node.Id, out var resource)
                     ? resource.Sprite : resolveSprite(node.SpriteId);
                 if (sprite == null || !EditorUtility.IsPersistent(sprite))
@@ -100,16 +102,21 @@ namespace PsdUiWorkbench.Infrastructure
                 foreach (var node in plan.Nodes)
                 {
                     Transform parent = node.ParentId.HasValue ? transforms[node.ParentId.Value] : layerRoot;
-                    var rect = NewRect(node.Name, parent, node.Bounds.Width, node.Bounds.Height, node.LocalX, node.LocalY);
+                    PsdSolidColorFill fill = default;
+                    bool solid = solidFills != null && solidFills.TryGetValue(node.Id, out fill);
+                    var bounds = solid ? fill.Bounds : node.Bounds;
+                    float x = node.LocalX + (bounds.X - node.Bounds.X) + (bounds.Width - node.Bounds.Width) / 2;
+                    float y = node.LocalY - (bounds.Y - node.Bounds.Y) - (bounds.Height - node.Bounds.Height) / 2;
+                    var rect = NewRect(node.Name, parent, bounds.Width, bounds.Height, x, y);
                     rect.SetSiblingIndex(node.SiblingIndex);
                     transforms.Add(node.Id, rect);
                     if (node.IsImage)
                     {
                         var image = rect.gameObject.AddComponent<UnityEngine.UI.Image>();
-                        image.sprite = sprites[node.Id];
-                        image.type = imageAssets != null && imageAssets.TryGetValue(node.Id, out var resource) &&
+                        image.sprite = solid ? null : sprites[node.Id];
+                        image.type = !solid && imageAssets != null && imageAssets.TryGetValue(node.Id, out var resource) &&
                             resource.IsSliced ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
-                        image.color = Color.white;
+                        image.color = solid ? (Color)fill.Color : Color.white;
                         image.preserveAspect = false;
                         image.useSpriteMesh = false;
                         image.raycastTarget = false;

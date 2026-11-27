@@ -1,15 +1,19 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using PsdTools;
 using PsdTools.Constants;
 using PsdTools.Layers;
 using PsdTools.Psd;
 using PsdUiWorkbench.Core;
+using Color32 = UnityEngine.Color32;
 
 namespace PsdUiWorkbench.Infrastructure
 {
     internal readonly struct PsdLocalImageRect
     {
+        internal const int TextEvidenceMaxPixels = 1024 * 1024;
         internal readonly int Left, Top, Width, Height;
         internal int Right => checked(Left + Width);
         internal int Bottom => checked(Top + Height);
@@ -106,7 +110,35 @@ namespace PsdUiWorkbench.Infrastructure
             }
         }
 
-        internal PsdImagePixels Read(int id, PsdLocalImageRect rect, bool allowUnverified, Action<string> report)
+        // 字偶距判断只看文字层保存的字面，不使用合成图、裁切后的 Sprite 或图层效果。
+        internal bool TryReadTextAlpha(int id, out PsdLocalImageRect rect, out byte[] alpha)
+        {
+            rect = default;
+            alpha = null;
+            if (_image == null) throw new ObjectDisposedException(nameof(PsdLocalImageDecoder));
+            if (_image.Depth != 8 || _image.ColorMode != ColorMode.RGB || _duplicateIds.Contains(id) ||
+                !_layers.TryGetValue(id, out var layer) || layer.IsGroup || !ContainsAny(layer, "TySh") ||
+                !HasChannel(layer, ChannelId.TransparencyMask))
+                return false;
+            // 蒙版、裁切和非满透明度使字形的可见边界不再可靠；不尝试从中反推排版。
+            for (var current = layer; current?.Record != null; current = current.Parent)
+                if (current.IsClipped || current.Opacity != 255 || FillOpacity(current) != 255 ||
+                    (current.Mask != null && !current.Mask.IsDisabled) ||
+                    ContainsAny(current, "vmsk", "vsms", "FXid", "FEid", "FMsk", "artb", "artd", "abdd"))
+                    return false;
+
+            rect = new PsdLocalImageRect(layer.Left, layer.Top, layer.Width, layer.Height);
+            if (rect.Empty || (long)rect.Width * rect.Height > PsdLocalImageRect.TextEvidenceMaxPixels)
+                return false;
+            try
+            {
+                alpha = Channel(layer, ChannelId.TransparencyMask, checked(rect.Width * rect.Height), true);
+                return true;
+            }
+            finally { ClearLayerCache(layer); }
+        }
+
+        private Layer RequireLayer(int id)
         {
             if (_image == null) throw new ObjectDisposedException(nameof(PsdLocalImageDecoder));
             if (_image.Depth != 8 || _image.ColorMode != ColorMode.RGB)
@@ -115,28 +147,58 @@ namespace PsdUiWorkbench.Infrastructure
                 throw new InvalidOperationException($"PSD 中图层 ID {id} 重复，无法可靠匹配原图层。");
             if (!_layers.TryGetValue(id, out var layer))
                 throw new InvalidOperationException($"PSD 原文件中找不到稳定图层 ID {id}；不会按名称或顺序猜测替代图层。");
+            return layer;
+        }
 
-            var issues = new List<string>();
-            if (_iccProfile != null)
+        internal IReadOnlyList<PsdImageRenderIssue> Inspect(int id, PsdSolidFillPolicy policy, bool allowUnverified,
+            out PsdSolidColorFill? solidFill)
+        {
+            var layer = RequireLayer(id);
+            solidFill = null;
+            if (policy != PsdSolidFillPolicy.Disabled && TrySolidFill(layer, out var fill))
             {
-                if (_iccProfile.IsVerifiedSrgb) report("文档 ICC：" + _iccProfile.Diagnostic);
-                else Add(issues, "文档 ICC「" + _iccProfile.Description + "」：" + _iccProfile.Diagnostic);
+                var nativeIssues = InspectAppearance(layer, true);
+                if (nativeIssues.Count == 0)
+                {
+                    if (!fill.Rounded || policy == PsdSolidFillPolicy.SimplifyRoundedRectangles)
+                        solidFill = fill;
+                    else
+                        Issue(nativeIssues, layer, "纯色圆角矩形。可选择「将纯色圆角矩形简化为直角」；如需保留圆角，请在 PSD 副本中栅格化。", true);
+                    return nativeIssues;
+                }
             }
+            return allowUnverified ? Array.Empty<PsdImageRenderIssue>() : InspectAppearance(layer);
+        }
+
+        private List<PsdImageRenderIssue> InspectAppearance(Layer layer, bool nativeFill = false)
+        {
+            var issues = new List<PsdImageRenderIssue>();
+            if (_iccProfile != null && !_iccProfile.IsVerifiedSrgb)
+                Issue(issues, null, "未验证的 ICC「" + _iccProfile.Description + "」：" + _iccProfile.Diagnostic);
             if (_image.Document.LayerAndMaskInfo?.GlobalMask?.RawData?.Length > 0)
-                Add(issues, $"图层 ID {id}：文档含未验证的全局蒙版。");
-            InspectSubtree(layer, issues);
+                Issue(issues, null, "文档含未验证的全局蒙版。");
+            if (nativeFill) InspectLayer(layer, issues, true);
+            else InspectSubtree(layer, issues);
             for (var ancestor = layer.Parent; ancestor?.Record != null; ancestor = ancestor.Parent)
             {
                 InspectLayer(ancestor, issues);
                 if (ancestor.Opacity != 255 || FillOpacity(ancestor) != 255)
                     Issue(issues, ancestor, "上级组透明度需要整体隔离合成，不能保证拆分子层后等效；允许复核时仅对当前输出应用一次。");
-                if (ancestor.Mask != null && !ancestor.Mask.IsDisabled && VisibleContributors(ancestor) > 1)
-                    Issue(issues, ancestor, "上级多图层组蒙版需要先合成后遮罩；拆分子层仅可供复核，建议导出整个合并组。");
+                if (ancestor.Mask != null && !ancestor.Mask.IsDisabled && (nativeFill || VisibleContributors(ancestor) > 1))
+                    Issue(issues, ancestor, "上级组蒙版需要先合成后遮罩，无法保持独立输出的外观。");
             }
             InspectDependencies(layer, issues);
+            return issues;
+        }
+
+        internal PsdImagePixels Read(int id, PsdLocalImageRect rect, bool allowUnverified, Action<string> report)
+        {
+            var layer = RequireLayer(id);
+            var issues = InspectAppearance(layer);
             if (issues.Count > 0 && !allowUnverified)
                 throw new InvalidOperationException("本地严格模式拒绝未验证的渲染内容：\n" + string.Join("\n", issues));
-            foreach (string issue in issues)
+            if (_iccProfile?.IsVerifiedSrgb == true) report("文档 ICC：" + _iccProfile.Diagnostic);
+            foreach (var issue in issues)
                 report(issue + " 已显式允许原始图层缓存及受支持的透明度/像素蒙版输出，不保证与 Photoshop 等效。");
 
             try
@@ -150,7 +212,7 @@ namespace PsdUiWorkbench.Infrastructure
             finally { _image.ClearDecompressedCaches(); }
         }
 
-        private void InspectSubtree(Layer layer, List<string> issues)
+        private void InspectSubtree(Layer layer, List<PsdImageRenderIssue> issues)
         {
             InspectLayer(layer, issues);
             if (!layer.IsGroup) return;
@@ -158,7 +220,7 @@ namespace PsdUiWorkbench.Infrastructure
                 if (child.Visible) InspectSubtree(child, issues);
         }
 
-        private static void InspectLayer(Layer layer, List<string> issues)
+        private static void InspectLayer(Layer layer, List<PsdImageRenderIssue> issues, bool nativeFill = false)
         {
             string blend = layer.Record?.BlendModeKeyRaw;
             if (blend != "norm" && !(layer.IsGroup && blend == "pass"))
@@ -174,10 +236,12 @@ namespace PsdUiWorkbench.Infrastructure
                     Issue(issues, layer, "穿透组的透明度或蒙版依赖组外背景，当前仅验证普通隔离组合成。");
             }
             if (layer.IsClipped) Issue(issues, layer, "含剪贴关系，需要下方基底图层共同渲染。");
-            if (IsAdjustment(layer)) Issue(issues, layer, "含调整层或生成式填充，依赖下方合成内容；原始缓存未验证。");
+            if (IsAdjustment(layer)) Issue(issues, layer, "真实调整层依赖下方合成内容；请在 PSD 副本中将调整效果与受影响图层一并栅格化，或关闭不需要的调整。");
+            if (!nativeFill && IsFill(layer))
+                Issue(issues, layer, "当前输出需要栅格化此填充形状；请在 PSD 副本中栅格化该图层。");
             if (ContainsAny(layer, "lfx2", "lmfx", "lrFX"))
                 Issue(issues, layer, "含图层样式，当前未验证全部效果、扩边和混合；复核输出保留原始通道，不重建样式。");
-            if (ContainsAny(layer, "vmsk", "vsms", "vogk", "vstk", "vscg"))
+            if (ContainsAny(layer, "vstk", "vscg") || (!nativeFill && !IsFill(layer) && ContainsAny(layer, "vmsk", "vsms", "vogk")))
                 Issue(issues, layer, "含矢量蒙版或矢量描边，当前未可靠光栅化。");
             if (ContainsAny(layer, "FXid", "FEid", "FMsk", "artb", "artd", "abdd"))
                 Issue(issues, layer, "含智能滤镜、滤镜蒙版或画板裁切，当前未可靠渲染。");
@@ -202,7 +266,7 @@ namespace PsdUiWorkbench.Infrastructure
             }
         }
 
-        private static void InspectDependencies(Layer layer, List<string> issues)
+        private static void InspectDependencies(Layer layer, List<PsdImageRenderIssue> issues)
         {
             for (var branch = layer; branch.Parent != null; branch = branch.Parent)
             {
@@ -226,9 +290,10 @@ namespace PsdUiWorkbench.Infrastructure
             }
         }
 
-        private static void InspectAdjustmentDependency(Layer layer, List<string> issues)
+        private static void InspectAdjustmentDependency(Layer layer, List<PsdImageRenderIssue> issues)
         {
-            if (IsAdjustment(layer)) Issue(issues, layer, "上方调整层会改变当前输出的合成外观。");
+            if (!layer.IsClipped && IsAdjustment(layer))
+                Issue(issues, layer, "上方调整层会改变当前输出的合成外观；请在 PSD 副本中烘焙受影响区域，或关闭不需要的调整。");
             if (!layer.IsGroup) return;
             var mode = layer.TaggedBlocks?.GetSectionDividerBlendMode() ?? layer.BlendMode;
             if (mode != BlendMode.PassThrough) return;
@@ -398,9 +463,167 @@ namespace PsdUiWorkbench.Infrastructure
             return data != null && data.Length > 0 ? data[0] : (byte)255;
         }
 
-        private static bool IsAdjustment(Layer layer) => layer.Kind == LayerKind.Adjustment || ContainsAny(layer,
-            "SoCo", "GdFl", "PtFl", "brit", "levl", "curv", "expA", "vibA", "hue2", "blnc", "blwh", "phfl",
-            "mixr", "clrL", "nvrt", "post", "thrs", "grdm", "selc", "CgEd");
+        private static bool IsFill(Layer layer) => ContainsAny(layer, "SoCo", "GdFl", "PtFl");
+
+        private static bool IsAdjustment(Layer layer) => ContainsAny(layer,
+            "brit", "levl", "curv", "expA", "vibA", "hue2", "blnc", "blwh", "phfl",
+            "mixr", "clrL", "nvrt", "post", "thrs", "grdm", "selc", "CgEd") ||
+            (layer.Kind == LayerKind.Adjustment && !IsFill(layer));
+
+        private bool TrySolidFill(Layer layer, out PsdSolidColorFill result)
+        {
+            result = default;
+            if (layer.IsGroup || layer.Mask is { IsDisabled: false } ||
+                ContainsAny(layer, "GdFl", "PtFl", "vstk", "vscg", "TySh", "SoLd", "SoLE", "PlLd") ||
+                layer.TaggedBlocks == null)
+                return false;
+            var blocks = layer.TaggedBlocks;
+            var fill = blocks.GetData("SoCo");
+            var mask = blocks.GetData("vmsk") ?? blocks.GetData("vsms");
+            if (fill == null || fill.Length < 8 || fill.Length > 4096 || ReadInt(fill, 0) != 16 ||
+                blocks.Blocks.Count(block => block.Key == "SoCo") != 1 ||
+                blocks.Blocks.Count(block => block.Key == "vmsk" || block.Key == "vsms") != 1 ||
+                !TryShapeBounds(layer, mask, out var bounds, out bool rounded))
+                return false;
+
+            var descriptor = Descriptor.Parse(fill.Skip(4).ToArray());
+            var color = descriptor?["Clr "]?.AsDescriptor();
+            if (descriptor?.Count != 1 || color?.ClassId != "RGBC" || color.Count != 3 ||
+                !TryColorChannel(color, "Rd  ", out byte red) ||
+                !TryColorChannel(color, "Grn ", out byte green) ||
+                !TryColorChannel(color, "Bl  ", out byte blue))
+                return false;
+            byte alpha = (byte)Math.Round(layer.Opacity * FillOpacity(layer) / 255d);
+            result = new PsdSolidColorFill(new Color32(red, green, blue, alpha), bounds, rounded);
+            return true;
+        }
+
+        private bool TryShapeBounds(Layer layer, byte[] data, out PixelRect bounds, out bool rounded)
+        {
+            bounds = default;
+            rounded = false;
+            // PSD 的像素缓存矩形可能带透明边，实时形状描述也可能留有旧坐标；以实际路径为准。
+            if (data == null || data.Length < 8 || data.Length > 8 + 12 * 26 + 2 ||
+                ReadInt(data, 0) != 3 || ReadInt(data, 4) != 0)
+                return false;
+            int length = data.Length;
+            // Photoshop 会把 26 字节记录按四字节对齐，尾部的两个零不是路径记录。
+            if (length % 4 == 0 && (length - 8) % 26 == 2 && ReadShort(data, length - 2) == 0)
+                length -= 2;
+            if ((length - 8) % 26 != 0)
+                return false;
+            int count = 0;
+            for (int i = 8; i < length; i += 26)
+            {
+                int type = ReadShort(data, i);
+                if (type == 0)
+                {
+                    int knots = ReadShort(data, i + 2);
+                    // Photoshop 有时在唯一实际路径后写入一个空结束记录。
+                    if (knots == 0 && count > 0 && i + 26 == length) continue;
+                    if (count != 0 || knots < 4 || knots > 8 ||
+                        (ReadShort(data, i + 4) != 0 && ReadShort(data, i + 4) != 1) ||
+                        i + (knots + 1) * 26 > length)
+                        return false;
+                    count = knots;
+                    for (int j = 1; j <= count; j++)
+                    {
+                        int knot = ReadShort(data, i + j * 26);
+                        if (knot != 1 && knot != 2) return false;
+                    }
+                    i += count * 26;
+                }
+                else if (type != 6 && !(type == 8 && ReadShort(data, i + 2) == 0)) return false;
+            }
+            var mask = VectorMask.Parse(data);
+            if (mask == null || mask.Inverted || mask.Disabled || count == 0 ||
+                mask.Paths.Count(path => path.Knots.Count > 0) != 1) return false;
+            var points = mask.Paths[0].Knots;
+            if (points.Count != count) return false;
+
+            double left = points.Min(p => p.Anchor.X), right = points.Max(p => p.Anchor.X);
+            double top = points.Min(p => p.Anchor.Y), bottom = points.Max(p => p.Anchor.Y);
+            const double eps = 2d / 16777216;
+            bool Near(double a, double b) => Math.Abs(a - b) <= eps;
+            bool Between(double a, double b, double c) => c >= Math.Min(a, b) - eps && c <= Math.Max(a, b) + eps;
+            if (right - left <= eps || bottom - top <= eps) return false;
+            int Sides((double X, double Y) p) => (Near(p.X, left) ? 1 : 0) | (Near(p.X, right) ? 2 : 0) |
+                (Near(p.Y, top) ? 4 : 0) | (Near(p.Y, bottom) ? 8 : 0);
+            var straight = new HashSet<int>();
+            var corners = new HashSet<int>();
+            for (int i = 0; i < points.Count; i++)
+            {
+                var a = points[i];
+                var b = points[(i + 1) % points.Count];
+                var p = a.Anchor;
+                var q = b.Anchor;
+                if ((Near(p.X, q.X) && Near(p.Y, q.Y)) ||
+                    !Between(p.X, q.X, a.Out.X) || !Between(p.Y, q.Y, a.Out.Y) ||
+                    !Between(p.X, q.X, b.In.X) || !Between(p.Y, q.Y, b.In.Y))
+                    return false;
+                int first = Sides(p), second = Sides(q), shared = first & second;
+                if (shared != 0)
+                {
+                    if (!straight.Add(shared)) return false;
+                }
+                else if ((first == 1 || first == 2 || first == 4 || first == 8) &&
+                    (second == 1 || second == 2 || second == 4 || second == 8) &&
+                    ((first | second) & 3) != 0 && ((first | second) & 12) != 0 &&
+                    (Sides(a.Out) & first) != 0 && (Sides(b.In) & second) != 0 && corners.Add(first | second))
+                    continue;
+                else return false;
+            }
+            rounded = corners.Count != 0;
+            if (rounded && (corners.Count != 4 || straight.Count < 2 || !HasRoundedOrigin(layer))) return false;
+            if (!rounded && (points.Count != 4 || straight.Count != 4)) return false;
+
+            left *= _image.Width; right *= _image.Width; top *= _image.Height; bottom *= _image.Height;
+            if (!rounded)
+            {
+                // 亚像素直角边会有 Photoshop 抗锯齿，不能自动替换成不抗锯齿的矩形。
+                double tolerance = Math.Max(_image.Width, _image.Height) * eps;
+                if (new[] { left, right, top, bottom }.Any(edge => Math.Abs(edge - Math.Round(edge)) > tolerance))
+                    return false;
+                left = Math.Round(left); right = Math.Round(right); top = Math.Round(top); bottom = Math.Round(bottom);
+            }
+            if (left < layer.Left - 0.01 || top < layer.Top - 0.01 ||
+                right > (long)layer.Left + layer.Width + 0.01 || bottom > (long)layer.Top + layer.Height + 0.01)
+                return false;
+            bounds = new PixelRect((float)left, (float)top, (float)(right - left), (float)(bottom - top));
+            return bounds.IsValid;
+        }
+
+        private static bool HasRoundedOrigin(Layer layer)
+        {
+            var data = layer.TaggedBlocks.GetData("vogk");
+            if (data == null || data.Length < 8 || data.Length > 4096 || ReadInt(data, 0) != 1 || ReadInt(data, 4) != 16)
+                return false;
+            try
+            {
+                var reader = new PsdTextDescriptor(data);
+                reader.Number(8);
+                var root = reader.Read();
+                return root.TryGetValue("keyDescriptorList", out object list) && list is List<object> shapes && shapes.Count == 1 &&
+                    shapes[0] is Dictionary<string, object> shape && shape.TryGetValue("keyOriginType", out object type) &&
+                    type is double value && value == 2;
+            }
+            catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentException || ex is OverflowException)
+            {
+                return false;
+            }
+        }
+
+        private static bool TryColorChannel(Descriptor color, string key, out byte channel)
+        {
+            channel = 0;
+            if (!(color[key]?.Value is double value) || !double.IsFinite(value) || value < 0 || value > 255)
+                return false;
+            channel = (byte)Math.Round(value);
+            return true;
+        }
+
+        private static int ReadShort(byte[] data, int offset) => (data[offset] << 8) | data[offset + 1];
+        private static int ReadInt(byte[] data, int offset) => (ReadShort(data, offset) << 16) | ReadShort(data, offset + 2);
 
         private static bool ContainsAny(Layer layer, params string[] tags)
         {
@@ -418,9 +641,16 @@ namespace PsdUiWorkbench.Infrastructure
             return true;
         }
 
-        private static void Issue(List<string> issues, Layer layer, string reason) =>
-            Add(issues, $"图层 ID {(layer.LayerId.HasValue ? layer.LayerId.Value.ToString() : "缺失")}：{reason}");
-        private static void Add(List<string> issues, string issue) { if (!issues.Contains(issue)) issues.Add(issue); }
+        private static void Issue(List<PsdImageRenderIssue> issues, Layer layer, string reason, bool canSimplify = false)
+        {
+            var names = new Stack<string>();
+            for (var current = layer; current?.Record != null; current = current.Parent)
+                names.Push(string.IsNullOrWhiteSpace(current.Name) ? "未命名图层" : current.Name);
+            string path = names.Count > 0 ? string.Join(" / ", names) : "PSD 文档";
+            int? id = layer?.LayerId;
+            if (!issues.Any(issue => issue.LayerId == id && issue.LayerPath == path && issue.Reason == reason))
+                issues.Add(new PsdImageRenderIssue(id, path, reason, canSimplify));
+        }
         private static void ClearLayerCache(Layer layer)
         {
             if (layer.Record?.ChannelData == null) return;

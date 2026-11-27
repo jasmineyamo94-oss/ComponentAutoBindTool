@@ -106,6 +106,16 @@ namespace PsdUiWorkbench.Tests
         {
             if (!output.StartsWith("Assets/PsdUiWorkbench/Documentation/", StringComparison.Ordinal) || output.Contains("..") || !output.EndsWith(".png", StringComparison.Ordinal))
                 throw new ArgumentException("验证截图需保存在工作台说明目录内。");
+            File.WriteAllBytes(output, Render(prefabPath, 1080, 2400, (root, _) => prepare?.Invoke(root)));
+            return output;
+        }
+
+        internal static byte[] Render(string prefabPath, int width, int height, Action<GameObject, Camera> prepare,
+            Action<Camera> afterLayout = null, bool coverage = false)
+        {
+            if (width <= 0 || height <= 0 || width > SystemInfo.maxTextureSize || height > SystemInfo.maxTextureSize ||
+                (long)width * height > 16_777_216)
+                throw new ArgumentOutOfRangeException(nameof(width), "校准画布尺寸超出隔离截图预算。");
             var scene = EditorSceneManager.NewPreviewScene();
             GameObject root = null, cameraObject = null;
             RenderTexture target = null;
@@ -113,28 +123,47 @@ namespace PsdUiWorkbench.Tests
             var previous = RenderTexture.active;
             try
             {
-                target = new RenderTexture(1080, 2400, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear); target.Create();
+                target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+                if (!target.Create()) throw new InvalidOperationException("隔离截图的 RenderTexture 无法创建。");
                 cameraObject = new GameObject("候选截图相机", typeof(Camera));
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(cameraObject, scene);
                 var camera = cameraObject.GetComponent<Camera>(); camera.scene = scene;
-                camera.targetTexture = target; camera.orthographic = true; camera.orthographicSize = 1200;
+                camera.targetTexture = target; camera.orthographic = true; camera.orthographicSize = height / 2f;
                 camera.transform.position = new Vector3(0, 0, -10); camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(0.12f, 0.12f, 0.12f, 1);
+                if (coverage) camera.backgroundColor = Color.black;
                 var asset = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
                 if (asset == null) throw new ArgumentException("候选 Prefab 不存在。");
                 root = (GameObject)PrefabUtility.InstantiatePrefab(asset, scene); root.SetActive(false);
                 var canvas = root.GetComponent<Canvas>(); var scaler = root.GetComponent<UnityEngine.UI.CanvasScaler>();
+                if (canvas == null || scaler == null) throw new ArgumentException("预期 Prefab 根节点包含 Canvas 和 CanvasScaler。");
                 canvas.enabled = false; scaler.enabled = false;
                 canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = camera; canvas.planeDistance = 1;
                 root.transform.localScale = Vector3.one; root.SetActive(true); canvas.enabled = true; scaler.enabled = true;
-                prepare?.Invoke(root);
+                if (coverage)
+                {
+                    // 本轮验收只以 PSD 的 1× 逻辑像素为单位，不依赖当前 Game View / CanvasScaler。
+                    scaler.enabled = false;
+                    canvas.scaleFactor = 1;
+                }
+                prepare?.Invoke(root, camera);
                 Canvas.ForceUpdateCanvases();
-                foreach (var text in root.GetComponentsInChildren<TextMeshProUGUI>(true)) text.ForceMeshUpdate(true, true);
-                Canvas.ForceUpdateCanvases(); camera.Render();
+                foreach (var text in root.GetComponentsInChildren<TextMeshProUGUI>(true))
+                    if (!coverage || text.isActiveAndEnabled) text.ForceMeshUpdate(true, true);
+                Canvas.ForceUpdateCanvases();
+                afterLayout?.Invoke(camera);
+                camera.Render();
                 RenderTexture.active = target;
-                readback = new Texture2D(1080, 2400, TextureFormat.RGBA32, false, true);
-                readback.ReadPixels(new Rect(0, 0, 1080, 2400), 0, 0); readback.Apply();
-                File.WriteAllBytes(output, readback.EncodeToPNG());
-                return output;
+                readback = new Texture2D(width, height, TextureFormat.RGBA32, false, true);
+                readback.ReadPixels(new Rect(0, 0, width, height), 0, 0, false); readback.Apply(false);
+                if (coverage)
+                {
+                    // 白色文字在黑底渲染，RGB 线性覆盖转为 Alpha；规避 SRP 改写目标 Alpha 的差异。
+                    var pixels = readback.GetPixels32();
+                    for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color32(255, 255, 255, pixels[i].r);
+                    readback.SetPixels32(pixels);
+                    readback.Apply(false);
+                }
+                return readback.EncodeToPNG();
             }
             finally
             {

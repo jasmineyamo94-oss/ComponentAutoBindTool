@@ -27,6 +27,7 @@ namespace PsdUiWorkbench.Infrastructure
         public const long MaximumSingleImagePixelBytes = 64L * 1024 * 1024;
         public const long MaximumRetainedPixelBytes = 128L * 1024 * 1024;
         private readonly Dictionary<int, PsdImageAsset> _assets = new Dictionary<int, PsdImageAsset>();
+        private readonly Dictionary<int, PsdSolidColorFill> _solidFills = new Dictionary<int, PsdSolidColorFill>();
         private readonly List<string> _diagnostics = new List<string>();
         private Func<bool> _isCurrent;
         private Func<string, float, bool> _cancel;
@@ -50,6 +51,7 @@ namespace PsdUiWorkbench.Infrastructure
         private bool _disposed;
         private float _progress;
         public IReadOnlyDictionary<int, PsdImageAsset> Assets { get; }
+        internal IReadOnlyDictionary<int, PsdSolidColorFill> SolidFills => _solidFills;
         public string Summary { get; private set; } = "没有需要导出的图片。";
 
         private PsdImageExportSession() { Assets = new ReadOnlyDictionary<int, PsdImageAsset>(_assets); }
@@ -59,6 +61,11 @@ namespace PsdUiWorkbench.Infrastructure
             Func<string, float, bool> cancel = null)
             => PrepareInternal(plan, resolveSprite, options, imageIds, isCurrent, cancel, false);
 
+        internal static PsdImageExportSession PrepareForPrefab(PsdPrefabPlan plan, Func<string, Sprite> resolveSprite,
+            PsdImageExportOptions options, IEnumerable<int> imageIds = null, Func<bool> isCurrent = null,
+            Func<string, float, bool> cancel = null)
+            => PrepareInternal(plan, resolveSprite, options, imageIds, isCurrent, cancel, false, true);
+
         internal static PsdImageExportSession PrepareForPrefabMigration(PsdPrefabPlan plan, Func<string, Sprite> resolveSprite,
             PsdImageExportOptions options, IEnumerable<int> imageIds, Func<bool> isCurrent = null,
             Func<string, float, bool> cancel = null)
@@ -66,7 +73,7 @@ namespace PsdUiWorkbench.Infrastructure
 
         private static PsdImageExportSession PrepareInternal(PsdPrefabPlan plan, Func<string, Sprite> resolveSprite,
             PsdImageExportOptions options, IEnumerable<int> imageIds, Func<bool> isCurrent,
-            Func<string, float, bool> cancel, bool prefabMigration)
+            Func<string, float, bool> cancel, bool prefabMigration, bool prefabOutput = false)
         {
             if (plan == null) throw new ArgumentNullException(nameof(plan));
             if (options == null) throw new ArgumentNullException(nameof(options));
@@ -83,7 +90,11 @@ namespace PsdUiWorkbench.Infrastructure
             var session = new PsdImageExportSession { _isCurrent = isCurrent, _cancel = cancel };
             try
             {
-                session.PrepareCore(plan, resolveSprite, options.Snapshot(), imageIds, prefabMigration);
+                var snapshot = options.Snapshot();
+                if (!prefabOutput) snapshot.SolidFillPolicy = PsdSolidFillPolicy.Disabled;
+                else if (snapshot.SolidFillPolicy == PsdSolidFillPolicy.Disabled)
+                    snapshot.SolidFillPolicy = PsdSolidFillPolicy.Rectangles;
+                session.PrepareCore(plan, resolveSprite, snapshot, imageIds, prefabMigration);
                 return session;
             }
             catch { session.Dispose(); throw; }
@@ -156,6 +167,24 @@ namespace PsdUiWorkbench.Infrastructure
                 Summary = "已保持原始 Sprite 导出方式，未写入图片资源。";
                 return;
             }
+            using var source = new PsdImagePixelSource(plan.AssetGuid, options.AllowUnverifiedEffects);
+            if (options.SolidFillPolicy != PsdSolidFillPolicy.Disabled)
+            {
+                foreach (var node in nodes)
+                {
+                    Checkpoint("检查 PSD 图层：" + node.Name, 0.02f);
+                    var issues = source.Inspect(node, options.SolidFillPolicy, out var fill);
+                    if (issues.Count != 0)
+                        throw new InvalidOperationException($"不能导出「{node.Name}」（ID {node.Id}）：\n" + string.Join("\n", issues));
+                    if (fill.HasValue) _solidFills.Add(node.Id, fill.Value);
+                }
+                nodes = nodes.Where(node => !_solidFills.ContainsKey(node.Id)).ToArray();
+                if (nodes.Length == 0)
+                {
+                    Summary = SolidFillsSummary();
+                    return;
+                }
+            }
             PsdImageStorage.AssetPath(options.ImageRoot);
             PsdImageStorage.AssetPath(options.CommonRoot);
             foreach (string root in options.ReadOnlyCommonRoots) PsdImageStorage.AssetPath(root);
@@ -164,6 +193,18 @@ namespace PsdUiWorkbench.Infrastructure
             var requests = new List<PsdImageRequest>();
             var byId = plan.Nodes.ToDictionary(node => node.Id);
             var decodeNodes = PsdImageVisualReuseResolver.IncludeSources(nodes, plan.Nodes, options);
+            if (options.SolidFillPolicy != PsdSolidFillPolicy.Disabled)
+            {
+                var targetIds = new HashSet<int>(nodes.Select(node => node.Id));
+                foreach (var related in decodeNodes.Where(node => !targetIds.Contains(node.Id)))
+                {
+                    var issues = source.Inspect(related, options.SolidFillPolicy, out var fill);
+                    if (issues.Count != 0)
+                        throw new InvalidOperationException($"不能复用「{related.Name}」（ID {related.Id}）：\n" + string.Join("\n", issues));
+                    if (fill.HasValue)
+                        throw new InvalidOperationException($"复用源「{related.Name}」（ID {related.Id}）已改为无 Sprite 的纯色 Image，请清除或更换 PNG 复用关系。");
+                }
+            }
             // 命名先于解码和写入，未知语义不能偷偷改为哈希或图层编号。
             foreach (var node in decodeNodes)
             {
@@ -180,30 +221,27 @@ namespace PsdUiWorkbench.Infrastructure
             }
             long retainedBytes = 0;
             bool sourceIsPsd = IsPsdSource(primarySource.Path);
-            using (var source = new PsdImagePixelSource(plan.AssetGuid, options.AllowUnverifiedEffects))
+            for (int i = 0; i < requests.Count; i++)
             {
-                for (int i = 0; i < requests.Count; i++)
-                {
-                    var request = requests[i];
-                    Checkpoint("独立解码图片：" + request.Name, 0.05f + 0.25f * i / requests.Count);
-                    var settings = options.NodeSettings.Get(request.Node.Id);
-                    double estimatedBytes = Math.Ceiling(request.Node.Bounds.Width) * Math.Ceiling(request.Node.Bounds.Height) * 4d;
-                    if (estimatedBytes > MaximumSingleImagePixelBytes || estimatedBytes + retainedBytes > MaximumRetainedPixelBytes)
-                        throw PixelBudgetExceeded();
-                    Sprite original = resolveSprite?.Invoke(request.Node.SpriteId);
-                    // PSD 始终读取原文档；只有 PNG 分支才读取解析到的 Sprite 原文件，不能冻结其 Atlas 代替。
-                    if (!sourceIsPsd && original != null) FreezePngSource(original);
-                    var pixels = source.Read(request.Node, original);
-                    if (pixels.Rgba.LongLength > MaximumSingleImagePixelBytes ||
-                        pixels.Rgba.LongLength + retainedBytes > MaximumRetainedPixelBytes) throw PixelBudgetExceeded();
-                    request.Result = PsdImageDecodeService.Process(pixels, settings, options.AutoNineSlice);
-                    request.Fingerprint = PsdImageFingerprint.Compute(request.Result.Pixels, request.Result.Border, request.Result.IsSliced);
-                    retainedBytes = checked(retainedBytes + request.Result.Pixels.Rgba.LongLength);
-                    if (retainedBytes > MaximumRetainedPixelBytes) throw PixelBudgetExceeded();
-                    if (!string.IsNullOrEmpty(request.Result.Diagnostic)) _diagnostics.Add(request.Name + "：" + request.Result.Diagnostic);
-                }
-                _diagnostics.AddRange(source.Diagnostics);
+                var request = requests[i];
+                Checkpoint("独立解码图片：" + request.Name, 0.05f + 0.25f * i / requests.Count);
+                var settings = options.NodeSettings.Get(request.Node.Id);
+                double estimatedBytes = Math.Ceiling(request.Node.Bounds.Width) * Math.Ceiling(request.Node.Bounds.Height) * 4d;
+                if (estimatedBytes > MaximumSingleImagePixelBytes || estimatedBytes + retainedBytes > MaximumRetainedPixelBytes)
+                    throw PixelBudgetExceeded();
+                Sprite original = resolveSprite?.Invoke(request.Node.SpriteId);
+                // PSD 始终读取原文档；只有 PNG 分支才读取解析到的 Sprite 原文件。
+                if (!sourceIsPsd && original != null) FreezePngSource(original);
+                var pixels = source.Read(request.Node, original);
+                if (pixels.Rgba.LongLength > MaximumSingleImagePixelBytes ||
+                    pixels.Rgba.LongLength + retainedBytes > MaximumRetainedPixelBytes) throw PixelBudgetExceeded();
+                request.Result = PsdImageDecodeService.Process(pixels, settings, options.AutoNineSlice);
+                request.Fingerprint = PsdImageFingerprint.Compute(request.Result.Pixels, request.Result.Border, request.Result.IsSliced);
+                retainedBytes = checked(retainedBytes + request.Result.Pixels.Rgba.LongLength);
+                if (retainedBytes > MaximumRetainedPixelBytes) throw PixelBudgetExceeded();
+                if (!string.IsNullOrEmpty(request.Result.Diagnostic)) _diagnostics.Add(request.Name + "：" + request.Result.Diagnostic);
             }
+            _diagnostics.AddRange(source.Diagnostics);
             ValidateSource(true);
             requests = PsdImageVisualReuseResolver.Apply(requests, nodes.Select(node => node.Id), options, _diagnostics);
             long requiredBytes = requests.GroupBy(request => request.GroupKey)
@@ -244,7 +282,15 @@ namespace PsdUiWorkbench.Infrastructure
             Checkpoint("图片资源准备完成", 0.95f);
             Summary = $"图片 {nodes.Length} 项；新建 {_library.Created} 项，复用 {_library.Reused} 项，提升公共资源 {_library.Promoted} 项。";
             if (_library.Relocated > 0) Summary += $" 随根节点迁移独立图片 {_library.Relocated} 项。";
+            if (_solidFills.Count > 0) Summary += "\n" + SolidFillsSummary();
             if (_diagnostics.Count > 0) Summary += "\n" + string.Join("\n", _diagnostics.Distinct());
+        }
+
+        private string SolidFillsSummary()
+        {
+            int rounded = _solidFills.Values.Count(fill => fill.Rounded);
+            return $"纯色 Image {_solidFills.Count} 项（不生成 PNG）。" +
+                (rounded == 0 ? "" : $"其中 {rounded} 个圆角矩形已按本次确认简化为直角。");
         }
 
         public void Complete()

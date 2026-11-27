@@ -18,6 +18,40 @@ namespace PsdUiWorkbench.Tests
         private const int SupportedLayer = 42;
         private const int RejectedLayer = 43;
 
+        [TestCase(false, 24, 0, "Hrzn", true)]
+        [TestCase(true, -18, 0, "Hrzn", true)]
+        [TestCase(false, 18, 3, "Hrzn", false)]
+        [TestCase(true, 18, 0, "Vrtc", false)]
+        [TestCase(false, 45, 0, "Hrzn", false)]
+        public void ArcReadsSignedBendOrKeepsEditableTextWhenUnsupported(bool large, double bend, double perspective,
+            string orientation, bool supported)
+        {
+            using var stream = new MemoryStream(Fixture(large, Array.Empty<byte>(), secondText: ArcText(bend, perspective, orientation)));
+            var result = new PsdTextMetadataReader().Read(stream);
+            Assert.That(result.Status, Is.EqualTo(PsdMetadataStatus.Success), result.Diagnostic);
+            var text = result.Sources[RejectedLayer];
+            Assert.That(text.Text, Is.EqualTo("Arc"));
+            var asset = ScriptableObject.CreateInstance<PsdTextMetadataAsset>();
+            try
+            {
+                Initialize(asset, result);
+                var cached = asset.Read().Sources[RejectedLayer];
+                if (supported)
+                {
+                    Assert.That(cached.Arc?.Bend, Is.EqualTo(bend));
+                    Assert.That(cached.Arc.Rotation, Is.EqualTo(5.73917f).Within(0.0001f));
+                    Assert.That(cached.Arc.Bounds.Width, Is.EqualTo(50).Within(0.0001f));
+                    Assert.That(cached.ArcNotice, Is.Empty);
+                }
+                else
+                {
+                    Assert.That(cached.Arc, Is.Null);
+                    Assert.That(cached.ArcNotice, Is.Not.Empty);
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(asset); }
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void NativeReaderIdentifiesUnsupportedEffectWithoutDroppingSupportedText(bool large)
@@ -31,6 +65,43 @@ namespace PsdUiWorkbench.Tests
             Assert.That(result.RejectedLayers[RejectedLayer], Does.Contain("单色外描边"));
             Assert.That(result.Diagnostic, Does.Contain("跳过文本层 43"));
             Assert.That(result.Diagnostic, Does.Not.Contain("Image"));
+        }
+
+        [TestCase(0, true, 38.5f)]
+        [TestCase(1, true, 38.5f)]
+        [TestCase(0, false, 64f)]
+        [TestCase(1, false, 64f)]
+        public void NativeReaderPreservesUniformMultilineBaselineStep(int leadingType, bool automatic, float expectedStep)
+        {
+            using var stream = new MemoryStream(Fixture(false, Array.Empty<byte>(),
+                secondText: MultilineText(leadingType, leadingType, automatic)));
+            var result = new PsdTextMetadataReader().Read(stream);
+
+            Assert.That(result.Status, Is.EqualTo(PsdMetadataStatus.Success), result.Diagnostic);
+            Assert.That(result.Sources.Keys, Is.EquivalentTo(new[] { SupportedLayer, RejectedLayer }));
+            var text = result.Sources[RejectedLayer];
+            Assert.That(text.Text, Is.EqualTo("A\nB"));
+            Assert.That(text.Alignment, Is.EqualTo(PsdTextAlignment.Center));
+            Assert.That(text.BaselineStep, Is.EqualTo(expectedStep).Within(0.001f));
+        }
+
+        [TestCase(0, 1, 2, "1.75", 0)]
+        [TestCase(1, 0, 2, "1.75", 0)]
+        [TestCase(2, 2, 2, "1.75", 0)]
+        [TestCase(1, 1, 0, "1.75", 0)]
+        [TestCase(1, 1, 2, "1.2", 0)]
+        [TestCase(1, 1, 2, "1.75", 4)]
+        public void NativeReaderRejectsUnknownOrInconsistentMultilineParagraphs(
+            int firstType, int secondType, int secondAlignment, string secondAutoLeading, int secondSpaceAfter)
+        {
+            using var stream = new MemoryStream(Fixture(false, Array.Empty<byte>(),
+                secondText: MultilineText(firstType, secondType, true, secondAlignment, secondAutoLeading, secondSpaceAfter)));
+            var result = new PsdTextMetadataReader().Read(stream);
+
+            Assert.That(result.Status, Is.EqualTo(PsdMetadataStatus.Partial), result.Diagnostic);
+            Assert.That(result.Sources.Keys, Is.EquivalentTo(new[] { SupportedLayer }));
+            Assert.That(result.RejectedLayers.Keys, Is.EquivalentTo(new[] { RejectedLayer }));
+            Assert.That(result.RejectedLayers[RejectedLayer], Does.Contain("行距"));
         }
 
         [TestCase(false)]
@@ -438,14 +509,10 @@ namespace PsdUiWorkbench.Tests
                 .Invoke(asset, new object[] { result });
         }
 
-        private static byte[] Fixture(bool large, byte[] layerEffects = null, string effectsBlock = "lfx2", bool legacyCompanion = false)
+        private static byte[] Fixture(bool large, byte[] layerEffects = null, string effectsBlock = "lfx2",
+            bool legacyCompanion = false, byte[] secondText = null)
         {
-            // 复用已审计 PSD 的真实 TySh；只替换第二层效果，保留另一层完全可支持。
-            var battle = File.ReadAllBytes(Battle);
-            int offset = Find(battle, Encoding.ASCII.GetBytes("8BIMTySh"));
-            int size = (battle[offset + 8] << 24) | (battle[offset + 9] << 16) | (battle[offset + 10] << 8) | battle[offset + 11];
-            var text = new byte[size];
-            Array.Copy(battle, offset + 12, text, 0, size);
+            var text = secondText == null ? AuditedSingleLineText() : MultilineText(0, 0, true);
             var effects = layerEffects ?? Bytes(s =>
             {
                 Number(s, 0); Number(s, 16);
@@ -465,8 +532,8 @@ namespace PsdUiWorkbench.Tests
                     var extra = Bytes(e =>
                     {
                         Number(e, 0); Number(e, 0); Raw(e, new byte[4]);
-                        Block(e, "TySh", text);
-                        if (i == 1) Block(e, effectsBlock, effects);
+                        Block(e, "TySh", i == 1 && secondText != null ? secondText : text);
+                        if (i == 1 && effects.Length != 0) Block(e, effectsBlock, effects);
                         if (i == 1 && legacyCompanion) Block(e, "lrFX", new byte[] { 0, 0, 0, 0 });
                         Block(e, "lyid", Bytes(id => Number(id, SupportedLayer + i)));
                     });
@@ -480,6 +547,76 @@ namespace PsdUiWorkbench.Tests
                 Number(s, 0); Number(s, 0);
                 var mask = Bytes(m => { Number(m, records.Length, large ? 8 : 4); Raw(m, records); Number(m, 0); });
                 Number(s, mask.Length, large ? 8 : 4); Raw(s, mask);
+            });
+        }
+
+        private static byte[] AuditedSingleLineText()
+        {
+            // 效果测试继续复用已审计 PSD 的真实 TySh。
+            var battle = File.ReadAllBytes(Battle);
+            int offset = Find(battle, Encoding.ASCII.GetBytes("8BIMTySh"));
+            int size = (battle[offset + 8] << 24) | (battle[offset + 9] << 16) | (battle[offset + 10] << 8) | battle[offset + 11];
+            var text = new byte[size];
+            Array.Copy(battle, offset + 12, text, 0, size);
+            return text;
+        }
+
+        private static byte[] MultilineText(int firstType, int secondType, bool automatic,
+            int secondAlignment = 2, string secondAutoLeading = "1.75", int secondSpaceAfter = 0)
+        {
+            string Paragraph(int mode, int alignment, string ratio, int spaceAfter) =>
+                $"<< /ParagraphSheet << /DefaultStyleSheet 0 /Properties << /Justification {alignment} " +
+                $"/LeadingType {mode} /AutoLeading {ratio} /SpaceAfter {spaceAfter} >> >> >>";
+
+            // 用两个真实的段落记录表达点文本；\r 是 PSD 的段落分隔符。
+            string engine = "<< /EngineDict << /Editor << /Text (A\\rB\\r) >> " +
+                "/Rendered << /Shapes << /Children [ << /Cookie << /Photoshop << /ShapeType 0 >> >> >> ] >> >> " +
+                $"/ParagraphRun << /RunLengthArray [ 2 2 ] /RunArray [ {Paragraph(firstType, 2, "1.75", 0)} " +
+                $"{Paragraph(secondType, secondAlignment, secondAutoLeading, secondSpaceAfter)} ] >> " +
+                "/StyleRun << /RunLengthArray [ 4 ] /RunArray [ << /StyleSheet << /StyleSheetData << " +
+                $"/Font 0 /FontSize 22 /AutoLeading {(automatic ? "true" : "false")} /Leading 64 " +
+                "/FillColor << /Type 1 /Values [ 1 1 1 1 ] >> >> >> >> ] >> >> " +
+                "/ResourceDict << /FontSet [ << /Name (TOXIA) >> ] >> >>";
+
+            return Bytes(s =>
+            {
+                Number(s, 1, 2);
+                foreach (double value in new double[] { 1, 0, 0, 1, 32, 48 }) Double(s, value);
+                Number(s, 50, 2); Number(s, 16); Descriptor(s, "TxLr", 3);
+                Identifier(s, "Txt "); Key(s, "TEXT"); Number(s, 3); Raw(s, Encoding.BigEndianUnicode.GetBytes("A\rB"));
+                var raw = Encoding.ASCII.GetBytes(engine);
+                Identifier(s, "EngineData"); Key(s, "tdta"); Number(s, raw.Length); Raw(s, raw);
+                Identifier(s, "bounds"); Key(s, "Objc"); Descriptor(s, "Rctn", 2);
+                Unit(s, "Left", "#Pnt", 0); Unit(s, "Rght", "#Pnt", 22);
+                Number(s, 1, 2); Number(s, 16); Descriptor(s, "warp", 1);
+                Enumeration(s, "warpStyle", "warpNone"); Raw(s, new byte[16]);
+            });
+        }
+
+        private static byte[] ArcText(double bend, double perspective, string orientation)
+        {
+            const string engine = "<< /EngineDict << /Editor << /Text (Arc\\r) >> " +
+                "/Rendered << /Shapes << /Children [ << /Cookie << /Photoshop << /ShapeType 0 >> >> >> ] >> >> " +
+                "/ParagraphRun << /RunLengthArray [ 4 ] /RunArray [ << /ParagraphSheet << /DefaultStyleSheet 0 /Properties << /Justification 2 >> >> >> ] >> " +
+                "/StyleRun << /RunLengthArray [ 4 ] /RunArray [ << /StyleSheet << /StyleSheetData << " +
+                "/Font 0 /FontSize 22 /FillColor << /Type 1 /Values [ 1 1 1 1 ] >> >> >> >> ] >> >> " +
+                "/ResourceDict << /FontSet [ << /Name (TOXIA) >> ] >> >>";
+            return Bytes(s =>
+            {
+                Number(s, 1, 2);
+                double a = Math.Sqrt(0.99);
+                foreach (double value in new[] { a, 0.1, -0.1, a, 32.0, 48.0 }) Double(s, value);
+                Number(s, 50, 2); Number(s, 16); Descriptor(s, "TxLr", 3);
+                Identifier(s, "Txt "); Key(s, "TEXT"); Number(s, 3); Raw(s, Encoding.BigEndianUnicode.GetBytes("Arc"));
+                var raw = Encoding.ASCII.GetBytes(engine);
+                Identifier(s, "EngineData"); Key(s, "tdta"); Number(s, raw.Length); Raw(s, raw);
+                Identifier(s, "bounds"); Key(s, "Objc"); Descriptor(s, "Rctn", 4);
+                Unit(s, "Left", "#Pnt", -25); Unit(s, "Rght", "#Pnt", 25);
+                Unit(s, "Top ", "#Pnt", -18); Unit(s, "Btom", "#Pnt", 4);
+                Number(s, 1, 2); Number(s, 16); Descriptor(s, "warp", 5);
+                Enumeration(s, "warpStyle", "warpArc"); Enumeration(s, "warpRotate", orientation);
+                Scalar(s, "warpValue", bend); Scalar(s, "warpPerspective", perspective); Scalar(s, "warpPerspectiveOther", 0);
+                Raw(s, new byte[16]);
             });
         }
 

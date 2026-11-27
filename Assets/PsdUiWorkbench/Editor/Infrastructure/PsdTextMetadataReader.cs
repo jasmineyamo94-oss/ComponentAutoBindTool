@@ -77,14 +77,22 @@ namespace PsdUiWorkbench.Infrastructure
             var reader = new PsdTextDescriptor(payload);
             if (reader.Number(2) != 1) throw new InvalidDataException("未知 TySh 版本。");
             var transform = Enumerable.Range(0, 6).Select(_ => reader.Double()).ToArray();
-            if (transform[0] <= 0 || Math.Abs(transform[0] - transform[3]) > 0.00001 || Math.Abs(transform[1]) > 0.00001 || Math.Abs(transform[2]) > 0.00001)
-                throw new InvalidDataException("目前支持正向均匀缩放的水平点文本。");
             if (reader.Number(2) != 50 || reader.Number(4) != 16) throw new InvalidDataException("未知文本描述符版本。");
             var descriptor = reader.Read();
             if (reader.Number(2) != 1 || reader.Number(4) != 16) throw new InvalidDataException("未知文本变形版本。");
             var warp = reader.Read(); reader.Bytes(16);
-            if (reader.Remaining > 3 || reader.Bytes(reader.Remaining).Any(b => b != 0) || !Equals(Dict(warp["warpStyle"])["value"], "warpNone"))
-                throw new InvalidDataException("不支持的文本变形或尾部数据。");
+            if (reader.Remaining > 3 || reader.Bytes(reader.Remaining).Any(b => b != 0))
+                throw new InvalidDataException("不支持的文本尾部数据。");
+            string warpStyle = Text(Dict(warp["warpStyle"])["value"]);
+            double uniformScale = Math.Sqrt(transform[0] * transform[0] + transform[1] * transform[1]);
+            bool upright = transform[0] > 0 && Math.Abs(transform[0] - transform[3]) <= 0.00001 &&
+                Math.Abs(transform[1]) <= 0.00001 && Math.Abs(transform[2]) <= 0.00001;
+            bool uniformRotation = uniformScale > 0 && double.IsFinite(uniformScale) &&
+                Math.Abs(transform[0] - transform[3]) <= uniformScale * 0.00001 &&
+                Math.Abs(transform[1] + transform[2]) <= uniformScale * 0.00001;
+            if (!upright && (warpStyle != "warpArc" || !uniformRotation))
+                throw new InvalidDataException("目前仅支持正向均匀缩放，水平弧形可叠加整体旋转。");
+            double scale = upright ? transform[3] : uniformScale;
             var data = Dict(descriptor["EngineData"]); var engine = Dict(data["EngineDict"]); var resources = Dict(data["ResourceDict"]);
             var shapes = Dict(Dict(engine["Rendered"])["Shapes"]);
             var children = List(shapes["Children"]);
@@ -95,6 +103,7 @@ namespace PsdUiWorkbench.Infrastructure
             if (Text(descriptor["Txt "]).TrimEnd('\0') != text) throw new InvalidDataException("文本内容与 EngineData 不一致。");
             // PSD 的 CR 与 TMP 的 LF 都占一个 UTF-16 单元，样式段索引不需要重算。
             text = text.Replace('\r', '\n');
+            if (string.IsNullOrWhiteSpace(text)) throw new InvalidDataException("点文本没有可导出的内容。");
             bool multiline = text.Contains('\n');
             var paragraphs = Dict(engine["ParagraphRun"]); var runs = List(paragraphs["RunArray"]);
             if (runs.Count == 0) throw new InvalidDataException("缺少点文本段落设置。");
@@ -103,6 +112,10 @@ namespace PsdUiWorkbench.Infrastructure
             double justification = N(properties, "Justification");
             if (justification != 0 && justification != 2) throw new InvalidDataException("目前仅支持左对齐或居中。");
             int alignment = (int)justification;
+            // 对行距一致的水平点文本，两种段落行距模式都使用同一基线间隔。
+            double leadingType = multiline ? N(properties, "LeadingType") : 0;
+            if (leadingType != 0 && leadingType != 1)
+                throw new InvalidDataException("暂不支持该多行点文本行距模式。");
             double autoLeading = N(properties, "AutoLeading", 1.2);
             double paragraphSpacing = N(properties, "SpaceBefore") + N(properties, "SpaceAfter");
             foreach (var run in runs)
@@ -112,7 +125,7 @@ namespace PsdUiWorkbench.Infrastructure
                 foreach (string key in new[] { "FirstLineIndent", "StartIndent", "EndIndent" })
                     if (Math.Abs(N(settings, key)) > 0.00001) throw new InvalidDataException("尚不支持段落缩进。");
                 if (N(settings, "Justification") != alignment || N(sheet, "DefaultStyleSheet") != N(paragraph, "DefaultStyleSheet") ||
-                    multiline && (N(settings, "LeadingType") != 0 || N(settings, "AutoLeading", 1.2) != autoLeading ||
+                    multiline && (N(settings, "LeadingType") != leadingType || N(settings, "AutoLeading", 1.2) != autoLeading ||
                         N(settings, "SpaceBefore") != N(properties, "SpaceBefore") ||
                         N(settings, "SpaceAfter") != N(properties, "SpaceAfter")))
                     throw new InvalidDataException("多行点文本暂不支持不同段落对齐、样式或行距。");
@@ -150,11 +163,11 @@ namespace PsdUiWorkbench.Infrastructure
                     if (N(fill, "Type") != 1 || rgba.Count != 4 || !B(style, "FillFlag", true)) throw new InvalidDataException("暂不支持非 RGB 填充。");
                     var color = new PsdTextColor((float)Num(rgba[1]), (float)Num(rgba[2]), (float)Num(rgba[3]), (float)Num(rgba[0]));
                     var sourceStyle = new PsdTextStyle(Text(Dict(fonts[fontIndex])["Name"]).TrimEnd('\0'),
-                        (float)(N(style, "FontSize") * transform[3]), B(style, "FauxBold"), (float)N(style, "Tracking"), color, stroke.Item1, stroke.Item2, B(style, "AutoKerning"), stroke.Item3);
+                        (float)(N(style, "FontSize") * scale), B(style, "FauxBold"), (float)N(style, "Tracking"), color, stroke.Item1, stroke.Item2, B(style, "AutoKerning"), stroke.Item3);
                     if (multiline)
                     {
                         double leading = B(style, "AutoLeading", true) ? N(style, "FontSize") * autoLeading : N(style, "Leading");
-                        double step = (leading + paragraphSpacing) * transform[3];
+                        double step = (leading + paragraphSpacing) * scale;
                         if (leading <= 0 || step <= 0 || !float.IsFinite((float)step) ||
                             baselineStep.HasValue && Math.Abs(baselineStep.Value - step) > 0.00001)
                             throw new InvalidDataException("多行点文本暂不支持无效或不一致的行距。");
@@ -165,9 +178,37 @@ namespace PsdUiWorkbench.Infrastructure
                 start = checked(start + length);
             }
             var bounds = Dict(descriptor["bounds"]);
-            float referenceWidth = (float)((Unit(bounds, "Rght", "#Pnt") - Unit(bounds, "Left", "#Pnt")) * transform[0]);
+            double left = Unit(bounds, "Left", "#Pnt");
+            double width = Unit(bounds, "Rght", "#Pnt") - left;
+            float referenceWidth = (float)(width * (upright ? transform[0] : scale));
+            PsdTextArc arc = null;
+            string arcNotice = null;
+            if (warpStyle == "warpArc")
+            {
+                double bend = N(warp, "warpValue");
+                if (!warp.TryGetValue("warpRotate", out var direction) || !Equals(Dict(direction)["value"], "Hrzn") ||
+                    N(warp, "warpPerspective") != 0 || N(warp, "warpPerspectiveOther") != 0)
+                    arcNotice = "暂不还原垂直弧形或带透视的弧形。";
+                else if (multiline || char.IsWhiteSpace(text[0]) || char.IsWhiteSpace(text[^1]))
+                    arcNotice = "暂不还原多行或首尾留白的弧形。";
+                else if (Math.Abs(bend) > 30)
+                    arcNotice = "弯曲幅度超出已验证的 ±30%。";
+                else if (bend != 0)
+                {
+                    double top = Unit(bounds, "Top ", "#Pnt");
+                    double height = Unit(bounds, "Btom", "#Pnt") - top;
+                    if (height <= 0 || width < 1)
+                        arcNotice = "弧形的排版边界不可用。";
+                    else
+                        arc = new PsdTextArc(new PixelRect((float)(left * scale), (float)(top * scale),
+                            (float)(width * scale), (float)(height * scale)), (float)bend,
+                            (float)(Math.Atan2(transform[1], transform[0]) * (180 / Math.PI)));
+                }
+            }
+            else if (warpStyle != "warpNone")
+                arcNotice = "暂不还原此文本变形：" + warpStyle + "。";
             return new PsdTextSource(id, text, (float)transform[4], (float)transform[5],
-                alignment == 2 ? PsdTextAlignment.Center : PsdTextAlignment.Left, spans, referenceWidth, (float?)baselineStep);
+                alignment == 2 ? PsdTextAlignment.Center : PsdTextAlignment.Left, spans, referenceWidth, (float?)baselineStep, arc, arcNotice);
         }
         private static Tuple<float, PsdTextColor, PsdTextStrokePosition> ReadStroke(IReadOnlyDictionary<string, byte[]> blocks)
         {

@@ -3,6 +3,7 @@
   "rootNamespace": "PsdUiWorkbench",
   "references": [
     "PsdUiWorkbench.Core",
+    "PsdUiWorkbench.TextRuntime",
     "PsdTools.Decoding",
     "Unity.2D.Psdimporter.Editor",
     "Unity.2D.Sprite.Editor",

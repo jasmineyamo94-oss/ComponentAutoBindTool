@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using PsdUiWorkbench.Core;
+using PsdUiWorkbench.TextRuntime;
 using UnityEditor;
 using UnityEngine;
 
@@ -295,7 +296,13 @@ namespace PsdUiWorkbench.Infrastructure
         private static bool IsSafeVisual(Transform target)
             => !PrefabUtility.IsPartOfPrefabInstance(target.gameObject) && target.GetComponents<Component>().All(component =>
                 component is RectTransform || component is CanvasRenderer || component != null &&
-                (component.GetType() == typeof(UnityEngine.UI.Image) || component.GetType() == typeof(TMPro.TextMeshProUGUI)));
+                (component.GetType() == typeof(UnityEngine.UI.Image) || component.GetType() == typeof(TMPro.TextMeshProUGUI)) ||
+                IsTextVisualModifier(component));
+
+        // 只识别同节点的已知文字网格修饰器；不接受其他脚本或放宽布局/嵌套限制。
+        internal static bool IsTextVisualModifier(Component component) =>
+            component is PsdTmpArc && component.GetComponent<TMPro.TextMeshProUGUI>()?.GetType() == typeof(TMPro.TextMeshProUGUI) &&
+            component.GetComponent<UnityEngine.UI.Image>() == null;
 
         internal static bool IsImageParent(Transform target) => target != null && target.childCount != 0 && CanPosition(target) &&
             target.GetComponents<Component>().Length == 3 && target.GetComponent<CanvasRenderer>() != null &&
@@ -901,7 +908,9 @@ namespace PsdUiWorkbench.Infrastructure
                 var components = target.GetComponents<Component>();
                 bool rectOnly = target is RectTransform && components.Length == 1;
                 var text = target.GetComponent<TMPro.TextMeshProUGUI>();
-                bool textOnly = target.childCount == 0 && components.Length == 3 && text != null &&
+                bool textOnly = target.childCount == 0 && text != null &&
+                    (components.Length == 3 || components.Length == 4 && components.Any(IsTextVisualModifier)) &&
+                    components.All(component => component == target || component == text || component is CanvasRenderer || IsTextVisualModifier(component)) &&
                     target.GetComponent<CanvasRenderer>() != null && text.margin == Vector4.zero &&
                     (text.alignment == TMPro.TextAlignmentOptions.BaselineLeft || text.alignment == TMPro.TextAlignmentOptions.Baseline);
                 bool centered = CanPosition(target);
@@ -912,7 +921,7 @@ namespace PsdUiWorkbench.Infrastructure
                 bool nested = PrefabUtility.IsPartOfPrefabInstance(target.gameObject);
                 bool safe = centered && !nested &&
                     components.All(component => component is RectTransform || component is TMPro.TextMeshProUGUI ||
-                        component is UnityEngine.UI.Image || component is CanvasRenderer);
+                        component is UnityEngine.UI.Image || component is CanvasRenderer || IsTextVisualModifier(component));
                 bool stretched = rect != null && !rect.anchorMin.Equals(rect.anchorMax);
                 bool logicalStretch = IsLogicalRootStretch(target, snapshot.Root);
                 return new HierarchyNode(target.name, snapshot.FileId(target), path, rectOnly, content, textOffset, safe, stretched, logicalStretch,

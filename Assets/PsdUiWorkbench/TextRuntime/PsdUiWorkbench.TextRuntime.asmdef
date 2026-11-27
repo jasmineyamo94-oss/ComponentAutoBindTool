@@ -1,0 +1,6 @@
+{
+  "name": "PsdUiWorkbench.TextRuntime",
+  "rootNamespace": "PsdUiWorkbench.TextRuntime",
+  "references": ["Unity.TextMeshPro", "UnityEngine.UI"],
+  "autoReferenced": false
+}

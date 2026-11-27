@@ -218,6 +218,7 @@ namespace PsdUiWorkbench.Presentation
                 // Capture 返回独立草稿；菜单来源优先于已保存的来源，不在此持久化。
                 var options = PsdImageExportSettings.instance.Capture(_assetGuid);
                 options.UsePng = true;
+                if (!imagesOnly) options.SolidFillPolicy = PsdSolidFillPolicy.Rectangles;
                 bool ReviewInstead(PsdImageExportOptions accepted)
                 {
                     if (rebuild != null)

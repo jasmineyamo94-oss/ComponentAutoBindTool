@@ -105,7 +105,6 @@ namespace PsdUiWorkbench.Core
                 if (component.Count > 1)
                 {
                     var recommendations = component.Where(candidate => settings.Get(candidate).VisualReuse == null &&
-                        PsdImageNameRules.Validate(ResourceName(byId[candidate], settings.Get(candidate)), out _) &&
                         component.All(member => member == candidate || DirectlyRecommended(byId[member], byId[candidate], lookup)))
                         .Select(candidate => ScoreSource(candidate, component, targets, byId, lookup))
                         .OrderBy(candidate => candidate.MeanError)
@@ -116,7 +115,11 @@ namespace PsdUiWorkbench.Core
                 bool historical = component.Any(member => settings.Get(member).VisualReuse != null);
                 string summary = component.Count.ToString(CultureInfo.InvariantCulture) + " 张图片。" +
                     (historical ? HistorySummary(component, byId, settings) : "包含相似候选或同名资源冲突。") +
-                    (source.HasValue ? "已为所有成员逐一验证建议来源；尚未应用。" : "没有可直接匹配所有成员的安全来源，默认独立。");
+                    (source.HasValue
+                        ? (PsdImageNameRules.Validate(ResourceName(byId[source.Value], settings.Get(source.Value)), out _)
+                            ? "已为所有成员逐一验证建议来源；尚未应用。"
+                            : "建议复用，源图待命名；请在保存或导出前填写合法资源名。")
+                        : "没有可直接匹配所有成员的安全来源，默认独立。");
                 if (!source.HasValue)
                 {
                     PsdImageSimilarityResult localRejection = null;

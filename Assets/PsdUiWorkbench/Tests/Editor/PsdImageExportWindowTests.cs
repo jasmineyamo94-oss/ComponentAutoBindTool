@@ -115,6 +115,72 @@ namespace PsdUiWorkbench.Tests
             Assert.That(AssetDatabase.LoadMainAssetAtPath(PsdImageSettingsRepository.GetConfigPath(_guid)), Is.Null);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ReviewPointsToActualAdjustmentAndContinuesReviewingReadableImages(bool deduplicate)
+        {
+            string folder = "Assets/PsdUiWorkbench/Tests/RenderReview_" + Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets/PsdUiWorkbench/Tests", System.IO.Path.GetFileName(folder));
+            string path = folder + "/source.bytes";
+            try
+            {
+                System.IO.File.WriteAllBytes(path, PsdImagePixelSourceFixture.Build(new[]
+                {
+                    new PsdImagePixelSourceFixture.Layer { Id = 1, Divider = 3 },
+                    new PsdImagePixelSourceFixture.Layer { Id = 10 },
+                    new PsdImagePixelSourceFixture.Layer { Id = 20 },
+                    new PsdImagePixelSourceFixture.Layer { Id = 30, Name = "Curves", ExtraTag = "curv" },
+                    new PsdImagePixelSourceFixture.Layer { Id = 2, Divider = 1, Name = "Artwork" },
+                    new PsdImagePixelSourceFixture.Layer { Id = 40 },
+                    PsdImagePixelSourceFixture.SolidRectangle(50, true)
+                }));
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                _guid = AssetDatabase.AssetPathToGUID(path);
+                var plan = PsdPrefabPlanner.Build(new PsdDocumentSnapshot(_guid, 8, 8,
+                    new[] { 10, 20, 40, 50 }.Select((id, i) => new PsdNode(id, null, $"Icon{id}", false, true,
+                        true, false, id.ToString(), id == 50 ? new PixelRect(0, 0, 8, 8) : new PixelRect(0, 0, 1, 1), i))),
+                    new PsdVisibilityState());
+                int located = 0;
+                var options = new PsdImageExportOptions
+                {
+                    Deduplicate = deduplicate, SolidFillPolicy = PsdSolidFillPolicy.Rectangles,
+                    ImageRoot = folder + "/Images", CommonRoot = folder + "/Images/Common"
+                };
+                _window = PsdImageExportWindow.OpenForSelection(plan, options, _ => Assert.Fail("不允许提交缺图的 Prefab"),
+                    () => true, locateNodes: (_, id) => located = id);
+                _window.CreateGUI();
+                Assert.That(_window.PrepareInlineReview(), Is.True, _window.Error);
+                var root = _window.rootVisualElement;
+                var blockers = root.Q("renderBlockers");
+                Assert.That(blockers.Query<Label>().ToList().Count(label =>
+                    label.text.Contains("Artwork / Curves") && label.text.Contains("影响 2 张")), Is.EqualTo(1));
+                var locate = blockers.Q<Button>("locateBlocker_30");
+                Assert.That(locate, Is.Not.Null);
+                using (var click = NavigationSubmitEvent.GetPooled())
+                {
+                    click.target = locate;
+                    locate.SendEvent(click);
+                }
+                Assert.That(located, Is.EqualTo(30));
+                Assert.That(_window.Preview(40), Is.True, _window.Error);
+                var toggle = root.Q<Toggle>("simplifyRoundedShapes");
+                Assert.That(toggle.value, Is.False);
+                Assert.That(blockers.Q<Button>("locateBlocker_50"), Is.Not.Null);
+                toggle.value = true;
+                Assert.That(_window.PrepareInlineReview(), Is.True, _window.Error);
+                Assert.That(root.Q<Label>("visualReuse_50").text, Does.Contain("无 Sprite"));
+                Assert.That(blockers.Q<Button>("locateBlocker_50"), Is.Null);
+                Assert.That(blockers.Q<Button>("locateBlocker_30"), Is.Not.Null);
+                Assert.That(_window.Submit(), Is.False);
+                Assert.That(_window.Error, Does.Contain("阻塞图层"));
+            }
+            finally
+            {
+                if (_window != null) _window.Close();
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
         [Test]
         public void StaleAndClosedWindowsRejectSubmission()
         {

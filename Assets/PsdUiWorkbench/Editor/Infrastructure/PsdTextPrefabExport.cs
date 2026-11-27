@@ -8,6 +8,7 @@ using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TextCore.LowLevel;
+using TextCoreLookupFlags = UnityEngine.TextCore.LowLevel.FontFeatureLookupFlags;
 
 namespace PsdUiWorkbench.Infrastructure
 {
@@ -28,6 +29,10 @@ namespace PsdUiWorkbench.Infrastructure
     // 正式入口只消费已导入的文本缓存；字体资产在确认导出路径后才解析和生成。
     public static class PsdTextPrefabExport
     {
+        private static readonly TextCoreLookupFlags KnownLookupFlags =
+            ((TextCoreLookupFlags[])Enum.GetValues(typeof(TextCoreLookupFlags)))
+                .Aggregate(TextCoreLookupFlags.None, (mask, value) => mask | value);
+
         public static PsdTextPrefabExportResult Export(string assetGuid, PsdVisibilityState visibility, string assetPath,
             PsdTmpRenderingMode renderingMode = PsdTmpRenderingMode.OuterOutline, PsdExportState exportState = null,
             PsdNodeNameState names = null, PsdPrefabReuseState prefabReuse = null,
@@ -109,6 +114,7 @@ namespace PsdUiWorkbench.Infrastructure
                 var available = new HashSet<string>(matches.Keys);
                 var normalized = new Dictionary<int, PsdTextLayoutPlan>();
                 var punctuationNotices = new List<string>();
+                int repairedKerningRecords = 0;
                 foreach (var node in plan.Nodes.Where(n => texts.ContainsKey(n.Id)))
                 {
                     var textSource = texts[node.Id];
@@ -127,7 +133,8 @@ namespace PsdUiWorkbench.Infrastructure
                     {
                         // 单字符等长替换，源图层的样式索引、换行和缓存均保持原样。
                         var renderedSource = new PsdTextSource(textSource.LayerId, renderedText, textSource.BaselineX,
-                            textSource.BaselineY, textSource.Alignment, textSource.Spans, baselineStep: textSource.BaselineStep);
+                            textSource.BaselineY, textSource.Alignment, textSource.Spans, baselineStep: textSource.BaselineStep,
+                            arcNotice: textSource.Arc == null ? textSource.ArcNotice : "替换标点后未应用弧形，已保留平直文字。");
                         textPlan = PsdTextLayoutPlanner.Build(renderedSource, node.Bounds, available);
                         punctuationNotices.Add($"标点替换「{node.Name}」（ID {node.Id}）：？（U+FF1F）→ ?（U+003F），源 PSD 不变。");
                     }
@@ -146,10 +153,14 @@ namespace PsdUiWorkbench.Infrastructure
                         : assets.FontPath(Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(matches[group.Key])) + " SDF");
                     if (assets != null) PsdGeneratedTextAssets.CheckCurrent(isCurrent, cancel);
                     fonts.Add(group.Key, CreateFont(matches[group.Key], required, fontPath,
-                        PsdTmpGlyphLocalBold.IsEnabled(renderingMode, group.Key), renderingMode == PsdTmpRenderingMode.OuterOutline, assets));
+                        PsdTmpGlyphLocalBold.IsEnabled(renderingMode, group.Key), renderingMode == PsdTmpRenderingMode.OuterOutline,
+                        out int repaired, assets));
+                    repairedKerningRecords += repaired;
                 }
+                using var kerningEvidence = assets != null && renderingMode == PsdTmpRenderingMode.OuterOutline
+                    ? new PsdTmpKerningEvidence(sourcePath, texts) : null;
                 var result = PsdTmpPrefabExporter.ExportPrepared(plan, normalized, fonts, output, source.Resolve,
-                    renderingMode, rejected, imageOptions, isCurrent, cancel, assets, requireExactPath);
+                    renderingMode, rejected, imageOptions, isCurrent, cancel, assets, requireExactPath, kerningEvidence);
                 complete = true;
                 return new PsdTextPrefabExportResult
                 {
@@ -161,10 +172,11 @@ namespace PsdUiWorkbench.Infrastructure
                     Diagnostic = Join(renderingMode == PsdTmpRenderingMode.OuterOutline
                             ? "按 PSD 图层效果选择 TMP 材质；每层一个 TMP。" : "", result.Diagnostic,
                         metadata.Version < PsdTextMetadataAsset.CurrentVersion && cache.Status == PsdMetadataStatus.Partial
-                            ? "当前 PSD 使用旧文本缓存；如需识别多行文本等新能力，请单独重新导入该 PSD。" : "",
+                            ? "当前 PSD 使用旧文本缓存；如需识别单行弧形等新能力，请单独重新导入该 PSD。" : "",
                         string.Join("\n", normalized.Values.Where(p => p.FontSubstituted)
                             .Select(p => $"字体替代（ID {p.LayerId}）：整层使用 {p.Runs[0].Style.FontKey}。")),
                         string.Join("\n", punctuationNotices),
+                        repairedKerningRecords == 0 ? "" : $"已修正 {repairedKerningRecords} 条异常字偶距记录，保留原字偶距并恢复字符间距。",
                         string.Join("\n", result.SkippedTextLayers.OrderBy(p => p.Key)
                             .Select(p => $"跳过文本层「{plan.Nodes.First(node => node.Id == p.Key).Name}」（ID {p.Key}）：{p.Value}")),
                         plan.ExcludedNodeCount == 0 ? "" : $"按用户设置排除 {plan.ExcludedNodeCount} 个 PSD 节点。",
@@ -295,8 +307,31 @@ namespace PsdUiWorkbench.Infrastructure
             catch (Exception e) when (e is IOException || e is ArgumentException || e is OverflowException) { result.Clear(); }
             return result;
         }
+
+        internal static int RepairImportedKerningSpacing(TMP_FontAsset font)
+        {
+            if (EditorUtility.IsPersistent(font))
+                throw new ArgumentException("仅允许修正本次生成、尚未保存的字库。", nameof(font));
+            var records = font.fontFeatureTable?.glyphPairAdjustmentRecords;
+            if (records == null) return 0;
+            const TextCoreLookupFlags ignoreSpacing = TextCoreLookupFlags.IgnoreSpacingAdjustments;
+            int repaired = 0;
+            for (int i = 0; i < records.Count; i++)
+            {
+                var record = records[i];
+                var flags = record.featureLookupFlags;
+                // TextCore 可能从 GPOS 返回未定义的位。只纠正伴随异常的字距抑制，不改字偶距数值或合法标记。
+                if ((flags & ignoreSpacing) == 0 || (flags & ~KnownLookupFlags) == 0) continue;
+                record.featureLookupFlags = flags & ~ignoreSpacing;
+                records[i] = record;
+                repaired++;
+            }
+            if (repaired != 0) font.ReadFontAssetDefinition();
+            return repaired;
+        }
+
         private static TMP_FontAsset CreateFont(Font source, string required, string path, bool glyphLocalBold, bool independentOutline,
-            PsdGeneratedTextAssets assets = null)
+            out int repairedKerningRecords, PsdGeneratedTextAssets assets = null)
         {
             string ascii = new string(Enumerable.Range(32, 95).Where(c => source.HasCharacter((char)c)).Select(c => (char)c).ToArray());
             var font = TMP_FontAsset.CreateFontAsset(source, 96, 24, GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic, false);
@@ -311,6 +346,7 @@ namespace PsdUiWorkbench.Infrastructure
                 if (glyphLocalBold || independentOutline) font.boldStyle = 0;
                 if (independentOutline) font.normalStyle = 0;
                 font.name = source.name + " Workbench SDF"; font.material.name = font.name + " Default";
+                repairedKerningRecords = RepairImportedKerningSpacing(font);
                 if (assets == null) AssetDatabase.CreateAsset(font, path);
                 else assets.CreateAsset(font, path);
                 saved = true;

@@ -110,6 +110,13 @@ namespace PsdUiWorkbench.Core
         }
     }
 
+    public enum PsdSolidFillPolicy
+    {
+        Disabled,
+        Rectangles,
+        SimplifyRoundedRectangles
+    }
+
     public sealed class PsdImageExportOptions
     {
         public const string DefaultPrefabRoot = "Assets/AAGame/Prefabs/Views";
@@ -125,6 +132,8 @@ namespace PsdUiWorkbench.Core
         public bool PromoteManagedResources { get; set; } = true;
         public bool AutoNineSlice { get; set; }
         public bool AllowUnverifiedEffects { get; set; }
+        // 本次 Prefab 审核的草稿，不写入项目默认值或图片配置。
+        public PsdSolidFillPolicy SolidFillPolicy { get; set; }
         public PsdImageExportState NodeSettings { get; set; } = new PsdImageExportState();
 
         public PsdImageExportOptions Snapshot() => new PsdImageExportOptions
@@ -141,6 +150,7 @@ namespace PsdUiWorkbench.Core
             PromoteManagedResources = PromoteManagedResources,
             AutoNineSlice = AutoNineSlice,
             AllowUnverifiedEffects = AllowUnverifiedEffects,
+            SolidFillPolicy = SolidFillPolicy,
             NodeSettings = NodeSettings ?? new PsdImageExportState()
         };
     }
