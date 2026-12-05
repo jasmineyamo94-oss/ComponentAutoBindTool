@@ -35,3 +35,9 @@ Assets/PsdToUnityUI Res.meta
 /Assets/PsdToUnityUI.meta
 .ai/
 AGENTS.md
+
+# Luban 工具可按锁定版本还原；不提交工作锁和 Excel 临时文件。
+/Luban/Tools/Luban/
+/Luban/Tools/.work/
+/Luban/MiniTemplate/Data/~$*.xlsx
+/Luban/MiniTemplate/OutputJson/
