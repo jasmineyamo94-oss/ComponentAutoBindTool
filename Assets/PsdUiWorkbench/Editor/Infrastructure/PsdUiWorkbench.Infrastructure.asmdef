@@ -4,7 +4,7 @@
   "references": [
     "PsdUiWorkbench.Core",
     "PsdUiWorkbench.TextRuntime",
-    "PsdTools.Decoding",
+    "PsdUiWorkbench.PsdDecoding",
     "Unity.2D.Psdimporter.Editor",
     "Unity.2D.Sprite.Editor",
     "UnityEngine.UI",

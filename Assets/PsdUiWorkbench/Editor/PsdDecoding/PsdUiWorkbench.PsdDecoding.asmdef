@@ -1,0 +1,6 @@
+{
+    "name": "PsdUiWorkbench.PsdDecoding",
+    "rootNamespace": "PsdTools",
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
